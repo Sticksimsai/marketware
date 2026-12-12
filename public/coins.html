@@ -21,7 +21,7 @@
       <option value="fund">Most funded</option>
     </select>
   </div>
-  <div class="grid" id="grid"></div>
+  <div class="cgrid" id="grid"></div>
   <p class="empty" id="empty" hidden>No coins yet. <a href="/launch" style="text-decoration:underline">Launch the first one.</a></p>
 </main>
 <script src="/common.js"></script>
@@ -38,11 +38,13 @@ function render() {
   const grid = document.getElementById('grid');
   grid.innerHTML = list.map((c) => {
     const last = c.ticks.at(-1);
-    return `<a class="card" href="/coin/${c.mint}">
-      <div class="hd">${c.image ? `<img src="${esc(c.image)}" alt="">` : '<span class="ph"></span>'}<span>${esc(c.name || short(c.mint))}</span><span class="tk">$${esc(c.symbol || '')}</span>
-        <span class="mc">${last ? mcap(last[1]) : '—'}</span></div>
+    return `<a class="ccard" href="/coin/${c.mint}">
+      ${coinImg(c, 'cc-img')}
+      <div class="cc-b"><div class="cc-t"><b>$${esc(c.symbol || '')}</b><span class="mc">${last ? mcap(last[1]) : ''}</span></div>
+      <div class="cc-n">${esc(c.name || short(c.mint))}</div>
+      <div class="cc-p"><span class="dim">Paired with</span>${pairChip(c)}</div>
       <canvas data-m="${c.mint}"></canvas>
-      <div class="ft"><span>${fmt(lam(c.mm_volume), 2)} SOL by Marketware</span><span class="amber">◆ ${fmt(lam(c.funded), 2)} SOL funded</span><span>paired with ${esc(pairName(c))}</span></div>
+      <div class="cc-f"><span class="amber">◆ ${fmt(lam(c.funded), 2)} SOL funded</span><span>${fmt(lam(c.mm_volume), 2)} SOL traded</span></div></div>
     </a>`;
   }).join('');
   grid.querySelectorAll('canvas').forEach((cv) => drawMini(cv, coins.find((c) => c.mint === cv.dataset.m).ticks));

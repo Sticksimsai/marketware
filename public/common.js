@@ -61,7 +61,7 @@ function chrome(active, { legend = false } = {}) {
       <span class="amber"><span class="sw" style="background:var(--amber)"></span>Bought</span>
       <span><span class="sw" style="background:var(--fg)"></span>Trimmed</span>
       <span class="amber">◆ Funding round</span>` : `
-      <span><span class="sw" style="background:var(--amber)"></span>Marketware volume</span>
+      <span class="amber"><span class="sw" style="background:var(--amber)"></span>Marketware volume</span>
       <span>▲ Support</span><span>• Pulse</span><span>▼ Trim</span>
       <span class="amber">◆ Funding</span>`) + `
       <span class="r"><span class="dim">Every trade here is on-chain and listed. No back-to-back buys and sells.</span></span>`;
@@ -74,6 +74,25 @@ function chrome(active, { legend = false } = {}) {
     document.getElementById('sitename').textContent = s.site;
   }).catch(() => {});
 }
+
+// Numbers glide to their new value instead of jumping.
+function roll(el, value, render) {
+  if (!el) return;
+  const to = Number(value) || 0, from = el._v ?? 0;
+  el._v = to;
+  if (from === to || matchMedia('(prefers-reduced-motion: reduce)').matches) { el.innerHTML = render(to); return; }
+  cancelAnimationFrame(el._raf);
+  const t0 = performance.now(), dur = 700;
+  const step = (t) => {
+    const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+    el.innerHTML = render(from + (to - from) * e);
+    if (k < 1) el._raf = requestAnimationFrame(step);
+  };
+  el._raf = requestAnimationFrame(step);
+}
+// "Paired with NVDAX" chip, with the pair token's logo when StonkFun gives one.
+const pairChip = (c) => `<span class="pchip">${c.quote_icon ? `<img src="${esc(c.quote_icon)}" alt="" loading="lazy">` : ''}<b>${esc(pairName(c))}</b></span>`;
+const coinImg = (c, cls = '') => c.image ? `<img class="${cls}" src="${esc(c.image)}" alt="" loading="lazy">` : `<span class="${cls} ph">${esc((c.symbol || '?')[0])}</span>`;
 
 function hidpi(canvas) {
   const r = canvas.getBoundingClientRect();
@@ -107,7 +126,7 @@ function toCandles(ticks, ms) {
   return out;
 }
 
-const COL = { up: '#2bb686', down: '#ee5d6c', flat: '#51607a', fg: '#eef2f8', dim: '#8593ad', grid: '#162035', amber: '#ffb224' };
+const COL = { up: '#5fe3b0', down: '#ff5c7a', flat: '#3d5557', fg: '#eef6f4', dim: '#7f9796', grid: '#10201f', amber: '#5fe3b0' };
 
 // The big chart: candles, beat/drip markers, beat volume bars, time axis, last price tag.
 function drawChart(canvas, ticks, events, ms) {
@@ -121,7 +140,7 @@ function drawChart(canvas, ticks, events, ms) {
   const cs = all.slice(-n);
   const bw = Math.max(5, Math.round(slot * 0.62));
   if (!cs.length) {
-    ctx.fillStyle = COL.dim; ctx.font = '12px IBM Plex Mono, monospace';
+    ctx.fillStyle = COL.dim; ctx.font = '12px JetBrains Mono, monospace';
     ctx.fillText('Waiting for the first price…', 16, h / 2);
     return;
   }
@@ -161,7 +180,7 @@ function drawChart(canvas, ticks, events, ms) {
 
   // markers: stacked under/over the candle
   const stack = {};
-  ctx.font = '9px IBM Plex Mono, monospace'; ctx.textAlign = 'center';
+  ctx.font = '9px JetBrains Mono, monospace'; ctx.textAlign = 'center';
   for (const m of marks) {
     const c = cs[m.i], x = xOf(m.i) + 0.5;
     const key = m.i + (m.k === 'trim' ? 'u' : 'd');
@@ -186,7 +205,7 @@ function drawChart(canvas, ticks, events, ms) {
   });
 
   // time axis
-  ctx.fillStyle = COL.dim; ctx.textAlign = 'center'; ctx.font = '10px IBM Plex Mono, monospace';
+  ctx.fillStyle = COL.dim; ctx.textAlign = 'center'; ctx.font = '10px JetBrains Mono, monospace';
   const every = Math.max(1, Math.round(110 / slot));
   cs.forEach((c, i) => {
     if (i % every || xOf(i) < 30) return;
@@ -199,9 +218,9 @@ function drawChart(canvas, ticks, events, ms) {
   // last price tag (market cap in SOL)
   const lastC = cs[cs.length - 1];
   const ly = y(lastC.c);
-  ctx.textAlign = 'left'; ctx.fillStyle = COL.fg; ctx.font = '11px IBM Plex Mono, monospace';
+  ctx.textAlign = 'left'; ctx.fillStyle = COL.fg; ctx.font = '11px JetBrains Mono, monospace';
   ctx.fillText(mcap(lastC.c), xOf(cs.length - 1) + 10, ly + 4);
-  ctx.fillStyle = COL.dim; ctx.font = '10px IBM Plex Mono, monospace'; ctx.fillText('mcap', xOf(cs.length - 1) + 10, ly + 17);
+  ctx.fillStyle = COL.dim; ctx.font = '10px JetBrains Mono, monospace'; ctx.fillText('mcap', xOf(cs.length - 1) + 10, ly + 17);
 }
 
 // Mini chart for the coins grid.
@@ -234,7 +253,7 @@ function drawActivity(canvas, events, ms, totalFees) {
   ctx.clearRect(0, 0, w, h);
   const ev = events.map((e) => ({ ...e, t: new Date(e.at).getTime() })).sort((a, b) => a.t - b.t);
   if (!ev.length) {
-    ctx.fillStyle = COL.dim; ctx.font = '12px IBM Plex Mono, monospace';
+    ctx.fillStyle = COL.dim; ctx.font = '12px JetBrains Mono, monospace';
     ctx.fillText('Waiting for the first launch…', 16, h / 2);
     return;
   }
@@ -284,11 +303,11 @@ function drawActivity(canvas, events, ms, totalFees) {
   const bw = Math.max(2, Math.floor(slot * 0.36));
   vol.forEach((v, i) => { if (!v) return; const bh = Math.max(2, (v / vMax) * barH); ctx.fillStyle = COL.amber; ctx.fillRect(x(i) - bw - 0.5, barTop + barH - bh, bw, bh); });
   drop.forEach((v, i) => { if (!v) return; const bh = Math.max(2, (v / vMax) * barH); ctx.fillStyle = COL.fg; ctx.fillRect(x(i) + 0.5, barTop + barH - bh, bw, bh); });
-  ctx.fillStyle = COL.amber; ctx.font = '10px IBM Plex Mono, monospace'; ctx.textAlign = 'center';
+  ctx.fillStyle = COL.amber; ctx.font = '10px JetBrains Mono, monospace'; ctx.textAlign = 'center';
   marks.forEach((m, i) => { if (m) ctx.fillText('◆', x(i), barTop - 6); });
 
   // axis
-  ctx.fillStyle = COL.dim; ctx.font = '10px IBM Plex Mono, monospace';
+  ctx.fillStyle = COL.dim; ctx.font = '10px JetBrains Mono, monospace';
   const every = Math.max(1, Math.round(110 / slot));
   for (let i = 0; i < n; i++) {
     if (i % every || x(i) < 30) continue;
@@ -296,7 +315,7 @@ function drawActivity(canvas, events, ms, totalFees) {
     ctx.fillText(ms >= 3600_000 ? `${d.getDate()}/${d.getMonth() + 1} ${p2(d.getHours())}:00` : `${p2(d.getHours())}:${p2(d.getMinutes())}${ms < 60_000 ? ':' + p2(d.getSeconds()) : ''}`, x(i), h - 4);
   }
   // labels
-  ctx.textAlign = 'left'; ctx.fillStyle = COL.fg; ctx.font = '11px IBM Plex Mono, monospace';
+  ctx.textAlign = 'left'; ctx.fillStyle = COL.fg; ctx.font = '11px JetBrains Mono, monospace';
   ctx.fillText(fmt(cum[n - 1], 3) + ' SOL', w - rightPad + 8, y(cum[n - 1]) + 4);
   ctx.fillStyle = COL.dim; ctx.fillText('funded', w - rightPad + 8, y(cum[n - 1]) + 17);
 }

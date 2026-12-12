@@ -39,6 +39,7 @@
       <div class="picker">
         <div class="pick-sel" id="picksel"><span class="dim">Pick a stock or token below, or search by name or ticker</span></div>
         <input type="text" id="tq" placeholder="Search StonkFun pairs" autocomplete="off">
+        <div class="cats" id="cats"></div>
         <div class="pick-grid" id="pickgrid"><div class="dim mono" style="font-size:11px">Loading tokens…</div></div>
       </div>
       <input type="hidden" id="pair">
@@ -119,7 +120,13 @@ function choose(tk) {
   $('picksel').classList.add('on');
   $('pickgrid').querySelectorAll('.tok').forEach((b) => b.classList.toggle('on', b.title.endsWith(tk.mint)));
 }
-api('/api/tokens').then((l) => { popular = l; renderGrid(l); }).catch(() => { $('pickgrid').innerHTML = '<div class="down mono" style="font-size:11px">Could not load pair tokens from StonkFun. Reload to try again.</div>'; });
+let cat = '';
+function renderCats() {
+  const names = [...new Set(popular.map((t) => t.category).filter(Boolean))];
+  $('cats').innerHTML = names.length > 1 ? ['', ...names].map((n) => `<button type="button" class="${n === cat ? 'on' : ''}" data-c="${esc(n)}">${esc(n || 'All')}</button>`).join('') : '';
+  $('cats').querySelectorAll('button').forEach((b) => (b.onclick = () => { cat = b.dataset.c; renderCats(); renderGrid(popular.filter((t) => !cat || t.category === cat)); }));
+}
+api('/api/tokens').then((l) => { popular = l; renderCats(); renderGrid(l); }).catch(() => { $('pickgrid').innerHTML = '<div class="down mono" style="font-size:11px">Could not load pair tokens from StonkFun. Reload to try again.</div>'; });
 $("web").value = location.host + '/coin/…';
 let tqTimer;
 $('tq').oninput = () => {

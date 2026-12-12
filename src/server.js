@@ -99,7 +99,7 @@ app.post('/api/launch/prepare', express.json({ limit: '6mb' }), async (req, res)
     }
     // The coin's address is chosen now so its website can be locked to its own page here.
     const mintKp = Keypair.generate();
-    const base = (cfg.PUBLIC_URL || `https://${req.get('host')}`).replace(/\/$/, '');
+    const base = (cfg.PUBLIC_URL || `${cfg.DRY_RUN ? 'http' : 'https'}://${req.get('host')}`).replace(/\/$/, '');
     const website = `${base}/coin/${mintKp.publicKey.toBase58()}`;
     const id = require('crypto').randomBytes(9).toString('base64url');
     let mime = m[1], ext = m[2] === 'jpeg' ? 'jpg' : m[2], b64 = m[3];

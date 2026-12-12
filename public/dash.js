@@ -9,7 +9,7 @@ const ROW = {
 function dashboardHTML() {
   return `
   <section class="coinhead" id="d-head"></section>
-  <section class="stats">
+  <section class="stats cardstats">
     <div class="stat"><div class="lbl amber">Funded by Marketware</div><div class="big" id="d-fund">0</div><div class="sub" id="d-fund-sub"></div></div>
     <div class="stat"><div class="lbl">Volume by Marketware</div><div class="big" id="d-vol">0</div><div class="sub" id="d-vol-sub"></div></div>
     <div class="stat"><div class="lbl">Marketware holds</div><div class="big" id="d-held">0</div><div class="sub" id="d-held-sub"></div></div>
@@ -80,7 +80,7 @@ function startDashboard(mint, mount) {
       </div>
       <div class="ch-pair">
         <span class="dim">Paired with</span>
-        <a class="ch-pt" href="https://solscan.io/token/${esc(c.quote_mint)}" target="_blank" rel="noopener">${pairIcon}<b>${esc(pairName(c))}</b></a>
+        <a href="https://solscan.io/token/${esc(c.quote_mint)}" target="_blank" rel="noopener">${pairChip(c)}</a>
         <span class="mono dim ch-note">${c.graduated ? 'graduated to a Raydium pool' : 'trades against it on StonkFun'} · creator keeps the creator fees</span>
       </div>`;
     const ca = document.getElementById('d-ca');
@@ -93,13 +93,13 @@ function startDashboard(mint, mount) {
     if (c.sol_usd) SOL_USD = c.sol_usd;
     renderHead(c);
     const last = c.ticks.at(-1)?.[1] || 0, held = Number(c.held) / 1e6;
-    document.getElementById('d-fund').innerHTML = `<span class="amber">${bigNum(lam(c.funded), 3)}</span><small>SOL</small>`;
+    roll(document.getElementById('d-fund'), lam(c.funded), (v) => `<span class="amber">${bigNum(v, 3)}</span><small>SOL</small>`);
     document.getElementById('d-fund-sub').textContent = `${c.status === 'live' ? '● live' : 'not launched'} · $${c.symbol || ''} · paired with ${pairName(c)}`;
-    document.getElementById('d-vol').innerHTML = bigNum(lam(c.mm_volume), 3) + '<small>SOL</small>';
+    roll(document.getElementById('d-vol'), lam(c.mm_volume), (v) => bigNum(v, 3) + '<small>SOL</small>');
     document.getElementById('d-vol-sub').textContent = `${c.mm_trades} trades · supports, trims and pulses`;
-    document.getElementById('d-held').innerHTML = bigNum(held * last, 3) + '<small>SOL</small>';
+    roll(document.getElementById('d-held'), held * last, (v) => bigNum(v, 3) + '<small>SOL</small>');
     document.getElementById('d-held-sub').textContent = `${compact(held)} $${c.symbol || ''} · sold only into strength`;
-    document.getElementById('d-bucket').innerHTML = bigNum(lam(c.bucket), 3) + '<small>SOL</small>';
+    roll(document.getElementById('d-bucket'), lam(c.bucket), (v) => bigNum(v, 3) + '<small>SOL</small>');
     document.getElementById('d-bucket-sub').textContent = 'this coin\'s budget for the next dip';
     document.title = `$${c.symbol || short(mint)} · Marketware`;
 
