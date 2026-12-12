@@ -621,3 +621,10 @@ footer.legend { border-top: 1px solid var(--line); }
 .hw-sec > *, .hw-hero > *, .hw-sim > *, .lwrap > * { min-width: 0; }
 .btn.wallet { background: #e8efed; color: #06100f; }
 @media (max-width: 600px) { .hw-nums b { font-size: 30px; } .nv-row em { margin-left: 0; width: 100%; } .hw-art { padding: 14px; min-height: 0; } }
+.crow:has(.empty) { grid-auto-columns: minmax(0, 520px); } .crow .ccard.empty { grid-column: auto; }
+@media (max-width: 600px) {
+  header.top { padding: 10px 12px; gap: 8px; }
+  header.top nav a:nth-child(3) { display: none !important; }
+  header.top .logo span { display: none; }
+  .wbtn { padding: 7px 10px; font-size: 12px; }
+}
