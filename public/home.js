@@ -223,7 +223,7 @@ function startMainChart() {
 function startTags() {
   const field = document.getElementById('h-tags'); if (!field) return;
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const SLOTS = innerWidth < 700 ? [[2, 5], [48, 8], [18, 38], [2, 70], [50, 68]] : [[2, 10], [12, 56], [22, 12], [32, 58], [42, 9], [52, 55], [62, 13], [72, 57], [82, 10], [89, 56]];
+  const SLOTS = innerWidth < 700 ? [[2, 5], [48, 8], [18, 38], [2, 70], [50, 68]] : [[1.5, 10], [10, 56], [20, 12], [29, 58], [39, 9], [48, 55], [58, 13], [67, 57], [77, 10], [84, 56]];
   let pool = [], next = 0; const live = [];
   function spawn(slot) {
     if (!pool.length) return;

@@ -163,7 +163,23 @@ async function launchPairs() {
     cursor = pick(j, ['page.nextCursor', 'nextCursor', 'meta.nextCursor']) ?? null;
     if (!cursor) break;
   }
+  await addIcons(out);
   return out;
+}
+// Logos for pair tokens StonkFun lists without one, from Jupiter's token list. Looked up once per token.
+const iconCache = new Map();
+async function addIcons(list) {
+  const need = list.filter((t) => !t.icon && !iconCache.has(t.mint)).map((t) => t.mint);
+  for (let i = 0; i < need.length; i += 40) {
+    const chunk = need.slice(i, i + 40);
+    try {
+      const base = cfg.JUP_API_KEY ? 'https://api.jup.ag' : 'https://lite-api.jup.ag';
+      const r = await fetch(`${base}/tokens/v2/search?query=${chunk.join(',')}`, { headers: cfg.JUP_API_KEY ? { 'x-api-key': cfg.JUP_API_KEY } : {}, signal: AbortSignal.timeout(8000) });
+      const found = r.ok ? await r.json() : [];
+      for (const m of chunk) iconCache.set(m, (found.find((x) => x.id === m) || {}).icon || null);
+    } catch { /* try again on the next refresh */ }
+  }
+  for (const t of list) if (!t.icon) t.icon = iconCache.get(t.mint) || null;
 }
 
 // LaunchLab parameters for a pair token: curve, raise, StonkFun's platform and its allow/curve-rule accounts.
