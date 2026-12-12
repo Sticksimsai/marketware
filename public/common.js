@@ -29,11 +29,8 @@ const clock = (t) => {
   return `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}<i>.${p(d.getMilliseconds(), 3)}</i>`;
 };
 
-// The mark: an order book seen side-on. Bids step down to the spread, asks step back up.
-const LOGO = `<svg class="mwlogo" width="26" height="22" viewBox="0 0 26 22" aria-hidden="true">
-  <rect x="0" y="0" width="4" height="22" fill="var(--amber)"/><rect x="5.5" y="7" width="4" height="15" fill="var(--amber)"/>
-  <rect class="mid" x="11" y="14" width="4" height="8" fill="var(--dim)"/>
-  <rect x="16.5" y="7" width="4" height="15" fill="var(--fg)"/><rect x="22" y="0" width="4" height="22" fill="var(--fg)"/></svg>`;
+// The mark: an M whose middle is a dip, with the market maker's buy marker under it.
+const LOGO = `<svg class="mwlogo" width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#5fe3b0"/><path d="M8.5 21.5V10.5L16 17.5L23.5 10.5V21.5" fill="none" stroke="#04130d" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path class="tri" d="M16 21.2L12.9 26h6.2z" fill="#04130d"/></svg>`;
 const X_ICON = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M17.75 3h3.07l-6.7 7.66L22 21h-6.17l-4.83-6.32L5.47 21H2.4l7.17-8.2L2 3h6.33l4.37 5.77L17.75 3zm-1.08 16.2h1.7L7.4 4.73H5.58l11.09 14.47z"/></svg>';
 
 function chrome(active, { legend = false } = {}) {
