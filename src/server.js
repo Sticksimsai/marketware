@@ -237,6 +237,54 @@ app.get('/api/overview', async (_req, res) => {
   res.json({ ...t, mm_volume: v.v, mm_trades: v.n, treasury: await treasuryView(), next_fund_at: engine.nextFundAt(), fund_every: cfg.FUND_EVERY_MS, sol_usd: await getSolUsd(), events });
 });
 
+// The main token for the home chart: price, 24h change and market cap from DexScreener,
+// 5-minute candles from GeckoTerminal, with the newest price folded into the last candle.
+const main = { at: 0, info: null, cAt: 0, candles: [] };
+const BUCKET = 300_000;
+function foldPrice(price) {
+  if (!(price > 0)) return;
+  const t = Math.floor(Date.now() / BUCKET) * BUCKET, last = main.candles.at(-1);
+  if (last && last[0] === t) { last[2] = Math.max(last[2], price); last[3] = Math.min(last[3], price); last[4] = price; }
+  else main.candles.push([t, last ? last[4] : price, Math.max(price, last ? last[4] : price), Math.min(price, last ? last[4] : price), price]);
+  if (main.candles.length > 400) main.candles.shift();
+}
+async function mainToken() {
+  if (!cfg.MAIN_MINT) return null;
+  const now = Date.now();
+  if (cfg.DRY_RUN) {
+    if (!main.candles.length) { let p = 0.06; for (let i = 150; i > 0; i--) { const o = p; p *= 1 + (Math.random() - 0.47) * 0.03; main.candles.push([Math.floor(now / BUCKET) * BUCKET - i * BUCKET, o, Math.max(o, p) * 1.004, Math.min(o, p) * 0.996, p]); } }
+    foldPrice(main.candles.at(-1)[4] * (1 + (Math.random() - 0.5) * 0.006));
+    return { mint: cfg.MAIN_MINT, symbol: 'STONK', name: 'STONK', image: null, price: main.candles.at(-1)[4], change: { h1: 1.4, h24: 19.1 }, mcap: 61.6e6, pair: 'SPYX', candles: main.candles };
+  }
+  if (now - main.at > 15_000) {
+    main.at = now;
+    try {
+      const j = await (await fetch('https://api.dexscreener.com/latest/dex/tokens/' + cfg.MAIN_MINT, { signal: AbortSignal.timeout(8000) })).json();
+      const pr = (j.pairs || []).filter((x) => x.chainId === 'solana' && x.baseToken?.address === cfg.MAIN_MINT).sort((a, b) => (b.liquidity?.usd || 0) - (a.liquidity?.usd || 0))[0];
+      if (pr) {
+        main.info = { symbol: pr.baseToken.symbol, name: pr.baseToken.name, image: pr.info?.imageUrl || null, price: Number(pr.priceUsd), change: pr.priceChange || {}, mcap: pr.marketCap || pr.fdv || null, pair: pr.quoteToken?.symbol || null, pool: pr.pairAddress };
+        if (main.candles.length) foldPrice(main.info.price);
+      }
+    } catch (e) { console.error('[main] price', e.message); }
+  }
+  if (main.info && main.info.pool && now - main.cAt > 5 * 60_000) {
+    main.cAt = now;
+    try {
+      const j = await (await fetch(`https://api.geckoterminal.com/api/v2/networks/solana/pools/${main.info.pool}/ohlcv/minute?aggregate=5&limit=200`, { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(8000) })).json();
+      const list = j?.data?.attributes?.ohlcv_list;
+      if (Array.isArray(list) && list.length) {
+        main.candles = list.map((c) => [c[0] * 1000, +c[1], +c[2], +c[3], +c[4]]).filter((c) => c[4] > 0).sort((a, b) => a[0] - b[0]);
+        foldPrice(main.info.price);
+      }
+    } catch (e) { console.error('[main] candles', e.message); }
+    if (!main.candles.length) foldPrice(main.info.price); // no history: build the chart from live prices
+  }
+  if (!main.info) return null;
+  const { pool, ...pub } = main.info;
+  return { mint: cfg.MAIN_MINT, ...pub, candles: main.candles };
+}
+app.get('/api/main', async (_req, res) => { try { res.json(await mainToken()); } catch { res.json(null); } });
+
 app.get('/api/stats', async (_req, res) => {
   const [s] = await db.q("select count(*)::int as coins from projects where status='live' and hidden=false");
   res.json({ ...s, dryRun: cfg.DRY_RUN, site: cfg.SITE_NAME, x: cfg.X_URL || null, treasury: await engine.treasuryAddress() });

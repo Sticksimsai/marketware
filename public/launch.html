@@ -164,7 +164,7 @@ function renderCats() {
   $('cats').innerHTML = names.length > 1 ? ['', ...names].map((n) => `<button type="button" class="${n === cat ? 'on' : ''}" data-c="${esc(n)}">${esc(n || 'All')}</button>`).join('') : '';
   $('cats').querySelectorAll('button').forEach((b) => (b.onclick = () => { cat = b.dataset.c; renderCats(); renderGrid(popular.filter((t) => !cat || t.category === cat)); }));
 }
-api('/api/tokens').then((l) => { popular = l; renderCats(); renderGrid(l); }).catch(() => { $('pickgrid').innerHTML = '<div class="down mono" style="font-size:11px">Could not load pair tokens from StonkFun. Reload to try again.</div>'; });
+api('/api/tokens').then((l) => { popular = l; renderCats(); renderGrid(l); const want = new URLSearchParams(location.search).get('pair'), hit = want && l.find((t) => t.mint === want); if (hit) choose(hit); }).catch(() => { $('pickgrid').innerHTML = '<div class="down mono" style="font-size:11px">Could not load pair tokens from StonkFun. Reload to try again.</div>'; });
 $("web").value = location.host + '/coin/…';
 let tqTimer;
 $('tq').oninput = () => {

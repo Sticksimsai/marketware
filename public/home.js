@@ -11,22 +11,29 @@ function startHome(mount) {
   <section class="hero">
     <div class="hero-l rise">
       <div class="livepill"><i></i><span id="h-live">Market maker running</span></div>
-      <h1>Every StonkFun coin<br>gets a <em>market maker</em>.</h1>
+      <h1>Every StonkFun coin<br>gets a <em>market maker<svg viewBox="0 0 300 14" preserveAspectRatio="none"><path pathLength="1" d="M2 9 C40 2 70 13 110 7 S190 2 230 8 S285 5 298 6"/></svg></em>.</h1>
       <p>Launch a coin paired with a stock, a currency or a meme. Marketware buys its dips and trims its spikes, paid for from Marketware's own treasury.</p>
       <div class="cta"><a class="pbtn solid" href="/launch">Launch a coin</a><a class="pbtn" href="#coins">Browse coins</a><a class="pbtn ghost" href="/how">How it works</a></div>
     </div>
-    <div class="tcard rise" style="--d:.08s">
-      <div class="tcard-top"><span class="lbl">Treasury</span><span class="sub" id="h-tre-sub"></span></div>
-      <div class="big" id="h-tre">0</div>
-      <svg class="tspark" viewBox="0 0 300 70" preserveAspectRatio="none"><path id="h-spark" d=""/><path id="h-sparkfill" d=""/></svg>
-      <div class="tcard-next"><span>Next funding round</span><b id="h-next">—</b></div>
-      <div class="pbar"><i id="h-bar"></i></div>
+    <div class="mcard" id="h-main">
+      <div class="mc-top">
+        <a class="mc-id" id="m-link" target="_blank" rel="noopener"><span class="mc-logo" id="m-logo"></span><span><b id="m-sym">—</b><i id="m-pair"></i></span></a>
+        <div class="mc-px"><div class="big" id="m-price">—</div><span class="chg" id="m-chg"></span></div>
+      </div>
+      <div class="mc-cv"><canvas id="m-cv"></canvas><div class="mc-tip" id="m-tip" hidden></div></div>
+      <div class="mc-bot"><span id="m-mcap" class="mono dim"></span><div class="tf" id="m-tf"><button data-m="1" class="on">5m</button><button data-m="3">15m</button><button data-m="12">1h</button></div></div>
     </div>
   </section>
-  <section class="cards3">
-    <div class="scard rise" style="--d:.14s"><div class="lbl">Funded to coins</div><div class="big" id="h-fund">0</div><div class="sub" id="h-fund-sub"></div></div>
-    <div class="scard rise" style="--d:.2s"><div class="lbl">Volume by Marketware</div><div class="big" id="h-vol">0</div><div class="sub" id="h-vol-sub"></div></div>
-    <div class="scard rise" style="--d:.26s"><div class="lbl">Ready to trade</div><div class="big" id="h-ready">0</div><div class="sub" id="h-ready-sub"></div></div>
+  <section class="tagsec">
+    <div class="tag-h">Pair your coin with</div>
+    <div class="tagfield" id="h-tags"></div>
+  </section>
+  <section class="cards4">
+    <div class="scard tre"><div class="lbl">Treasury <span class="sub" id="h-tre-sub"></span></div><div class="big" id="h-tre">—</div>
+      <div class="tcard-next"><span>Next funding round</span><b id="h-next">—</b></div><div class="pbar"><i id="h-bar"></i></div></div>
+    <div class="scard"><div class="lbl">Funded to coins</div><div class="big" id="h-fund">0</div><div class="sub" id="h-fund-sub"></div></div>
+    <div class="scard"><div class="lbl">Volume by Marketware</div><div class="big" id="h-vol">0</div><div class="sub" id="h-vol-sub"></div></div>
+    <div class="scard"><div class="lbl">Ready to trade</div><div class="big" id="h-ready">0</div><div class="sub" id="h-ready-sub"></div></div>
   </section>
   <section class="sec" id="coins">
     <div class="sec-h"><h2>Live coins</h2><a href="/coins">See all</a></div>
@@ -110,18 +117,17 @@ function startHome(mount) {
     try { data = await api('/api/overview'); } catch { return; }
     const d = data, t = d.treasury || {};
     if (d.sol_usd) SOL_USD = d.sol_usd;
-    const sol = (dp) => (v) => bigNum(v, dp) + '<small>SOL</small>';
-    if (t.balance == null) document.getElementById('h-tre').textContent = '—'; else roll(document.getElementById('h-tre'), lam(t.balance), sol(3));
-    document.getElementById('h-tre-sub').innerHTML = t.address ? `<a href="https://solscan.io/account/${t.address}" target="_blank" rel="noopener">${short(t.address)} ↗</a>` : 'starting up';
-    roll(document.getElementById('h-fund'), lam(d.funded), sol(3));
+    if (t.balance == null) document.getElementById('h-tre').textContent = '—'; else solOdo(document.getElementById('h-tre'), t.balance);
+    document.getElementById('h-tre-sub').innerHTML = t.address ? `<a href="https://solscan.io/account/${t.address}" target="_blank" rel="noopener">${short(t.address)} ↗</a>` : '';
+    solOdo(document.getElementById('h-fund'), d.funded);
     document.getElementById('h-fund-sub').textContent = `${d.coins} coin${d.coins === 1 ? '' : 's'} live · split equally each round`;
-    roll(document.getElementById('h-vol'), lam(d.mm_volume), sol(3));
+    solOdo(document.getElementById('h-vol'), d.mm_volume);
     document.getElementById('h-vol-sub').textContent = `${d.mm_trades} trades · supports, trims and pulses`;
-    roll(document.getElementById('h-ready'), lam(d.ready), sol(3));
+    solOdo(document.getElementById('h-ready'), d.ready);
     document.getElementById('h-ready-sub').textContent = `in coin budgets · ${fmt(lam(t.free), 3)} SOL more next round`;
     document.getElementById('h-live').textContent = d.coins ? `Making markets on ${d.coins} coin${d.coins === 1 ? '' : 's'}` : 'Ready for the first coin';
     api('/api/coins').then((l) => { coins = l; coinRow(); }).catch(() => {});
-    spark(); ticker();
+    ticker();
 
     document.getElementById('h-tape').innerHTML = d.events.slice(0, 28).map((e) => {
       const [label, cls, sign] = HROW[e.kind] || [e.kind, 'dim', 0];
@@ -135,6 +141,120 @@ function startHome(mount) {
   }
   load();
   setInterval(load, 3000);
+  startMainChart(); startTags();
   setInterval(countdown, 250);
   window.addEventListener('resize', () => { paint(); coinRow(); });
+}
+
+// ---- Hero chart: the main token, live. Candles build left to right on load, the newest one
+// eases toward each new price, and hovering shows that candle's numbers. ----
+function startMainChart() {
+  const cv = document.getElementById('m-cv'), tip = document.getElementById('m-tip');
+  let raw = [], cs = [], agg = 1, born = performance.now(), liveC = null, hover = -1, info = null;
+  const usd = (p) => (p >= 1 ? p.toFixed(2) : p >= 0.01 ? p.toFixed(4) : p.toPrecision(3));
+  function build() {
+    const out = [];
+    for (const c of raw) { const t = Math.floor(c[0] / (300000 * agg)) * 300000 * agg, l = out.at(-1);
+      if (l && l.t === t) { l.h = Math.max(l.h, c[2]); l.l = Math.min(l.l, c[3]); l.c = c[4]; } else out.push({ t, o: c[1], h: c[2], l: c[3], c: c[4] }); }
+    cs = out;
+  }
+  function frame(now) {
+    requestAnimationFrame(frame);
+    const { ctx, w, h } = hidpi(cv); ctx.clearRect(0, 0, w, h);
+    if (!cs.length) { ctx.fillStyle = COL.dim; ctx.font = '12px JetBrains Mono, monospace'; ctx.fillText('Loading chart…', 12, h / 2); return; }
+    const padR = 62, padT = 10, padB = 20, slot = Math.max(5, Math.min(13, (w - padR) / 60)), n = Math.min(cs.length, Math.floor((w - padR) / slot));
+    const v = cs.slice(-n), last = v.at(-1);
+    if (liveC == null) liveC = last.c; liveC += (last.c - liveC) * 0.12; // ease to the newest price
+    let hi = Math.max(...v.map((c) => c.h), liveC), lo = Math.min(...v.map((c) => c.l), liveC); const pad = (hi - lo) * 0.14 || hi * 0.01; hi += pad; lo -= pad;
+    const Y = (p) => padT + (1 - (p - lo) / (hi - lo)) * (h - padT - padB), X = (i) => i * slot + slot / 2, bw = Math.max(3, slot * 0.62);
+    ctx.font = '10px JetBrains Mono, monospace'; ctx.textAlign = 'left';
+    for (let k = 0; k <= 3; k++) { const p = lo + ((hi - lo) * k) / 3, y = Math.round(Y(p)) + 0.5; ctx.strokeStyle = COL.grid; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w - padR + 6, y); ctx.stroke(); ctx.fillStyle = COL.flat; ctx.fillText('$' + usd(p), w - padR + 10, y + 3); }
+    const intro = Math.min(1, (now - born) / 1100);
+    v.forEach((c, i) => {
+      const k = Math.max(0, Math.min(1, intro * (n + 8) / 8 - i / 8)); if (k <= 0) return; // sweep in from the left
+      const e = 1 - Math.pow(1 - k, 3), isLast = i === v.length - 1, close = isLast ? liveC : c.c, up = close >= c.o, col = up ? COL.up : COL.down, x = X(i);
+      const mid = Y((c.o + close) / 2), yo = mid + (Y(c.o) - mid) * e, yc = mid + (Y(close) - mid) * e, yh = mid + (Y(Math.max(c.h, close)) - mid) * e, yl = mid + (Y(Math.min(c.l, close)) - mid) * e;
+      ctx.globalAlpha = hover >= 0 && hover !== i ? 0.45 : 1;
+      ctx.strokeStyle = col; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(Math.round(x) + 0.5, yh); ctx.lineTo(Math.round(x) + 0.5, yl); ctx.stroke();
+      ctx.fillStyle = col; const top = Math.min(yo, yc), bh = Math.max(1.5, Math.abs(yo - yc));
+      ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x - bw / 2, top, bw, bh, Math.min(2, bh / 2)) : ctx.rect(x - bw / 2, top, bw, bh); ctx.fill();
+      if (isLast) { ctx.globalAlpha = 0.18 + 0.14 * Math.sin(now / 300); ctx.fillRect(x - bw / 2 - 3, top - 3, bw + 6, bh + 6); }
+      ctx.globalAlpha = 1;
+    });
+    if (intro >= 1) { // live price line and tag
+      const y = Y(liveC), up = liveC >= last.o, col = up ? COL.up : COL.down;
+      ctx.setLineDash([2, 4]); ctx.strokeStyle = col; ctx.beginPath(); ctx.moveTo(0, y + 0.5); ctx.lineTo(w - padR + 4, y + 0.5); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = col; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(w - padR + 6, y - 9, padR - 8, 18, 5) : ctx.rect(w - padR + 6, y - 9, padR - 8, 18); ctx.fill();
+      ctx.fillStyle = '#04130d'; ctx.font = '500 10px JetBrains Mono, monospace'; ctx.fillText('$' + usd(liveC), w - padR + 11, y + 3.5);
+    }
+    if (hover >= 0 && v[hover]) { const x = Math.round(X(hover)) + 0.5; ctx.strokeStyle = 'rgba(238,246,244,.25)'; ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, h - padB); ctx.stroke(); }
+    ctx.fillStyle = COL.flat; ctx.font = '10px JetBrains Mono, monospace'; ctx.textAlign = 'center';
+    const ev = Math.max(1, Math.round(90 / slot));
+    v.forEach((c, i) => { if ((v.length - 1 - i) % ev || X(i) < 24) return; const d = new Date(c.t); ctx.fillText(`${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`, X(i), h - 5); });
+    cv._v = v; cv._slot = slot;
+  }
+  cv.onmousemove = (e) => {
+    const r = cv.getBoundingClientRect(), v = cv._v || [], i = Math.floor((e.clientX - r.left) / (cv._slot || 8));
+    if (!v[i]) { hover = -1; tip.hidden = true; return; }
+    hover = i; const c = v[i], d = new Date(c.t), pc = ((c.c - c.o) / c.o) * 100;
+    tip.hidden = false; tip.style.left = Math.min(r.width - 150, Math.max(0, e.clientX - r.left + 12)) + 'px';
+    tip.innerHTML = `<b>${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}</b><span>O $${usd(c.o)}</span><span>H $${usd(c.h)}</span><span>L $${usd(c.l)}</span><span>C $${usd(c.c)}</span><span class="${pc >= 0 ? 'up' : 'down'}">${pc >= 0 ? '+' : ''}${pc.toFixed(2)}%</span>`;
+  };
+  cv.onmouseleave = () => { hover = -1; tip.hidden = true; };
+  document.querySelectorAll('#m-tf button').forEach((b) => (b.onclick = () => { agg = Number(b.dataset.m); document.querySelectorAll('#m-tf button').forEach((x) => x.classList.toggle('on', x === b)); build(); born = performance.now(); liveC = null; }));
+  async function load() {
+    let m; try { m = await api('/api/main'); } catch { return; }
+    if (!m) { document.getElementById('h-main').classList.add('off'); return; }
+    info = m; raw = m.candles || []; build();
+    document.getElementById('m-sym').textContent = '$' + m.symbol;
+    document.getElementById('m-pair').textContent = m.pair ? `Paired with ${m.pair}` : m.name || '';
+    document.getElementById('m-logo').innerHTML = m.image ? `<img src="${esc(m.image)}" alt="">` : esc((m.symbol || '?')[0]);
+    document.getElementById('m-link').href = stonkUrl(m.mint);
+    odo(document.getElementById('m-price'), '$' + usd(m.price), 2);
+    const ch = m.change?.h24; const el = document.getElementById('m-chg');
+    if (ch != null) { el.textContent = `${ch >= 0 ? '+' : ''}${Number(ch).toFixed(1)}% 24h`; el.className = 'chg ' + (ch >= 0 ? 'up' : 'down'); }
+    document.getElementById('m-mcap').textContent = m.mcap ? `Market cap $${compact(m.mcap)}` : '';
+  }
+  load(); setInterval(load, 8000); requestAnimationFrame(frame);
+}
+
+// ---- Stock tags: StonkFun's pair tokens pop up in a field, hold, and make way for the next.
+// Each one springs in (a small physics step, not a CSS preset) and links to a launch with it picked. ----
+function startTags() {
+  const field = document.getElementById('h-tags'); if (!field) return;
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const SLOTS = innerWidth < 700 ? [[2, 5], [48, 8], [18, 38], [2, 70], [50, 68]] : [[2, 10], [12, 56], [22, 12], [32, 58], [42, 9], [52, 55], [62, 13], [72, 57], [82, 10], [89, 56]];
+  let pool = [], next = 0; const live = [];
+  function spawn(slot) {
+    if (!pool.length) return;
+    let tk = pool[next++ % pool.length];
+    for (let g = 0; g < pool.length && live.some((t) => t.mint === tk.mint); g++) tk = pool[next++ % pool.length];
+    if (live.some((t) => t.mint === tk.mint)) return;
+    const el = document.createElement('a');
+    el.className = 'stag'; el.href = '/launch?pair=' + tk.mint; el.title = `Launch a coin paired with ${tk.symbol}`;
+    el.innerHTML = `${tk.icon ? `<img src="${esc(tk.icon)}" alt="" loading="lazy">` : `<span class="ph">${esc(tk.symbol[0])}</span>`}<b>${esc(tk.symbol)}</b>${tk.category ? `<i>${esc(tk.category)}</i>` : ''}`;
+    el.style.left = SLOTS[slot][0] + '%'; el.style.top = SLOTS[slot][1] + '%';
+    field.append(el);
+    live.push({ el, slot, mint: tk.mint, s: still ? 1 : 0, v: 0, target: 1, rot: (Math.random() - 0.5) * 7, ph: Math.random() * 6, die: performance.now() + 4200 + Math.random() * 5200, hot: false });
+    el.onmouseenter = () => { live.find((t) => t.el === el).hot = true; }; el.onmouseleave = () => { live.find((t) => t.el === el).hot = false; };
+  }
+  function tick(now) {
+    for (let i = live.length - 1; i >= 0; i--) {
+      const t = live[i];
+      if (!t.hot && now > t.die && t.target === 1) t.target = 0;
+      const k = t.target ? 190 : 260, damp = t.target ? 13 : 24, dt = 1 / 60; // underdamped in, firm out
+      t.v += (k * (t.target - t.s) - damp * t.v) * dt; t.s += t.v * dt;
+      const bob = Math.sin(now / 900 + t.ph) * 3;
+      t.el.style.transform = `translateY(${bob.toFixed(1)}px) rotate(${(t.rot * (2 - t.s)).toFixed(2)}deg) scale(${Math.max(0, t.hot ? t.s * 1.08 : t.s).toFixed(3)})`;
+      t.el.style.opacity = Math.min(1, Math.max(0, t.s * 1.4));
+      if (!t.target && t.s < 0.02) { t.el.remove(); live.splice(i, 1); setTimeout(() => spawn(t.slot), 300 + Math.random() * 900); }
+    }
+    if (!still) requestAnimationFrame(tick);
+  }
+  api('/api/tokens').then((l) => {
+    pool = l.filter((t) => t.symbol && t.symbol !== '?').sort(() => Math.random() - 0.5);
+    const n = Math.min(SLOTS.length, pool.length);
+    for (let i = 0; i < n; i++) setTimeout(() => spawn(i), still ? 0 : 150 + i * 170);
+    if (still) live.forEach((t) => { t.el.style.transform = `rotate(${t.rot}deg)`; }); else requestAnimationFrame(tick);
+  }).catch(() => { document.querySelector('.tagsec').hidden = true; });
 }

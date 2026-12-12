@@ -90,6 +90,25 @@ function roll(el, value, render) {
   };
   el._raf = requestAnimationFrame(step);
 }
+// Odometer: each digit is a strip of 0-9 that slides to its place. `dim` = how many trailing chars to grey out.
+function odo(el, text, dim = 0, unit = '') {
+  if (!el) return;
+  const key = text.replace(/\d/g, '0') + '|' + dim + unit;
+  if (el._k !== key) {
+    el._k = key;
+    el.innerHTML = '<span class="odo">' + [...text].map((ch, i) => {
+      const d = i >= text.length - dim ? ' dm' : '';
+      return /\d/.test(ch) ? `<span class="od${d}"><span class="ods">${'0123456789'.split('').map((n) => `<b>${n}</b>`).join('')}</span></span>` : `<span class="oc${d}">${ch}</span>`;
+    }).join('') + '</span>' + (unit ? `<small>${unit}</small>` : '');
+    el._s = [...el.querySelectorAll('.ods')];
+    el._s.forEach((n) => { n.style.transform = 'translateY(0)'; });
+    void el.offsetHeight;
+  }
+  const digits = text.replace(/\D/g, '');
+  el._s.forEach((n, i) => { n.style.transform = `translateY(-${digits[i] * 10}%)`; n.style.transitionDelay = (el._s.length - 1 - i) * 30 + 'ms'; });
+}
+const solOdo = (el, lamports, dp = 3) => odo(el, lam(lamports).toFixed(dp).replace(/\B(?=(\d{3})+(?!\d)\.)/g, ','), dp - 1, 'SOL');
+
 // "Paired with NVDAX" chip, with the pair token's logo when StonkFun gives one.
 const pairChip = (c) => `<span class="pchip">${c.quote_icon ? `<img src="${esc(c.quote_icon)}" alt="" loading="lazy">` : ''}<b>${esc(pairName(c))}</b></span>`;
 const coinImg = (c, cls = '') => c.image ? `<img class="${cls}" src="${esc(c.image)}" alt="" loading="lazy">` : `<span class="${cls} ph">${esc((c.symbol || '?')[0])}</span>`;

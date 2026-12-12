@@ -100,6 +100,39 @@
     addEventListener('resize', draw);
   })();
 
+  // ---- One small chart per rule: a fixed price path replays, and the rule stamps its mark where it fires ----
+  document.querySelectorAll('.rmini').forEach((cv) => {
+    const k = cv.dataset.k, N = 60;
+    const path = Array.from({ length: N }, (_, i) => {
+      const x = i / (N - 1), n = Math.sin(i * 1.7) * 0.006 + Math.sin(i * 0.6) * 0.008;
+      if (k === 'support') return 1 - 0.075 * Math.exp(-Math.pow((x - 0.5) / 0.13, 2)) + n;
+      if (k === 'trim') return 1 + 0.13 * Math.exp(-Math.pow((x - 0.55) / 0.14, 2)) + n;
+      return 1 + n * 0.7;
+    });
+    const fires = k === 'pulse' ? [12, 28, 44] : [path.findIndex((p) => (k === 'support' ? p < 0.96 : p > 1.08))];
+    let head = 0;
+    function draw() {
+      if (visible(cv)) {
+        const { ctx, w, h } = hidpi(cv); ctx.clearRect(0, 0, w, h);
+        const lo = 0.9, hi = 1.16, X = (i) => 6 + (i / (N - 1)) * (w - 12), Y = (p) => 6 + (1 - (p - lo) / (hi - lo)) * (h - 12);
+        ctx.strokeStyle = C.line; ctx.setLineDash([3, 4]); ctx.beginPath(); ctx.moveTo(6, Y(1)); ctx.lineTo(w - 6, Y(1)); ctx.stroke();
+        if (k !== 'pulse') { const lv = k === 'support' ? 0.96 : 1.08; ctx.strokeStyle = k === 'support' ? 'rgba(95,227,176,.55)' : 'rgba(255,92,122,.55)'; ctx.beginPath(); ctx.moveTo(6, Y(lv)); ctx.lineTo(w - 6, Y(lv)); ctx.stroke(); }
+        ctx.setLineDash([]);
+        const hd = Math.min(N - 1, Math.floor(head));
+        ctx.strokeStyle = C.fg; ctx.lineWidth = 1.8; ctx.lineJoin = 'round'; ctx.beginPath();
+        for (let i = 0; i <= hd; i++) ctx[i ? 'lineTo' : 'moveTo'](X(i), Y(path[i])); ctx.stroke();
+        ctx.fillStyle = C.fg; ctx.beginPath(); ctx.arc(X(hd), Y(path[hd]), 3, 0, 7); ctx.fill();
+        for (const f of fires) { if (f < 0 || hd < f) continue; const age = head - f, col = k === 'trim' ? C.down : C.up, x = X(f), y = Y(path[f]);
+          if (age < 8) { ctx.strokeStyle = col; ctx.globalAlpha = 1 - age / 8; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y, 4 + age * 2.4, 0, 7); ctx.stroke(); ctx.globalAlpha = 1; }
+          ctx.fillStyle = col; ctx.font = '12px JetBrains Mono, monospace'; ctx.textAlign = 'center'; ctx.fillText(k === 'trim' ? '▼' : k === 'support' ? '▲' : '•', x, k === 'trim' ? y - 9 : y + 17); }
+      }
+      head += 0.22; if (head > N + 22) head = 0;
+      if (!still) requestAnimationFrame(draw);
+    }
+    if (still) head = N - 1;
+    draw();
+  });
+
   // ---- Demo tape ----
   (function tape() {
     const el = document.getElementById('tapedemo'); if (!el) return;
