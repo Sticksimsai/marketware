@@ -10,54 +10,84 @@
 <meta property="og:image" content="/og.png">
 <meta name="twitter:card" content="summary_large_image">
 </head><body>
-<main class="page">
-  <h1>Launch on StonkFun</h1>
-  <p class="lede">Your coin launches on StonkFun, trading against a stock or token you pick. Marketware then makes a market on it from its own treasury: it buys dips and sells into strength. You keep your creator fees.</p>
+<main class="page lpage">
+  <div class="lhead rise">
+    <div class="livepill"><i></i><span>Launches on StonkFun · market maker included</span></div>
+    <h1>Launch a coin</h1>
+    <p class="lede">Pick what it trades against, approve once in your wallet, and Marketware starts making a market on it from its own treasury. You keep your creator fees.</p>
+  </div>
 
-  <form id="f" class="launch">
-    <div class="lcol">
-      <label for="file">Image</label>
-      <label class="drop" id="drop" for="file">
-        <img id="preview" alt="" hidden>
-        <span id="dropmsg">PNG, JPG, GIF or WebP · up to 4 MB</span>
-      </label>
-      <input type="file" id="file" accept="image/png,image/jpeg,image/gif,image/webp" hidden>
+  <form id="f" class="lwrap">
+    <div class="lmain">
+      <section class="lsec rise" style="--d:.05s">
+        <div class="lsec-h"><span class="lnum">1</span><div><h2>Your coin</h2><p>Name, picture and links. These show on StonkFun and on trading terminals.</p></div></div>
+        <div class="lgrid">
+          <div>
+            <label class="drop" id="drop" for="file">
+              <img id="preview" alt="" hidden>
+              <span id="dropmsg"><b>Add an image</b>PNG, JPG, GIF or WebP<br>up to 4 MB</span>
+            </label>
+            <input type="file" id="file" accept="image/png,image/jpeg,image/gif,image/webp" hidden>
+          </div>
+          <div>
+            <div class="two">
+              <div><label for="name">Name</label><input type="text" id="name" maxlength="32" placeholder="Chip Desk" autocomplete="off"></div>
+              <div><label for="symbol">Ticker</label><input type="text" id="symbol" maxlength="10" placeholder="CHIP" autocomplete="off"></div>
+            </div>
+            <label for="desc">Description <span class="dim">(optional)</span></label>
+            <textarea id="desc" maxlength="1000" rows="3" placeholder="What's the coin about?"></textarea>
+            <div class="two eq">
+              <div><label for="x">X <span class="dim">(optional)</span></label><input type="text" id="x" placeholder="x.com/yourcoin" autocomplete="off"></div>
+              <div><label for="web">Website <span class="dim">· locked to its page here</span></label><input type="text" id="web" value="/coin/…" readonly tabindex="-1" title="Every coin's website is its own Marketware page, set at launch" style="opacity:.6;cursor:not-allowed"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="lsec rise" style="--d:.1s">
+        <div class="lsec-h"><span class="lnum">2</span><div><h2>Paired with</h2><p>The stock, currency or token your coin trades against on StonkFun. It can't be changed later.</p></div></div>
+        <div class="picker">
+          <div class="pick-sel" id="picksel"><span class="dim">Nothing picked yet</span></div>
+          <input type="text" id="tq" placeholder="Search StonkFun pairs by name or ticker" autocomplete="off">
+          <div class="cats" id="cats"></div>
+          <div class="pick-grid" id="pickgrid"><div class="dim mono" style="font-size:11px">Loading tokens…</div></div>
+        </div>
+        <input type="hidden" id="pair">
+      </section>
+
+      <section class="lsec rise" style="--d:.15s">
+        <div class="lsec-h"><span class="lnum">3</span><div><h2 id="fblabel">First buy</h2><p>Optional. Buy some of your own coin in the same transaction that creates it.</p></div></div>
+        <div class="seg" id="devbuy">
+          <button type="button" data-v="0" class="on">None</button>
+          <button type="button" data-v="0.1">0.1 SOL</button>
+          <button type="button" data-v="0.5">0.5 SOL</button>
+          <button type="button" data-v="1">1 SOL</button>
+        </div>
+      </section>
     </div>
-    <div class="rcol">
-      <div class="two">
-        <div><label for="name">Name</label><input type="text" id="name" maxlength="32" placeholder="Marketware" autocomplete="off"></div>
-        <div><label for="symbol">Ticker</label><input type="text" id="symbol" maxlength="10" placeholder="MKT" autocomplete="off"></div>
-      </div>
-      <label for="desc">Description <span class="dim">(optional)</span></label>
-      <textarea id="desc" maxlength="1000" rows="3" placeholder="What's the coin about?"></textarea>
-      <div class="two eq">
-        <div><label for="x">X <span class="dim">(optional)</span></label><input type="text" id="x" placeholder="x.com/yourcoin" autocomplete="off"></div>
-        <div><label for="web">Website <span class="dim">🔒 locked</span></label><input type="text" id="web" value="/coin/…" readonly tabindex="-1" title="Every coin's website is its own Marketware page, set at launch" style="opacity:.6;cursor:not-allowed"></div>
-      </div>
 
-      <label for="tq">Pair token your coin trades against</label>
-      <div class="picker">
-        <div class="pick-sel" id="picksel"><span class="dim">Pick a stock or token below, or search by name or ticker</span></div>
-        <input type="text" id="tq" placeholder="Search StonkFun pairs" autocomplete="off">
-        <div class="cats" id="cats"></div>
-        <div class="pick-grid" id="pickgrid"><div class="dim mono" style="font-size:11px">Loading tokens…</div></div>
+    <aside class="lside rise" style="--d:.2s">
+      <div class="lsec-k">Preview</div>
+      <div class="ccard pv">
+        <div class="cc-img ph" id="pv-img">?</div>
+        <div class="cc-b">
+          <div class="cc-t"><b id="pv-sym">$TICKER</b><span class="mc">new</span></div>
+          <div class="cc-n" id="pv-name">Your coin's name</div>
+          <div class="cc-p"><span class="dim">Paired with</span><span id="pv-pair"><span class="pchip"><b>pick one</b></span></span></div>
+          <svg class="pv-spark" viewBox="0 0 220 44" preserveAspectRatio="none"><path d="M0 36 L20 34 L36 37 L52 30 L70 32 L86 24 L104 27 L120 18 L138 22 L156 13 L176 16 L196 8 L220 10"/></svg>
+          <div class="cc-f"><span class="amber">◆ funded at launch</span><span>market maker on</span></div>
+        </div>
       </div>
-      <input type="hidden" id="pair">
-
-      <label id="fblabel">First buy</label>
-      <div class="seg" id="devbuy">
-        <button type="button" data-v="0" class="on">None</button>
-        <button type="button" data-v="0.1">0.1 SOL</button>
-        <button type="button" data-v="0.5">0.5 SOL</button>
-        <button type="button" data-v="1">1 SOL</button>
-      </div>
-
+      <ul class="lwhat">
+        <li>Up to 0.25 SOL of market-making budget as soon as it lands</li>
+        <li>An equal share of the treasury every 15 minutes after</li>
+        <li>Creator fees go to your wallet, not to Marketware</li>
+      </ul>
       <div class="cost mono" id="cost"></div>
       <div class="launch-who mono" id="who"></div>
       <button class="btn big" id="go">Connect wallet to launch</button>
       <div class="err" id="err"></div>
-      <div class="note">The pair token is set at launch and can't be changed later. Marketware's trades on your coin are paid for by its treasury, never by you or your holders.</div>
-    </div>
+    </aside>
   </form>
 
   <section id="progress" class="box" hidden>
@@ -89,11 +119,18 @@ function refreshButton() {
 }
 (function waitWallet() { if (window.MarketWallet) MarketWallet.onChange(refreshButton); else setTimeout(waitWallet, 50); })();
 $('symbol').addEventListener('input', refreshButton);
+// Live preview of the coin's card.
+function pv() {
+  $('pv-sym').textContent = '$' + (($('symbol').value || 'TICKER').toUpperCase());
+  $('pv-name').textContent = $('name').value || "Your coin's name";
+  if ($('pv-img').tagName !== 'IMG') $('pv-img').textContent = ($('symbol').value || '?')[0].toUpperCase();
+}
+$('name').addEventListener('input', pv); $('symbol').addEventListener('input', pv);
 $('file').onchange = () => {
   const f = $('file').files[0]; if (!f) return;
   if (f.size > 4 * 1024 * 1024) { $('err').textContent = 'Image must be 4 MB or smaller'; return; }
   const r = new FileReader();
-  r.onload = () => { imageData = r.result; $('preview').src = imageData; $('preview').hidden = false; $('dropmsg').hidden = true; };
+  r.onload = () => { imageData = r.result; $('preview').src = imageData; $('preview').hidden = false; $('dropmsg').hidden = true; $('pv-img').outerHTML = `<img class="cc-img" id="pv-img" src="${imageData}" alt="">`; };
   r.readAsDataURL(f);
 };
 $('symbol').oninput = () => { $('symbol').value = $('symbol').value.replace(/[^a-z0-9]/gi, '').toUpperCase(); };
@@ -115,8 +152,9 @@ let chosen = null;
 function choose(tk) {
   chosen = tk;
   $('pair').value = tk.mint;
-  $('picksel').innerHTML = `${tokIcon(tk, 30)}<div><b>${esc(tk.symbol)}</b> <span class="dim">${esc(tk.name)}</span><div class="mono dim" style="font-size:11px">${esc(tk.mint)}</div></div><span class="amber mono pick-how">Your coin trades against $${esc(tk.symbol)} on StonkFun</span>`;
+  $('picksel').innerHTML = `${tokIcon(tk, 30)}<div><b>${esc(tk.symbol)}</b> <span class="dim">${esc(tk.name)}</span><div class="mono dim" style="font-size:11px">${esc(tk.mint)}</div></div><span class="amber mono pick-how">✓ picked</span>`;
   refreshFirstBuy();
+  $('pv-pair').innerHTML = `<span class="pchip pop">${tk.icon ? `<img src="${esc(tk.icon)}" alt="">` : ''}<b>${esc(tk.symbol)}</b></span>`;
   $('picksel').classList.add('on');
   $('pickgrid').querySelectorAll('.tok').forEach((b) => b.classList.toggle('on', b.title.endsWith(tk.mint)));
 }
@@ -141,7 +179,7 @@ document.querySelectorAll('#devbuy button').forEach((b) => (b.onclick = () => {
   showCost(); refreshButton();
 }));
 function refreshFirstBuy() {
-  $('fblabel').innerHTML = chosen && chosen.mint !== SOL_MINT ? `First buy <span class="dim">· paid in $${esc(chosen.symbol)}, about this much SOL worth</span>` : 'First buy';
+  $('fblabel').innerHTML = chosen && chosen.mint !== SOL_MINT ? `First buy <span class="dim">· paid in ${esc(chosen.symbol)}, about this much SOL worth</span>` : 'First buy';
 }
 function showCost() {
   $('cost').innerHTML = `You pay about ${fmt(totalCost(), 3)} SOL: ${devBuy ? devBuy + ' SOL first buy · ' : ''}about ${NET} SOL of StonkFun launch and network costs`;

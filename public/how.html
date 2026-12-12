@@ -10,45 +10,136 @@
 <meta property="og:image" content="/og.png">
 <meta name="twitter:card" content="summary_large_image">
 </head><body>
-<main class="page how">
-  <h1>Every coin gets<br>a market maker.</h1>
-  <p class="lede">Marketware is a StonkFun launchpad. Launch a coin here and a market maker starts trading it within minutes. Its money comes from Marketware's treasury, not from your fees and not from your holders.</p>
-
-  <section class="how-sec">
-    <h2>Launch</h2>
-    <p>Fill in your coin: image, name, ticker, links, the stock or token it trades against, and an optional first buy. You approve once in your own wallet and the coin is created on StonkFun.</p>
-    <ul class="ticks">
-      <li>You are the coin's creator on StonkFun, so the creator fees are yours</li>
-      <li>The coin's website link points to its own Marketware page</li>
-      <li>Marketware never holds your keys</li>
-    </ul>
+<main class="howp">
+  <section class="hw-hero">
+    <div class="rise">
+      <div class="livepill"><i></i><span>How it works</span></div>
+      <h1>One treasury.<br>A market maker<br>on every coin.</h1>
+      <p>Marketware is a StonkFun launchpad. Coins launched here get their dips bought and their spikes trimmed, and the money for it comes from Marketware's treasury, never from the creator or the holders.</p>
+      <div class="cta"><a class="pbtn solid" href="/launch">Launch a coin</a><a class="pbtn" href="#rules">See the rules</a></div>
+    </div>
+    <div class="hw-flow rise" style="--d:.1s" aria-hidden="true">
+      <svg viewBox="0 0 460 360">
+        <defs><linearGradient id="fg" x1="0" x2="1"><stop offset="0" stop-color="#5fe3b0" stop-opacity="0"/><stop offset=".5" stop-color="#5fe3b0"/><stop offset="1" stop-color="#5fe3b0" stop-opacity="0"/></linearGradient></defs>
+        <path id="p0" class="wire" d="M70 180 H190"/>
+        <path id="p1" class="wire" d="M270 180 C320 180 320 70 380 70"/>
+        <path id="p2" class="wire" d="M270 180 H380"/>
+        <path id="p3" class="wire" d="M270 180 C320 180 320 290 380 290"/>
+        <g class="pk"><circle r="4"><animateMotion dur="2.2s" repeatCount="indefinite"><mpath href="#p0"/></animateMotion></circle><circle r="4"><animateMotion dur="2.2s" begin="1.1s" repeatCount="indefinite"><mpath href="#p0"/></animateMotion></circle>
+          <circle r="3.5"><animateMotion dur="2.6s" begin=".3s" repeatCount="indefinite"><mpath href="#p1"/></animateMotion></circle>
+          <circle r="3.5"><animateMotion dur="2.6s" begin="1.1s" repeatCount="indefinite"><mpath href="#p2"/></animateMotion></circle>
+          <circle r="3.5"><animateMotion dur="2.6s" begin="1.9s" repeatCount="indefinite"><mpath href="#p3"/></animateMotion></circle></g>
+        <g class="node"><rect x="10" y="150" width="76" height="60" rx="16"/><text x="48" y="176">Bot</text><text class="s" x="48" y="194">sends SOL</text></g>
+        <g class="node main"><circle cx="230" cy="180" r="48"/><circle class="ring" cx="230" cy="180" r="58"/><text x="230" y="176">Treasury</text><text class="s" x="230" y="194">one wallet</text></g>
+        <g class="node"><rect x="372" y="44" width="80" height="52" rx="14"/><text x="412" y="67">$CHIP</text><text class="s" x="412" y="83">NVDAX</text></g>
+        <g class="node"><rect x="372" y="154" width="80" height="52" rx="14"/><text x="412" y="177">$NIGHT</text><text class="s" x="412" y="193">SPYX</text></g>
+        <g class="node"><rect x="372" y="264" width="80" height="52" rx="14"/><text x="412" y="287">$BAG</text><text class="s" x="412" y="303">STONK</text></g>
+      </svg>
+    </div>
   </section>
 
-  <section class="how-sec">
-    <h2>The treasury</h2>
-    <p>One wallet pays for all of it. Marketware runs its own trading bot and sends SOL from it to the treasury. The treasury's address and balance are on the home page.</p>
-    <p>Every 15 minutes there is a funding round: whatever the treasury holds beyond its reserve and the budgets already handed out is split equally between the live coins. A coin launched between rounds gets a starting budget straight away.</p>
+  <section class="hw-nums rv">
+    <div><b>15<small>min</small></b><span>between funding rounds</span></div>
+    <div><b>4<small>%</small></b><span>dip that triggers a buy</span></div>
+    <div><b>8<small>%</small></b><span>spike that triggers a trim</span></div>
+    <div><b>0</b><span>cost to creators and holders</span></div>
   </section>
 
-  <section class="how-sec">
-    <h2>The market maker</h2>
-    <p>Each coin's budget is traded by three rules, checked every few seconds against the coin's moving average price.</p>
-    <ul class="moves">
-      <li><span class="m up">▲</span><div><b>Support</b> buys when the price dips 4% under its average.</div></li>
-      <li><span class="m down">▼</span><div><b>Trim</b> sells a fifth of what it holds when the price runs 8% over it. That refills the budget for the next dip.</div></li>
-      <li><span class="m">•</span><div><b>Pulse</b> makes a small buy every minute while the chart is quiet.</div></li>
-    </ul>
-    <p>It never buys and sells back to back to pad volume. The volume shown as Marketware's is the sum of these trades and nothing else.</p>
+  <section class="hw-sec rv">
+    <div class="hw-txt">
+      <div class="lnum">1</div>
+      <h2>Launch on StonkFun</h2>
+      <p>Fill in a picture, a name, a ticker and your links, then pick what the coin trades against: a tokenised stock, a currency, $STONK, SOL or any other pair StonkFun offers.</p>
+      <ul class="ticks">
+        <li>One approval in your own wallet creates the coin</li>
+        <li>You are its creator on StonkFun, so the creator fees are yours</li>
+        <li>Its website link is locked to its own page here</li>
+        <li>Marketware never holds your keys</li>
+      </ul>
+    </div>
+    <div class="hw-art"><div class="mk-card">
+      <div class="mk-img"></div>
+      <div class="mk-l1"><b>$CHIP</b><i>new</i></div>
+      <div class="mk-l2">Paired with <span class="pchip"><b>NVDAX</b></span></div>
+      <div class="mk-sign"><span></span>Approve in wallet</div>
+      <div class="mk-live"><i></i>Live on StonkFun</div>
+    </div></div>
   </section>
 
-  <section class="how-sec">
-    <h2>What you can check</h2>
-    <p>Each trade, funding round and launch is listed on the coin's page with its transaction, and marked on the chart. The trade list also shows everyone else's buys and sells, so you can tell Marketware's trades from the market's.</p>
-    <p class="dim">Marketware's trades are not a promise about price. A market maker adds buyers on dips and sellers on spikes; it can't stop a coin from falling. Coins launched here are highly speculative and can go to zero.</p>
+  <section class="hw-sec flip rv">
+    <div class="hw-txt">
+      <div class="lnum">2</div>
+      <h2>The treasury funds every coin</h2>
+      <p>One wallet pays for all of it. Marketware runs its own trading bot and sends SOL from it to the treasury. The address and balance are on the home page for anyone to check.</p>
+      <p>Every 15 minutes there is a funding round. Whatever the treasury holds beyond its reserve and the budgets already handed out is split equally between the live coins.</p>
+      <ul class="ticks">
+        <li>A new coin gets up to 0.25 SOL straight away, without waiting for a round</li>
+        <li>A coin sitting on 2 SOL of unspent budget gets no more until it uses some</li>
+        <li>0.05 SOL always stays back for network fees</li>
+      </ul>
+    </div>
+    <div class="hw-art"><canvas class="hw-cv" id="cv-fund"></canvas></div>
   </section>
 
-  <a class="btn big" href="/launch" style="display:inline-block;margin-top:34px">Launch a coin</a>
+  <section class="hw-sec wide rv" id="rules">
+    <div class="hw-txt">
+      <div class="lnum">3</div>
+      <h2>Three rules trade each budget</h2>
+      <p>Every few seconds the market maker compares the coin's price with its moving average. This is a live simulation of the rules, not a real coin.</p>
+    </div>
+    <div class="hw-sim">
+      <canvas class="hw-cv tall" id="cv-mm"></canvas>
+      <div class="sim-side">
+        <div class="sim-stat"><span>Budget</span><b id="sim-b">1.000 SOL</b></div>
+        <div class="sim-stat"><span>Holding</span><b id="sim-h">0.000 SOL</b></div>
+        <div class="sim-log" id="sim-log"></div>
+      </div>
+    </div>
+    <div class="rules">
+      <div class="rule"><span class="ri up">▲</span><h3>Support</h3><p>Price falls 4% under its average: buy with 15% of the budget.</p><div class="rb"><i class="a1"></i></div></div>
+      <div class="rule"><span class="ri down">▼</span><h3>Trim</h3><p>Price runs 8% over its average: sell a fifth of what is held. The SOL goes back into the budget for the next dip.</p><div class="rb"><i class="a2"></i></div></div>
+      <div class="rule"><span class="ri">•</span><h3>Pulse</h3><p>Chart is quiet: a small buy every minute, 3% of the budget.</p><div class="rb"><i class="a3"></i></div></div>
+    </div>
+  </section>
+
+  <section class="hw-sec rv">
+    <div class="hw-txt">
+      <div class="lnum">4</div>
+      <h2>No fake volume</h2>
+      <p>The market maker never buys and sells back to back to pad a chart. At least 20 seconds pass between a support and a trim, and a trim only happens when the price is well above average.</p>
+      <p>"Volume by Marketware" on the site is the sum of supports, trims and pulses, and nothing else.</p>
+    </div>
+    <div class="hw-art"><div class="novol">
+      <div class="nv-row bad"><span>Buy</span><span>Sell</span><span>Buy</span><span>Sell</span><span>Buy</span><span>Sell</span><em>not this</em></div>
+      <div class="nv-row good"><span class="b">▲ dip</span><span class="g"></span><span class="b">• quiet</span><span class="g"></span><span class="s">▼ spike</span><em>this</em></div>
+    </div></div>
+  </section>
+
+  <section class="hw-sec flip rv">
+    <div class="hw-txt">
+      <div class="lnum">5</div>
+      <h2>Everything is on the page</h2>
+      <p>Each trade, funding round and launch is listed on the coin's page with its transaction, and marked on the chart. The trade list also shows everyone else's buys and sells, so you can tell Marketware's trades from the market's.</p>
+    </div>
+    <div class="hw-art"><div class="tapedemo" id="tapedemo"></div></div>
+  </section>
+
+  <section class="hw-faq rv">
+    <h2>Questions</h2>
+    <details><summary>Who pays for the market making?</summary><p>Marketware's treasury. It is topped up by Marketware's own trading bot. Creators and holders pay nothing towards it, and creator fees go to the creator.</p></details>
+    <details><summary>Does this stop my coin from going down?</summary><p>No. A market maker adds a buyer on dips and a seller on spikes. It can soften moves, but it can't hold a price up against real selling, and its budget is limited.</p></details>
+    <details><summary>What happens to the tokens the market maker buys?</summary><p>They sit in the treasury wallet and are sold only by the trim rule, a fifth at a time, when the price is at least 8% above its average. What it holds is shown on each coin's page.</p></details>
+    <details><summary>What happens after a coin graduates?</summary><p>When the curve fills, StonkFun moves the coin to a Raydium pool. The market maker keeps trading it there through Jupiter.</p></details>
+    <details><summary>Can Marketware change my coin or take my fees?</summary><p>No. You sign the launch yourself and you are the coin's creator on StonkFun. Marketware's only role after launch is trading with its own money.</p></details>
+    <details><summary>Is this a safe investment?</summary><p>No. Coins launched here are highly speculative and can go to zero. Marketware's trades are not a promise about price.</p></details>
+  </section>
+
+  <section class="hw-cta rv">
+    <h2>Launch a coin and watch it trade.</h2>
+    <a class="pbtn solid" href="/launch">Launch a coin</a>
+  </section>
 </main>
 <script src="/common.js"></script>
+<script src="/how.js"></script>
 <script>chrome('how');</script>
 </body></html>
