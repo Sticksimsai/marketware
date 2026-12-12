@@ -252,7 +252,9 @@ function startTags() {
     if (!still) requestAnimationFrame(tick);
   }
   api('/api/tokens').then((l) => {
-    pool = l.filter((t) => t.symbol && t.symbol !== '?').sort(() => Math.random() - 0.5);
+    const ok = l.filter((t) => t.symbol && t.symbol !== '?');
+    const best = ok.filter((t) => t.icon && t.category !== 'custom'); // listed stocks, currencies and majors, with a logo
+    pool = (best.length >= 5 ? best : ok).sort(() => Math.random() - 0.5);
     const n = Math.min(SLOTS.length, pool.length);
     for (let i = 0; i < n; i++) setTimeout(() => spawn(i), still ? 0 : 150 + i * 170);
     if (still) live.forEach((t) => { t.el.style.transform = `rotate(${t.rot}deg)`; }); else requestAnimationFrame(tick);
