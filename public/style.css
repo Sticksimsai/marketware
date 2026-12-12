@@ -628,3 +628,4 @@ footer.legend { border-top: 1px solid var(--line); }
   header.top .logo span { display: none; }
   .wbtn { padding: 7px 10px; font-size: 12px; }
 }
+@media (max-width: 600px) { .toolbar { flex-wrap: wrap; } .toolbar input { width: 100%; margin-left: 0; order: 3; } }
