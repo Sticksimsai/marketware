@@ -220,9 +220,6 @@ table.rules td:first-child { color: var(--dim); width: 220px; }
 @media (max-width: 600px) { .hiw canvas { height: 240px; } .hiw h3 { font-size: 19px; } }
 
 /* animated logo: the bars ripple like a rolling wave */
-.tidelogo rect { transform-box: fill-box; transform-origin: 50% 100%; animation: tidewave 1.6s ease-in-out infinite; }
-@keyframes tidewave { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(0.6); } }
-@media (prefers-reduced-motion: reduce) { .tidelogo rect { animation: none; } }
 
 /* pair-token picker */
 .picker { border: 1px solid var(--line-2); border-radius: 8px; background: var(--bg-2); padding: 10px; }
