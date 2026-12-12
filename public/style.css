@@ -728,3 +728,29 @@ footer.legend { border-top: 1px solid var(--line); }
 .mwlogo .mid { animation: none; }
 .mwlogo .tri { transition: transform .35s cubic-bezier(.3,1.6,.5,1); transform-origin: 16px 24px; }
 .logo:hover .mwlogo .tri { transform: translateY(-2.5px) scale(1.15); }
+
+/* pixel-computer logo: M on screen, then candles tick in one by one, then back */
+.mwlogo { display: block; image-rendering: pixelated; }
+.mwlogo .tri { transition: none; }
+.mw-m { animation: mwm 7s steps(1) infinite; }
+.mw-c { opacity: 0; animation: mwc 7s steps(1) infinite; animation-delay: calc(var(--i) * 0.14s); }
+.mw-led { animation: mwled 1.4s steps(1) infinite; }
+@keyframes mwm { 0%, 46% { opacity: 1; } 48%, 50% { opacity: .35; } 51%, 94% { opacity: 0; } 96%, 98% { opacity: .35; } }
+@keyframes mwc { 0%, 51% { opacity: 0; } 52%, 92% { opacity: 1; } 93%, 100% { opacity: 0; } }
+@keyframes mwled { 50% { opacity: .35; } }
+.logo:hover .mwlogo { transform: translateY(-1px); }
+@media (prefers-reduced-motion: reduce) { .mw-m, .mw-c, .mw-led { animation: none; } }
+
+/* ===== darker ===== */
+:root { --bg: #020506; --bg-2: #060b0d; --line: #0d181a; --line-2: #162528; --dim: #748b8a; --dimmer: #3b5150; }
+body { background: radial-gradient(900px 480px at 85% -10%, rgba(95,227,176,.05), transparent 60%), radial-gradient(700px 420px at -10% 20%, rgba(60,140,160,.045), transparent 60%), var(--bg); background-attachment: fixed; }
+header.top { background: rgba(2,5,6,.78); }
+.tcard, .scard, .panel, .ccard, .lsec, .rule, .coinhead, .board .chartwrap, .board .tape { background: linear-gradient(180deg, rgba(255,255,255,.022), rgba(255,255,255,.006)); }
+.mcard { background: radial-gradient(520px 260px at 80% 0%, rgba(95,227,176,.045), transparent 70%), var(--bg-2); }
+.hw-art { background: radial-gradient(420px 260px at 70% 0%, rgba(95,227,176,.05), transparent 70%), var(--bg-2); }
+.hw-cta { background: radial-gradient(520px 240px at 50% 0%, rgba(95,227,176,.08), transparent 70%), var(--bg-2); }
+.ccard .cc-img { background: linear-gradient(135deg, #081416, #0c2621); }
+.cc-b { background: var(--bg-2); }
+.stag { background: #081113; } .ls-form, .ls-live { background: #04090b; } .ls-wallet { background: #0a1416; }
+.lsec input[type=text], .lsec textarea { background: rgba(0,0,0,.4); }
+.banner { background: #140f04; }

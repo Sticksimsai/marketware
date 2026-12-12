@@ -3,7 +3,7 @@
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); } }), { threshold: 0.15 });
   document.querySelectorAll('.rv').forEach((el) => io.observe(el));
-  const C = { up: '#5fe3b0', down: '#ff5c7a', fg: '#eef6f4', dim: '#7f9796', line: '#1d3336', bg2: '#0a1417' };
+  const C = { up: '#5fe3b0', down: '#ff5c7a', fg: '#eef6f4', dim: '#7f9796', line: '#162528', bg2: '#060b0d' };
   const visible = (cv) => { const r = cv.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; };
 
   const coinDot = (ctx, x, y, r) => { const g = ctx.createRadialGradient(x - r * 0.3, y - r * 0.3, 0, x, y, r); g.addColorStop(0, '#c9ffe9'); g.addColorStop(1, '#3fbf8f'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); };
