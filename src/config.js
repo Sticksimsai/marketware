@@ -1,0 +1,40 @@
+// All tunables come from env so they can be changed on Render without a deploy.
+const num = (k, d) => (process.env[k] !== undefined ? Number(process.env[k]) : d);
+
+module.exports = {
+  PORT: num('PORT', 3000),
+  DRY_RUN: process.env.DRY_RUN === '1', // simulated chain, no real transactions
+  DATABASE_URL: process.env.DATABASE_URL || '',
+  RPC_URL: process.env.RPC_URL || 'https://api.mainnet-beta.solana.com', // use a Helius URL in production
+  JUP_BASE: process.env.JUP_BASE || 'https://lite-api.jup.ag/swap/v1',
+  JUP_API_KEY: process.env.JUP_API_KEY || '',
+  STONKFUN_API: (process.env.STONKFUN_API_URL || 'https://www.stonkfun.xyz').replace(/\/+$/, ''),
+  MASTER_KEY: process.env.MASTER_KEY || '', // 64 hex chars, encrypts the treasury wallet key
+  HIDDEN_MINTS: (process.env.HIDDEN_MINTS || '').split(',').map((s) => s.trim()).filter(Boolean), // coins not listed on the site
+  PUBLIC_URL: process.env.PUBLIC_URL || '', // e.g. https://marketware.xyz (defaults to the request host)
+  SITE_NAME: process.env.SITE_NAME || 'Marketware',
+  X_URL: process.env.X_URL || '',
+
+  // Treasury: one wallet, topped up from outside, pays for market making on every coin.
+  TREASURY_RESERVE_LAMPORTS: num('TREASURY_RESERVE_LAMPORTS', 50_000_000), // 0.05 SOL kept back for tx fees and rent
+  FUND_EVERY_MS: num('FUND_EVERY_MS', 15 * 60_000), // funding rounds on one shared clock
+  MIN_FUND_LAMPORTS: num('MIN_FUND_LAMPORTS', 10_000_000), // a round needs at least this much free SOL per coin
+  START_FUND_LAMPORTS: num('START_FUND_LAMPORTS', 250_000_000), // most a new coin gets at launch, before its first round
+  MAX_BUCKET_LAMPORTS: num('MAX_BUCKET_LAMPORTS', 2_000_000_000), // a coin with this much unspent gets no more
+
+  // Loops
+  BEAT_TICK_MS: num('BEAT_TICK_MS', 5_000),
+
+  // Strategy (adaptive market making, never buy-then-sell churn)
+  EMA_ALPHA: num('EMA_ALPHA', 0.05), // smoothing of the reference price
+  DIP_PCT: num('DIP_PCT', 0.04), // buy when price is 4% under the EMA
+  RIP_PCT: num('RIP_PCT', 0.08), // trim when price is 8% over the EMA
+  SUPPORT_FRACTION: num('SUPPORT_FRACTION', 0.15), // share of a coin's budget per support buy
+  TRIM_FRACTION: num('TRIM_FRACTION', 0.2), // share of held tokens per trim sell
+  PULSE_EVERY_MS: num('PULSE_EVERY_MS', 60_000), // quiet-market buy
+  PULSE_FRACTION: num('PULSE_FRACTION', 0.03),
+  MIN_TRADE_LAMPORTS: num('MIN_TRADE_LAMPORTS', 5_000_000), // 0.005 SOL
+  COOLDOWN_MS: num('COOLDOWN_MS', 20_000), // min gap between support/trim trades
+  SLIPPAGE_BPS: num('SLIPPAGE_BPS', 300),
+  CURVE_MIN_OUT: num('CURVE_MIN_OUT', 0.9), // direct curve trades must return at least this share of the expected amount
+};

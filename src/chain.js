@@ -1,0 +1,446 @@
+// Real Solana adapter: StonkFun launches (Raydium LaunchLab), curve and Jupiter trades, market trades.
+const {
+  Connection, PublicKey, Keypair, VersionedTransaction, TransactionMessage, ComputeBudgetProgram, SystemProgram,
+} = require('@solana/web3.js');
+const spl = require('@solana/spl-token');
+const BN = require('bn.js');
+const ray = require('@raydium-io/raydium-sdk-v2');
+const cfg = require('./config');
+
+const SOL = 'So11111111111111111111111111111111111111112';
+const WSOL = new PublicKey(SOL);
+const T22 = spl.TOKEN_2022_PROGRAM_ID;
+const LAUNCHLAB = ray.LAUNCHPAD_PROGRAM;
+const COIN_DECIMALS = 6;
+const conn = new Connection(cfg.RPC_URL, 'confirmed');
+const pk = (s) => new PublicKey(s);
+const isSolQuote = (m) => String(m) === SOL;
+
+async function send(kp, ixs, units = 400_000) {
+  const { blockhash, lastValidBlockHeight } = await conn.getLatestBlockhash();
+  const msg = new TransactionMessage({
+    payerKey: kp.publicKey,
+    recentBlockhash: blockhash,
+    instructions: [
+      ComputeBudgetProgram.setComputeUnitLimit({ units }),
+      ComputeBudgetProgram.setComputeUnitPrice({ microLamports: 50_000 }),
+      ...ixs,
+    ],
+  }).compileToV0Message();
+  const tx = new VersionedTransaction(msg);
+  tx.sign([kp]);
+  const sig = await conn.sendTransaction(tx, { maxRetries: 3 });
+  const res = await conn.confirmTransaction({ signature: sig, blockhash, lastValidBlockHeight }, 'confirmed');
+  if (res.value.err) throw new Error(`tx failed ${sig}: ${JSON.stringify(res.value.err)}`);
+  return sig;
+}
+
+const solBalance = (pubkey) => conn.getBalance(pk(pubkey));
+
+const progCache = new Map();
+async function mintProgram(mint) {
+  if (isSolQuote(mint)) return spl.TOKEN_PROGRAM_ID;
+  if (progCache.has(mint)) return progCache.get(mint);
+  const info = await conn.getAccountInfo(pk(mint));
+  if (!info) throw new Error(`mint not found: ${mint}`);
+  progCache.set(mint, info.owner);
+  return info.owner;
+}
+async function mintDecimals(mint) {
+  if (isSolQuote(mint)) return 9;
+  return (await spl.getMint(conn, pk(mint), 'confirmed', await mintProgram(mint))).decimals;
+}
+
+async function tokenBalance(owner, mint, programId) {
+  const ata = spl.getAssociatedTokenAddressSync(pk(mint), pk(owner), true, programId);
+  try { return BigInt((await conn.getTokenAccountBalance(ata)).value.amount); } catch { return 0n; }
+}
+
+// ---------- Jupiter ----------
+async function jup(path, opts = {}) {
+  const headers = { 'Content-Type': 'application/json' };
+  if (cfg.JUP_API_KEY) headers['x-api-key'] = cfg.JUP_API_KEY;
+  const r = await fetch(cfg.JUP_BASE + path, { ...opts, headers, signal: AbortSignal.timeout(15_000) });
+  if (!r.ok) throw new Error(`jupiter ${path.split('?')[0]} ${r.status}: ${(await r.text()).slice(0, 160)}`);
+  return r.json();
+}
+const quote = (inputMint, outputMint, amount) =>
+  jup(`/quote?inputMint=${inputMint}&outputMint=${outputMint}&amount=${amount}&slippageBps=${cfg.SLIPPAGE_BPS}`);
+
+async function swap(kp, inputMint, outputMint, amount) {
+  const quoteResponse = await quote(inputMint, outputMint, String(amount));
+  const { swapTransaction } = await jup('/swap', {
+    method: 'POST',
+    body: JSON.stringify({
+      quoteResponse,
+      userPublicKey: kp.publicKey.toBase58(),
+      wrapAndUnwrapSol: true,
+      dynamicComputeUnitLimit: true,
+      prioritizationFeeLamports: { priorityLevelWithMaxLamports: { maxLamports: 200_000, priorityLevel: 'medium' } },
+    }),
+  });
+  const tx = VersionedTransaction.deserialize(Buffer.from(swapTransaction, 'base64'));
+  tx.sign([kp]);
+  const sig = await conn.sendTransaction(tx, { maxRetries: 3 });
+  const bh = await conn.getLatestBlockhash();
+  const res = await conn.confirmTransaction({ signature: sig, ...bh }, 'confirmed');
+  if (res.value.err) throw new Error(`swap failed ${sig}`);
+  return { sig, inAmount: BigInt(quoteResponse.inAmount), outAmount: BigInt(quoteResponse.outAmount) };
+}
+
+// Lamports per base unit of a token (for showing everything in SOL). Cached 5 minutes.
+const rateCache = new Map();
+async function lamportsPerUnit(mint, decimals) {
+  if (isSolQuote(mint)) return 1;
+  const hit = rateCache.get(mint);
+  if (hit && Date.now() - hit.at < 5 * 60_000) return hit.r;
+  const probe = 10n ** BigInt(Math.max(0, decimals - 1)); // 0.1 of a token
+  const qt = await quote(mint, SOL, String(probe));
+  const r = Number(qt.outAmount) / Number(probe);
+  rateCache.set(mint, { at: Date.now(), r });
+  return r;
+}
+
+// A Jupiter swap for the creator's own wallet to sign (gets the pair token for a first buy).
+async function buildUserSwap(user, inputMint, outputMint, amount) {
+  const quoteResponse = await quote(inputMint, outputMint, String(amount));
+  const { swapTransaction } = await jup('/swap', {
+    method: 'POST',
+    body: JSON.stringify({
+      quoteResponse, userPublicKey: user, wrapAndUnwrapSol: true, dynamicComputeUnitLimit: true,
+      prioritizationFeeLamports: { priorityLevelWithMaxLamports: { maxLamports: 300_000, priorityLevel: 'medium' } },
+    }),
+  });
+  return { tx: swapTransaction, minOut: BigInt(quoteResponse.otherAmountThreshold) };
+}
+
+// ---------- StonkFun public API ----------
+// Response shapes are only partly documented, so every reader is defensive about field names.
+const sfCache = new Map();
+async function sf(path, ttlMs = 0) {
+  const hit = sfCache.get(path);
+  if (hit && Date.now() - hit.at < ttlMs) return hit.v;
+  const r = await fetch(cfg.STONKFUN_API + path, { headers: { accept: 'application/json', 'user-agent': 'marketware/1' }, signal: AbortSignal.timeout(12_000) });
+  const text = await r.text();
+  let j = null;
+  try { j = JSON.parse(text); } catch {}
+  if (!r.ok) throw new Error(`stonkfun ${path.split('?')[0]} ${r.status}: ${text.slice(0, 160)}`);
+  if (ttlMs) sfCache.set(path, { at: Date.now(), v: j });
+  return j;
+}
+function pick(o, paths) {
+  for (const p of paths) {
+    let cur = o;
+    for (const k of p.split('.')) cur = cur && typeof cur === 'object' ? cur[k] : undefined;
+    if (cur !== undefined && cur !== null && cur !== '') return cur;
+  }
+  return undefined;
+}
+const str = (v) => (v === undefined || v === null ? null : typeof v === 'object' ? pick(v, ['address', 'id', 'pubkey']) ?? null : String(v));
+const unwrap = (j) => (j && typeof j === 'object' && !Array.isArray(j) && 'data' in j ? j.data : j);
+const listOf = (j) => { const u = unwrap(j); if (Array.isArray(u)) return u; const inner = pick(u, ['items', 'pairs', 'results', 'data']); return Array.isArray(inner) ? inner : []; };
+const pkOrNull = (v) => (typeof v === 'string' && /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(v) ? v : null);
+const truthy = (v) => v === true || v === 'true' || v === 1;
+
+// Tokens a new StonkFun coin can be paired with.
+async function launchPairs() {
+  const out = [];
+  let cursor = null;
+  for (let page = 0; page < 10; page++) {
+    const j = await sf(`/api/public/v1/pairs?launchable=true&launchLabReady=true${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`, 5 * 60_000);
+    for (const p of listOf(j)) {
+      const mint = str(pick(p, ['mint', 'quoteMint', 'address', 'token.mint', 'token.address', 'id']));
+      if (!pkOrNull(mint)) continue;
+      out.push({
+        mint,
+        symbol: String(pick(p, ['symbol', 'ticker', 'token.symbol']) ?? '?'),
+        name: String(pick(p, ['name', 'token.name', 'symbol']) ?? ''),
+        icon: str(pick(p, ['image', 'logo', 'logoURI', 'logoUri', 'icon', 'token.image', 'token.logo'])),
+        decimals: Number(pick(p, ['decimals', 'token.decimals', 'quoteDecimals'])) || null,
+        category: str(pick(p, ['category', 'type', 'kind'])),
+      });
+    }
+    cursor = pick(j, ['page.nextCursor', 'nextCursor', 'meta.nextCursor']) ?? null;
+    if (!cursor) break;
+  }
+  return out;
+}
+
+// LaunchLab parameters for a pair token: curve, raise, StonkFun's platform and its allow/curve-rule accounts.
+async function launchPricing(quoteMint) {
+  const raw = unwrap(await sf(`/api/public/v1/launchlab/pricing?quoteMint=${encodeURIComponent(quoteMint)}`));
+  const platformId = str(pick(raw, ['platform.standard', 'pricing.platform.standard', 'platforms.standard']));
+  if (!platformId) throw new Error('StonkFun has no launch settings for this pair token');
+  const supply = pick(raw, ['curve.supply', 'pricing.curve.supply', 'supply']);
+  const totalSellA = pick(raw, ['curve.totalSellA', 'pricing.curve.totalSellA', 'totalSellA']);
+  const raise = pick(raw, ['raise.raw', 'pricing.raise.raw', 'totalFundRaisingB', 'curve.totalFundRaisingB']);
+  if (supply == null || totalSellA == null || raise == null) throw new Error('StonkFun launch settings are incomplete for this pair token');
+  const allowAvail = pick(raw, ['allowConfig.available.standard']);
+  if (allowAvail === false || allowAvail === 'false') throw new Error("StonkFun isn't accepting launches with this pair token right now");
+  const mt = String(pick(raw, ['curve.migrateType', 'migrateType']) ?? 'cpmm').toLowerCase();
+  const feeOn = pick(raw, ['curve.cpmmCreatorFeeOn', 'cpmmCreatorFeeOn']);
+  return {
+    programId: str(pick(raw, ['curve.programId', 'pricing.curve.programId', 'programId'])),
+    configId: str(pick(raw, ['curve.configId', 'pricing.curve.configId', 'configId', 'globalConfig'])),
+    platformId,
+    baseDecimals: Number(pick(raw, ['curve.baseDecimals', 'baseDecimals']) ?? COIN_DECIMALS),
+    supply: String(supply), totalSellA: String(totalSellA), totalFundRaisingB: String(raise),
+    migrateType: mt === 'amm' || mt === '0' ? 'amm' : 'cpmm',
+    cpmmCreatorFeeOn: feeOn == null ? 0 : Number(feeOn === 'BothToken' ? 1 : feeOn === 'OnlyTokenB' ? 0 : feeOn),
+    allowConfig: pkOrNull(pick(raw, ['allowConfig.standard', 'allowConfig.address'])),
+    curveRule: pkOrNull(pick(raw, ['curveRule.standard', 'curveRule.address', 'curveRule'])),
+  };
+}
+
+// ---------- LaunchLab ----------
+function poolAccounts(programId, mintA, mintB, platformId, creator, configId) {
+  const pool = ray.getPdaLaunchpadPoolId(programId, mintA, mintB).publicKey;
+  return {
+    programId, mintA, mintB, platformId, creator, pool,
+    auth: ray.getPdaLaunchpadAuth(programId).publicKey,
+    configId: configId ?? ray.getPdaLaunchpadConfigId(programId, mintB, 0, 0).publicKey,
+    vaultA: ray.getPdaLaunchpadVaultId(programId, pool, mintA).publicKey,
+    vaultB: ray.getPdaLaunchpadVaultId(programId, pool, mintB).publicKey,
+    platformFeeVault: ray.getPdaPlatformVault(programId, platformId, mintB).publicKey,
+    creatorFeeVault: ray.getPdaCreatorVault(programId, creator, mintB).publicKey,
+  };
+}
+
+// Buy mintA on the curve with `amountB` of the pair token. For wSOL the lamports are wrapped, and the wrapper closed.
+function curveBuyIxs(a, owner, programB, amountB, minA) {
+  const ataA = spl.getAssociatedTokenAddressSync(a.mintA, owner, false, T22);
+  const ataB = spl.getAssociatedTokenAddressSync(a.mintB, owner, false, programB);
+  const ixs = [spl.createAssociatedTokenAccountIdempotentInstruction(owner, ataA, owner, a.mintA, T22)];
+  const wsol = a.mintB.equals(WSOL);
+  if (wsol) {
+    ixs.push(
+      spl.createAssociatedTokenAccountIdempotentInstruction(owner, ataB, owner, WSOL, spl.TOKEN_PROGRAM_ID),
+      SystemProgram.transfer({ fromPubkey: owner, toPubkey: ataB, lamports: amountB }),
+      spl.createSyncNativeInstruction(ataB, spl.TOKEN_PROGRAM_ID),
+    );
+  }
+  ixs.push(ray.buyExactInInstruction(
+    a.programId, owner, a.auth, a.configId, a.platformId, a.pool, ataA, ataB, a.vaultA, a.vaultB, a.mintA, a.mintB,
+    T22, programB, a.platformFeeVault, a.creatorFeeVault, new BN(amountB.toString()), new BN(minA.toString()),
+  ));
+  if (wsol) ixs.push(spl.createCloseAccountInstruction(ataB, owner, owner, [], spl.TOKEN_PROGRAM_ID));
+  return ixs;
+}
+function curveSellIxs(a, owner, programB, amountA, minB) {
+  const ataA = spl.getAssociatedTokenAddressSync(a.mintA, owner, false, T22);
+  const ataB = spl.getAssociatedTokenAddressSync(a.mintB, owner, false, programB);
+  return [
+    spl.createAssociatedTokenAccountIdempotentInstruction(owner, ataB, owner, a.mintB, programB),
+    ray.sellExactInInstruction(
+      a.programId, owner, a.auth, a.configId, a.platformId, a.pool, ataA, ataB, a.vaultA, a.vaultB, a.mintA, a.mintB,
+      T22, programB, a.platformFeeVault, a.creatorFeeVault, new BN(amountA.toString()), new BN(minB.toString()),
+    ),
+  ];
+}
+
+// On-chain pool state, or null if there is no pool. Status 0 = on the curve, 1 = migrating, 2 = graduated.
+async function poolState(mint, quoteMint) {
+  const pool = ray.getPdaLaunchpadPoolId(LAUNCHLAB, pk(mint), pk(quoteMint)).publicKey;
+  const info = await conn.getAccountInfo(pool);
+  if (!info) return null;
+  const d = ray.LaunchpadPool.decode(info.data);
+  const n = (b) => BigInt(b.toString());
+  return {
+    pool, status: d.status, graduated: d.status >= 2, platformId: d.platformId, configId: d.configId, creator: d.creator,
+    virtualA: n(d.virtualA), virtualB: n(d.virtualB), realA: n(d.realA), realB: n(d.realB),
+  };
+}
+const accountsOf = (p, st) => poolAccounts(LAUNCHLAB, pk(p.mint), pk(p.quote_mint), st.platformId, st.creator, st.configId);
+// Constant-product curve: what a trade should return before fees.
+const expectBuy = (st, amountB) => (amountB * (st.virtualA - st.realA)) / (st.virtualB + st.realB + amountB);
+const expectSell = (st, amountA) => (amountA * (st.virtualB + st.realB)) / (st.virtualA - st.realA + amountA);
+const floorOf = (x) => (x * BigInt(Math.round(cfg.CURVE_MIN_OUT * 1000))) / 1000n;
+
+// SOL per whole coin, and whether the coin has graduated to a Raydium pool.
+async function coinPrice(p) {
+  const st = p.graduated ? null : await poolState(p.mint, p.quote_mint);
+  if (st && st.status === 0 && st.virtualA > st.realA) {
+    const unitsPerRaw = Number(st.virtualB + st.realB) / Number(st.virtualA - st.realA);
+    const lpu = await lamportsPerUnit(p.quote_mint, p.quote_decimals);
+    return { price: (unitsPerRaw * 10 ** COIN_DECIMALS * lpu) / 1e9, graduated: false };
+  }
+  const probe = 10_000_000; // 0.01 SOL
+  const qt = await quote(SOL, p.mint, probe);
+  return { price: probe / 1e9 / (Number(qt.outAmount) / 10 ** COIN_DECIMALS), graduated: st ? st.graduated : true };
+}
+
+// Buy the coin with `lamports` of SOL. Jupiter first; while the coin is on the curve, fall back to
+// trading the curve directly (through the pair token when it isn't SOL).
+async function buy(kp, p, lamports) {
+  try {
+    return await swap(kp, SOL, p.mint, lamports);
+  } catch (jupErr) {
+    const st = await poolState(p.mint, p.quote_mint);
+    if (!st || st.status !== 0) throw jupErr;
+    const owner = kp.publicKey.toBase58();
+    const programB = await mintProgram(p.quote_mint);
+    let amountB = BigInt(lamports);
+    if (!isSolQuote(p.quote_mint)) {
+      const pre = await tokenBalance(owner, p.quote_mint, programB);
+      await swap(kp, SOL, p.quote_mint, lamports);
+      amountB = (await tokenBalance(owner, p.quote_mint, programB)) - pre;
+      if (amountB <= 0n) throw new Error('SOL to pair-token swap returned nothing');
+    }
+    const before = await tokenBalance(owner, p.mint, T22);
+    const sig = await send(kp, curveBuyIxs(accountsOf(p, st), kp.publicKey, programB, amountB, floorOf(expectBuy(st, amountB))));
+    return { sig, inAmount: BigInt(lamports), outAmount: (await tokenBalance(owner, p.mint, T22)) - before };
+  }
+}
+
+// Sell `tokens` of the coin back to SOL. Same routing as buy().
+async function sell(kp, p, tokens) {
+  try {
+    return await swap(kp, p.mint, SOL, tokens);
+  } catch (jupErr) {
+    const st = await poolState(p.mint, p.quote_mint);
+    if (!st || st.status !== 0) throw jupErr;
+    const owner = kp.publicKey.toBase58();
+    const programB = await mintProgram(p.quote_mint);
+    const amountA = BigInt(tokens);
+    const pre = await tokenBalance(owner, p.quote_mint, programB);
+    const sig = await send(kp, curveSellIxs(accountsOf(p, st), kp.publicKey, programB, amountA, floorOf(expectSell(st, amountA))));
+    const got = (await tokenBalance(owner, p.quote_mint, programB)) - pre;
+    if (got <= 0n) throw new Error('curve sell returned nothing');
+    if (isSolQuote(p.quote_mint)) {
+      // Unwrap: closing the wSOL account pays its lamports back to the wallet.
+      const ata = spl.getAssociatedTokenAddressSync(WSOL, kp.publicKey, false, spl.TOKEN_PROGRAM_ID);
+      await send(kp, [spl.createCloseAccountInstruction(ata, kp.publicKey, kp.publicKey, [], spl.TOKEN_PROGRAM_ID)], 60_000);
+      return { sig, inAmount: amountA, outAmount: got };
+    }
+    const back = await swap(kp, p.quote_mint, SOL, got);
+    return { sig, inAmount: amountA, outAmount: back.outAmount };
+  }
+}
+
+// ---------- Launch ----------
+// One transaction for the creator's wallet to sign: create the coin on StonkFun (the creator is
+// both payer and fee owner) plus an optional first buy. The new mint key signs here.
+async function buildLaunch({ user, name, symbol, uri, quoteMint, devBuyB, buyAfterSwap, mintSecret }) {
+  const userPk = pk(user);
+  const mint = Keypair.fromSecretKey(mintSecret);
+  const pricing = await launchPricing(quoteMint);
+  const programId = pricing.programId ? pk(pricing.programId) : LAUNCHLAB;
+  const mintB = pk(quoteMint);
+  const programB = await mintProgram(quoteMint);
+  const a = poolAccounts(programId, mint.publicKey, mintB, pk(pricing.platformId), userPk, pricing.configId ? pk(pricing.configId) : undefined);
+  const head = [
+    ComputeBudgetProgram.setComputeUnitLimit({ units: 600_000 }),
+    ComputeBudgetProgram.setComputeUnitPrice({ microLamports: 100_000 }),
+    ray.initializeWithToken2022(
+      programId, userPk, userPk, a.configId, a.platformId, a.auth, a.pool, mint.publicKey, mintB, a.vaultA, a.vaultB, programB,
+      pricing.baseDecimals, name, symbol, uri,
+      { type: 'ConstantCurve', totalSellA: new BN(pricing.totalSellA), migrateType: pricing.migrateType, supply: new BN(pricing.supply), totalFundRaisingB: new BN(pricing.totalFundRaisingB) },
+      new BN(0), new BN(0), new BN(0),
+      pricing.cpmmCreatorFeeOn,
+      undefined,
+      pricing.allowConfig ? pk(pricing.allowConfig) : undefined,
+      pricing.curveRule ? pk(pricing.curveRule) : undefined,
+    ),
+  ];
+  const buyIxs = devBuyB && BigInt(devBuyB) > 0n ? curveBuyIxs(a, userPk, programB, BigInt(devBuyB), 1n) : [];
+  const { blockhash } = await conn.getLatestBlockhash();
+  const build = (ixs) => {
+    const t = new VersionedTransaction(new TransactionMessage({ payerKey: userPk, recentBlockhash: blockhash, instructions: ixs }).compileToV0Message());
+    t.sign([mint]);
+    return t;
+  };
+  const tx = build([...head, ...buyIxs]);
+  let size;
+  try { size = tx.serialize().length; } catch { size = 9999; }
+  if (size > 1232) throw new Error('Name, ticker or links are too long to fit in one transaction');
+  // Dry-run on mainnet before the wallet opens. If the first buy is paid with tokens the same
+  // approval swaps for first, they are not there yet: dry-run the create alone.
+  const sim = await conn.simulateTransaction(buyAfterSwap ? build(head) : tx, { sigVerify: false, replaceRecentBlockhash: true });
+  if (sim.value.err) {
+    const logs = (sim.value.logs || []).slice(-8).join(' | ');
+    console.error('[launch sim]', JSON.stringify(sim.value.err), logs);
+    if (/Account is frozen/i.test(logs)) throw new Error('Your pair-token account is frozen by its issuer, so it cannot pay the first buy. Pick None for the first buy.');
+    if (/insufficient|InsufficientFunds|InvalidAccountForFee|AccountNotFound|0x1\b/i.test(JSON.stringify(sim.value.err) + logs)) {
+      throw new Error(buyIxs.length && !isSolQuote(quoteMint) ? 'Not enough SOL, or not enough of the pair token for your first buy' : 'Not enough SOL in your wallet for this launch');
+    }
+    throw new Error('Launch check failed on-chain: ' + JSON.stringify(sim.value.err));
+  }
+  console.log('[launch sim] ok,', sim.value.unitsConsumed, 'CU,', size, 'bytes,', buyAfterSwap ? 'create only' : 'full');
+  return { mint: mint.publicKey.toBase58(), pool: a.pool.toBase58(), txs: [Buffer.from(tx.serialize()).toString('base64')] };
+}
+
+// Send the creator-signed launch transactions in order.
+async function submitSigned(txsB64, expect) {
+  const sigs = [];
+  const all = txsB64.map((b) => VersionedTransaction.deserialize(Buffer.from(b, 'base64')));
+  if (!all.some((x) => x.message.staticAccountKeys.some((k) => k.toBase58() === expect.mint))) throw new Error(`That is not the launch ${cfg.SITE_NAME} prepared`);
+  for (const tx of all) {
+    if (tx.message.staticAccountKeys[0].toBase58() !== expect.user) throw new Error('Signed by a different wallet');
+    // Sent without a dry run: the RPC node's dry run can lag a few seconds behind and wrongly
+    // reject a fresh transaction, or miss the step before it.
+    const sig = await conn.sendRawTransaction(tx.serialize(), { skipPreflight: true, maxRetries: 5 });
+    const bh = await conn.getLatestBlockhash();
+    let err = null;
+    try { const res = await conn.confirmTransaction({ signature: sig, ...bh }, 'confirmed'); err = res.value.err; } catch (e) { err = e.message; }
+    if (err) {
+      let logs = '';
+      try { const r = await conn.getTransaction(sig, { maxSupportedTransactionVersion: 0, commitment: 'confirmed' }); logs = ((r && r.meta && r.meta.logMessages) || []).filter((l) => /Error|failed|frozen|insufficient/i.test(l)).slice(-3).join(' | '); } catch {}
+      console.error('[submit] step', sigs.length + 1, 'failed', sig, JSON.stringify(err), logs);
+      const done = sigs.length ? ' The first step went through, so press Launch again to finish.' : ' Nothing was spent beyond network fees. Press Launch again.';
+      throw new Error(`Launch step ${sigs.length + 1} of ${all.length} did not go through.${done} ${logs.slice(0, 160)}`);
+    }
+    sigs.push(sig);
+  }
+  return sigs;
+}
+
+// Everyone's buys and sells of a coin since `until` (a signature), oldest first. Read from each
+// transaction's balance changes, so it covers the curve and the pool after graduation.
+async function marketTrades(mint, until, quoteMint) {
+  const list = await conn.getSignaturesForAddress(pk(mint), { until: until || undefined, limit: until ? 60 : 25 });
+  const sigs = list.filter((s) => !s.err).map((s) => s.signature).reverse();
+  const out = { last: list.length ? list[0].signature : until, trades: [] };
+  if (!sigs.length) return out;
+  const resp = await fetch(cfg.RPC_URL, { method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(sigs.map((s, i) => ({ jsonrpc: '2.0', id: i, method: 'getTransaction', params: [s, { encoding: 'jsonParsed', maxSupportedTransactionVersion: 1, commitment: 'confirmed' }] }))) });
+  const body = await resp.json();
+  if (!Array.isArray(body)) throw new Error('trade lookup failed: ' + JSON.stringify(body).slice(0, 150));
+  const txs = sigs.map((_, i) => { const r = body.find((b) => b.id === i); return r && r.result; });
+  if (txs.some((x) => !x)) { const bad = body.find((b) => b.error); if (bad) throw new Error('trade lookup failed: ' + JSON.stringify(bad.error).slice(0, 150)); }
+  txs.forEach((tx, n) => {
+    try {
+      if (!tx || !tx.meta || tx.meta.err) return;
+      const delta = (m) => {
+        const d = new Map();
+        for (const b of tx.meta.postTokenBalances || []) if (b.mint === m && b.owner) d.set(b.owner, (d.get(b.owner) || 0n) + BigInt(b.uiTokenAmount.amount));
+        for (const b of tx.meta.preTokenBalances || []) if (b.mint === m && b.owner) d.set(b.owner, (d.get(b.owner) || 0n) - BigInt(b.uiTokenAmount.amount));
+        return d;
+      };
+      const abs = (x) => (x < 0n ? -x : x);
+      const d = delta(mint);
+      // The curve or pool is a program-owned address; traders are ordinary wallets.
+      let venue = null;
+      for (const [o, v] of d) if (v !== 0n && !PublicKey.isOnCurve(pk(o).toBytes()) && (!venue || abs(v) > abs(d.get(venue)))) venue = o;
+      if (!venue) return;
+      const others = [...d].filter(([o, v]) => o !== venue && v !== 0n);
+      if (!others.length) return;
+      const vd = d.get(venue);
+      let side, tokens, trader;
+      const gained = others.filter(([, v]) => v > 0n), lost = others.filter(([, v]) => v < 0n);
+      if (vd < 0n || (!lost.length && gained.length)) {
+        side = 'buy'; tokens = gained.reduce((a, [, v]) => a + v, 0n); trader = gained.sort((a, b) => (b[1] > a[1] ? 1 : -1))[0];
+      } else { side = 'sell'; tokens = abs(vd); trader = lost.sort((a, b) => (a[1] > b[1] ? 1 : -1))[0]; }
+      if (!trader || tokens <= 0n) return;
+      const qd = delta(quoteMint).get(venue);
+      const q = qd ? abs(qd) : 0n;
+      if (q <= 0n) return;
+      out.trades.push({ sig: sigs[n], at: tx.blockTime || Math.floor(Date.now() / 1000), side, trader: trader[0], tokens, quote: q });
+    } catch {}
+  });
+  return out;
+}
+
+module.exports = {
+  SOL, solBalance, mintProgram, mintDecimals, tokenBalance, lamportsPerUnit, buildUserSwap,
+  launchPairs, launchPricing, coinPrice, buy, sell, buildLaunch, submitSigned, marketTrades,
+};

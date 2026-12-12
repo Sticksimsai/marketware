@@ -1,0 +1,26 @@
+services:
+  - type: web
+    name: marketware
+    runtime: node
+    region: frankfurt
+    plan: starter            # must stay awake: the engine runs inside the web service
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /api/stats
+    envVars:
+      # Optional, add in the dashboard: JUP_API_KEY (Jupiter rate limits), PUBLIC_URL, X_URL
+      - key: NODE_VERSION
+        value: "22"
+      - key: DATABASE_URL
+        fromDatabase: { name: marketware-db, property: connectionString }
+      - key: MASTER_KEY        # 64 hex chars; back it up, lost key = lost treasury wallet
+        generateValue: true
+      - key: RPC_URL           # e.g. a Helius mainnet URL
+        sync: false
+      - key: SITE_NAME
+        value: Marketware
+databases:
+  - name: marketware-db
+    plan: basic-256mb
+    region: frankfurt
+    postgresMajorVersion: "17"

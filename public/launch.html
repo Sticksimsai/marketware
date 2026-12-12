@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Launch · Marketware</title>
+<meta name="description" content="Launch a coin on StonkFun and Marketware makes a market on it: it buys dips and sells into strength, paid for from Marketware's own treasury.">
+<link rel="stylesheet" href="/style.css">
+<link rel="icon" href="/favicon.svg">
+<meta property="og:title" content="Marketware · a market maker for every StonkFun coin">
+<meta property="og:description" content="Launch a coin on StonkFun and Marketware makes a market on it: it buys dips and sells into strength, paid for from Marketware's own treasury.">
+<meta property="og:image" content="/og.png">
+<meta name="twitter:card" content="summary_large_image">
+</head><body>
+<main class="page">
+  <h1>Launch on StonkFun</h1>
+  <p class="lede">Your coin launches on StonkFun, trading against a stock or token you pick. Marketware then makes a market on it from its own treasury: it buys dips and sells into strength. You keep your creator fees.</p>
+
+  <form id="f" class="launch">
+    <div class="lcol">
+      <label for="file">Image</label>
+      <label class="drop" id="drop" for="file">
+        <img id="preview" alt="" hidden>
+        <span id="dropmsg">PNG, JPG, GIF or WebP · up to 4 MB</span>
+      </label>
+      <input type="file" id="file" accept="image/png,image/jpeg,image/gif,image/webp" hidden>
+    </div>
+    <div class="rcol">
+      <div class="two">
+        <div><label for="name">Name</label><input type="text" id="name" maxlength="32" placeholder="Marketware" autocomplete="off"></div>
+        <div><label for="symbol">Ticker</label><input type="text" id="symbol" maxlength="10" placeholder="MKT" autocomplete="off"></div>
+      </div>
+      <label for="desc">Description <span class="dim">(optional)</span></label>
+      <textarea id="desc" maxlength="1000" rows="3" placeholder="What's the coin about?"></textarea>
+      <div class="two eq">
+        <div><label for="x">X <span class="dim">(optional)</span></label><input type="text" id="x" placeholder="x.com/yourcoin" autocomplete="off"></div>
+        <div><label for="web">Website <span class="dim">🔒 locked</span></label><input type="text" id="web" value="/coin/…" readonly tabindex="-1" title="Every coin's website is its own Marketware page, set at launch" style="opacity:.6;cursor:not-allowed"></div>
+      </div>
+
+      <label for="tq">Pair token your coin trades against</label>
+      <div class="picker">
+        <div class="pick-sel" id="picksel"><span class="dim">Pick a stock or token below, or search by name or ticker</span></div>
+        <input type="text" id="tq" placeholder="Search StonkFun pairs" autocomplete="off">
+        <div class="pick-grid" id="pickgrid"><div class="dim mono" style="font-size:11px">Loading tokens…</div></div>
+      </div>
+      <input type="hidden" id="pair">
+
+      <label id="fblabel">First buy</label>
+      <div class="seg" id="devbuy">
+        <button type="button" data-v="0" class="on">None</button>
+        <button type="button" data-v="0.1">0.1 SOL</button>
+        <button type="button" data-v="0.5">0.5 SOL</button>
+        <button type="button" data-v="1">1 SOL</button>
+      </div>
+
+      <div class="cost mono" id="cost"></div>
+      <div class="launch-who mono" id="who"></div>
+      <button class="btn big" id="go">Connect wallet to launch</button>
+      <div class="err" id="err"></div>
+      <div class="note">The pair token is set at launch and can't be changed later. Marketware's trades on your coin are paid for by its treasury, never by you or your holders.</div>
+    </div>
+  </form>
+
+  <section id="progress" class="box" hidden>
+    <div class="steps2 mono" id="steps"></div>
+  </section>
+</main>
+<script src="/vendor/web3.js"></script>
+<script src="/common.js"></script>
+<script>
+chrome('launch');
+const $ = (id) => document.getElementById(id);
+let imageData = null, devBuy = 0;
+const W = () => window.MarketWallet;
+const NET = 0.03; // StonkFun launch: rent and network fees, roughly
+const totalCost = () => devBuy + NET;
+function refreshButton() {
+  const w = W(), go = $('go');
+  if (!w || !w.address) {
+    go.textContent = 'Connect wallet to launch'; go.classList.add('wallet');
+    $('who').innerHTML = '';
+    return;
+  }
+  go.classList.remove('wallet');
+  const sym = ($('symbol').value || 'your coin').toUpperCase();
+  go.textContent = `Launch ${sym === 'YOUR COIN' ? 'your coin' : '$' + sym} · ≈ ${fmt(totalCost(), 3)} SOL`;
+  const bal = w.balance;
+  const low = bal != null && bal < totalCost();
+  $('who').innerHTML = `Launching from <b>${short(w.address)}</b>${bal != null ? ` · <span class="${low ? 'down' : 'pair'}">${fmt(bal, 3)} SOL</span>` : ''}${low ? ` <span class="down">· needs ≈ ${fmt(totalCost(), 3)} SOL</span>` : ''}`;
+}
+(function waitWallet() { if (window.MarketWallet) MarketWallet.onChange(refreshButton); else setTimeout(waitWallet, 50); })();
+$('symbol').addEventListener('input', refreshButton);
+$('file').onchange = () => {
+  const f = $('file').files[0]; if (!f) return;
+  if (f.size > 4 * 1024 * 1024) { $('err').textContent = 'Image must be 4 MB or smaller'; return; }
+  const r = new FileReader();
+  r.onload = () => { imageData = r.result; $('preview').src = imageData; $('preview').hidden = false; $('dropmsg').hidden = true; };
+  r.readAsDataURL(f);
+};
+$('symbol').oninput = () => { $('symbol').value = $('symbol').value.replace(/[^a-z0-9]/gi, '').toUpperCase(); };
+// ---- pair-token picker ----
+let popular = [];
+const tokIcon = (tk, size = 28) => tk.icon
+  ? `<img src="${esc(tk.icon)}" alt="" width="${size}" height="${size}" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'ph',textContent:'${esc((tk.symbol || '?')[0])}'}))">`
+  : `<span class="ph">${esc((tk.symbol || '?')[0])}</span>`;
+let currentList = [];
+function renderGrid(list) {
+  currentList = list;
+  $('pickgrid').innerHTML = list.length ? list.map((tk, i) => `
+    <button type="button" class="tok ${$('pair').value === tk.mint ? 'on' : ''}" data-i="${i}" title="${esc(tk.name)} · ${esc(tk.mint)}">
+      ${tokIcon(tk)}<b>${esc(tk.symbol)}</b>
+    </button>`).join('') : '<div class="dim mono" style="font-size:11px">No tokens found</div>';
+  $('pickgrid').querySelectorAll('.tok').forEach((b) => (b.onclick = () => choose(list[Number(b.dataset.i)])));
+}
+let chosen = null;
+function choose(tk) {
+  chosen = tk;
+  $('pair').value = tk.mint;
+  $('picksel').innerHTML = `${tokIcon(tk, 30)}<div><b>${esc(tk.symbol)}</b> <span class="dim">${esc(tk.name)}</span><div class="mono dim" style="font-size:11px">${esc(tk.mint)}</div></div><span class="amber mono pick-how">Your coin trades against $${esc(tk.symbol)} on StonkFun</span>`;
+  refreshFirstBuy();
+  $('picksel').classList.add('on');
+  $('pickgrid').querySelectorAll('.tok').forEach((b) => b.classList.toggle('on', b.title.endsWith(tk.mint)));
+}
+api('/api/tokens').then((l) => { popular = l; renderGrid(l); }).catch(() => { $('pickgrid').innerHTML = '<div class="down mono" style="font-size:11px">Could not load pair tokens from StonkFun. Reload to try again.</div>'; });
+$("web").value = location.host + '/coin/…';
+let tqTimer;
+$('tq').oninput = () => {
+  clearTimeout(tqTimer);
+  const q = $('tq').value.trim();
+  if (!q) return renderGrid(popular);
+  tqTimer = setTimeout(async () => renderGrid(await api('/api/tokens?q=' + encodeURIComponent(q)).catch(() => [])), 250);
+};
+document.querySelectorAll('#devbuy button').forEach((b) => (b.onclick = () => {
+  devBuy = Number(b.dataset.v);
+  document.querySelectorAll('#devbuy button').forEach((x) => x.classList.toggle('on', x === b));
+  showCost(); refreshButton();
+}));
+function refreshFirstBuy() {
+  $('fblabel').innerHTML = chosen && chosen.mint !== SOL_MINT ? `First buy <span class="dim">· paid in $${esc(chosen.symbol)}, about this much SOL worth</span>` : 'First buy';
+}
+function showCost() {
+  $('cost').innerHTML = `You pay about ${fmt(totalCost(), 3)} SOL: ${devBuy ? devBuy + ' SOL first buy · ' : ''}about ${NET} SOL of StonkFun launch and network costs`;
+}
+showCost();
+
+const STEPS = ['Publishing image and details', 'Approve in your wallet', 'Launching on StonkFun', 'Funding your market maker'];
+function step(i, err) {
+  $('progress').hidden = false;
+  $('steps').innerHTML = STEPS.map((s, j) => `<div class="${j < i ? 'done' : j === i ? (err ? 'bad' : 'now') : ''}">${j < i ? '✓' : j === i ? (err ? '✕' : '●') : '○'} ${s}</div>`).join('') + (err ? `<div class="err">${esc(err)}</div>` : '');
+}
+
+$('f').onsubmit = async (e) => {
+  e.preventDefault(); $('err').textContent = '';
+  const w = W();
+  if (!w || !w.address) { w && w.connect(); return; }
+  try {
+    if (!imageData) throw new Error('Add an image');
+    if (!$('name').value.trim()) throw new Error('Add a name');
+    if (!$('symbol').value.trim()) throw new Error('Add a ticker');
+    if (!$('pair').value.trim()) throw new Error('Pick a pair token');
+    if (w.balance != null && w.balance < totalCost()) throw new Error(`Your wallet has ${fmt(w.balance, 3)} SOL; this launch needs about ${fmt(totalCost(), 3)} SOL`);
+  } catch (x) { $('err').textContent = x.message; return; }
+  const wallet = w.address, provider = w.provider;
+
+  $('go').disabled = true;
+  let i = 0;
+  try {
+    step(i);
+    const r = await fetch('/api/launch/prepare', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({
+      user: wallet, name: $('name').value, symbol: $('symbol').value, description: $('desc').value,
+      twitter: $('x').value, pairMint: $('pair').value.trim(), devBuySol: devBuy, image: imageData,
+    }) });
+    const prep = await r.json();
+    if (!r.ok) throw new Error(prep.error);
+
+    step(++i);
+    let signed;
+    if (provider) {
+      const txs = prep.txs.map((b) => solanaWeb3.VersionedTransaction.deserialize(Uint8Array.from(atob(b), (c) => c.charCodeAt(0))));
+      const out = await provider.signAllTransactions(txs);
+      signed = out.map((t) => btoa(String.fromCharCode(...t.serialize())));
+    } else signed = prep.txs; // demo mode only
+
+    step(++i);
+    const s = await fetch('/api/launch/submit', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ mint: prep.mint, txs: signed }) });
+    const sub = await s.json();
+    if (!s.ok) throw new Error(sub.error);
+
+    step(++i);
+    W().refreshBalance();
+    setTimeout(() => { location.href = '/coin/' + prep.mint; }, 1800);
+  } catch (x) {
+    step(i, x.message || 'Something went wrong');
+    $('go').disabled = false;
+  }
+};
+</script>
+</body></html>

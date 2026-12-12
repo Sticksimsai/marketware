@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>How it works · Marketware</title>
+<meta name="description" content="Launch a coin on StonkFun and Marketware makes a market on it: it buys dips and sells into strength, paid for from Marketware's own treasury.">
+<link rel="stylesheet" href="/style.css">
+<link rel="icon" href="/favicon.svg">
+<meta property="og:title" content="Marketware · a market maker for every StonkFun coin">
+<meta property="og:description" content="Launch a coin on StonkFun and Marketware makes a market on it: it buys dips and sells into strength, paid for from Marketware's own treasury.">
+<meta property="og:image" content="/og.png">
+<meta name="twitter:card" content="summary_large_image">
+</head><body>
+<main class="page how">
+  <h1>Every coin gets<br>a market maker.</h1>
+  <p class="lede">Marketware is a StonkFun launchpad. Launch a coin here and a market maker starts trading it within minutes. Its money comes from Marketware's treasury, not from your fees and not from your holders.</p>
+
+  <section class="how-sec">
+    <h2>Launch</h2>
+    <p>Fill in your coin: image, name, ticker, links, the stock or token it trades against, and an optional first buy. You approve once in your own wallet and the coin is created on StonkFun.</p>
+    <ul class="ticks">
+      <li>You are the coin's creator on StonkFun, so the creator fees are yours</li>
+      <li>The coin's website link points to its own Marketware page</li>
+      <li>Marketware never holds your keys</li>
+    </ul>
+  </section>
+
+  <section class="how-sec">
+    <h2>The treasury</h2>
+    <p>One wallet pays for all of it. Marketware runs its own trading bot and sends SOL from it to the treasury. The treasury's address and balance are on the home page.</p>
+    <p>Every 15 minutes there is a funding round: whatever the treasury holds beyond its reserve and the budgets already handed out is split equally between the live coins. A coin launched between rounds gets a starting budget straight away.</p>
+  </section>
+
+  <section class="how-sec">
+    <h2>The market maker</h2>
+    <p>Each coin's budget is traded by three rules, checked every few seconds against the coin's moving average price.</p>
+    <ul class="moves">
+      <li><span class="m up">▲</span><div><b>Support</b> buys when the price dips 4% under its average.</div></li>
+      <li><span class="m down">▼</span><div><b>Trim</b> sells a fifth of what it holds when the price runs 8% over it. That refills the budget for the next dip.</div></li>
+      <li><span class="m">•</span><div><b>Pulse</b> makes a small buy every minute while the chart is quiet.</div></li>
+    </ul>
+    <p>It never buys and sells back to back to pad volume. The volume shown as Marketware's is the sum of these trades and nothing else.</p>
+  </section>
+
+  <section class="how-sec">
+    <h2>What you can check</h2>
+    <p>Each trade, funding round and launch is listed on the coin's page with its transaction, and marked on the chart. The trade list also shows everyone else's buys and sells, so you can tell Marketware's trades from the market's.</p>
+    <p class="dim">Marketware's trades are not a promise about price. A market maker adds buyers on dips and sellers on spikes; it can't stop a coin from falling. Coins launched here are highly speculative and can go to zero.</p>
+  </section>
+
+  <a class="btn big" href="/launch" style="display:inline-block;margin-top:34px">Launch a coin</a>
+</main>
+<script src="/common.js"></script>
+<script>chrome('how');</script>
+</body></html>

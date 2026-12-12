@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Coins · Marketware</title>
+<meta name="description" content="Launch a coin on StonkFun and Marketware makes a market on it: it buys dips and sells into strength, paid for from Marketware's own treasury.">
+<link rel="stylesheet" href="/style.css">
+<link rel="icon" href="/favicon.svg">
+<meta property="og:title" content="Marketware · a market maker for every StonkFun coin">
+<meta property="og:description" content="Launch a coin on StonkFun and Marketware makes a market on it: it buys dips and sells into strength, paid for from Marketware's own treasury.">
+<meta property="og:image" content="/og.png">
+<meta name="twitter:card" content="summary_large_image">
+</head><body>
+<main class="page">
+  <h1>Coins</h1>
+  <div class="toolbar">
+    <span id="count">0 coins</span>
+    <input id="q" placeholder="Search by name, ticker or address" autocomplete="off">
+    <select id="sort">
+      <option value="new">Newest</option>
+      <option value="vol">Most volume by Marketware</option>
+      <option value="fund">Most funded</option>
+    </select>
+  </div>
+  <div class="grid" id="grid"></div>
+  <p class="empty" id="empty" hidden>No coins yet. <a href="/launch" style="text-decoration:underline">Launch the first one.</a></p>
+</main>
+<script src="/common.js"></script>
+<script>
+chrome('coins');
+let coins = [];
+const keyFor = { vol: (c) => Number(c.mm_volume), fund: (c) => Number(c.funded), new: (c) => new Date(c.live_at).getTime() };
+function render() {
+  const q = document.getElementById('q').value.trim().toLowerCase();
+  const k = keyFor[document.getElementById('sort').value];
+  const list = coins.filter((c) => !q || [c.name, c.symbol, c.mint].some((v) => (v || '').toLowerCase().includes(q))).sort((a, b) => k(b) - k(a));
+  document.getElementById('count').textContent = `${coins.length} coin${coins.length === 1 ? '' : 's'}`;
+  document.getElementById('empty').hidden = coins.length > 0;
+  const grid = document.getElementById('grid');
+  grid.innerHTML = list.map((c) => {
+    const last = c.ticks.at(-1);
+    return `<a class="card" href="/coin/${c.mint}">
+      <div class="hd">${c.image ? `<img src="${esc(c.image)}" alt="">` : '<span class="ph"></span>'}<span>${esc(c.name || short(c.mint))}</span><span class="tk">$${esc(c.symbol || '')}</span>
+        <span class="mc">${last ? mcap(last[1]) : '—'}</span></div>
+      <canvas data-m="${c.mint}"></canvas>
+      <div class="ft"><span>${fmt(lam(c.mm_volume), 2)} SOL by Marketware</span><span class="amber">◆ ${fmt(lam(c.funded), 2)} SOL funded</span><span>paired with ${esc(pairName(c))}</span></div>
+    </a>`;
+  }).join('');
+  grid.querySelectorAll('canvas').forEach((cv) => drawMini(cv, coins.find((c) => c.mint === cv.dataset.m).ticks));
+}
+async function load() { coins = await api('/api/coins'); render(); }
+document.getElementById('q').oninput = render;
+document.getElementById('sort').onchange = render;
+load(); setInterval(load, 4000);
+window.addEventListener('resize', render);
+</script>
+</body></html>
