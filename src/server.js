@@ -11,6 +11,7 @@ const app = express();
 
 const pub = path.join(__dirname, '..', 'public');
 // Pages, scripts and styles change with every deploy: make browsers always check for the latest.
+app.use('/api', (_req, res, next) => { res.set('Cache-Control', 'no-store'); next(); }); // live numbers must never be cached by a proxy
 app.use(express.static(pub, { extensions: ['html'], setHeaders: (res, file) => {
   if (/\.(html|js|css)$/.test(file)) res.set('Cache-Control', 'no-cache, must-revalidate');
 } }));
