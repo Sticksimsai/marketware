@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MKTW Terminal · Marketware</title>
+<meta name="description" content="Live desk stats for Marketware's market maker: treasury, volume, funding rounds and every coin's book.">
+<link rel="icon" href="/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root { --k: #000; --am: #ff9f1a; --am2: #ffc266; --dm: #8a5a12; --wh: #f4f4f4; --bl: #3b9eff; --rd: #ff3b4e; --gn: #36d17c; --ln: #2a1c05; --hd: #1a2d57; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--k); color: var(--am); font: 12px/1.35 'JetBrains Mono', ui-monospace, Menlo, monospace; }
+a { color: inherit; text-decoration: none; }
+.t { display: grid; grid-template-rows: auto auto 1fr auto; min-height: 100vh; }
+.fk { display: flex; gap: 2px; background: #111; padding: 2px; overflow-x: auto; }
+.fk a { background: #2b2b2b; color: var(--wh); padding: 3px 10px; white-space: nowrap; font-weight: 500; }
+.fk a b { color: var(--am); font-weight: 700; margin-right: 6px; }
+.fk a.on { background: var(--am); color: #000; } .fk a.on b { color: #000; }
+.fk a:hover { background: #444; } .fk .sp { flex: 1; } .fk .ck { color: var(--am2); padding: 3px 8px; white-space: nowrap; }
+.cmd { display: flex; align-items: center; gap: 8px; background: var(--hd); color: var(--wh); padding: 4px 8px; font-weight: 700; }
+.cmd label { color: var(--am2); } .cmd input { flex: 1; background: transparent; border: 0; outline: 0; color: var(--wh); font: inherit; text-transform: uppercase; caret-color: var(--am); min-width: 0; }
+.cmd .go { background: var(--gn); color: #000; padding: 0 8px; } .cmd #msg { color: var(--am2); font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.g { display: grid; grid-template-columns: 300px minmax(0, 1fr) 300px; grid-template-rows: 300px minmax(260px, 1fr); gap: 2px; background: #111; padding: 2px 0; min-height: 0; }
+.p { background: var(--k); display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; }
+.ph { background: var(--am); color: #000; font-weight: 700; padding: 1px 6px; display: flex; justify-content: space-between; gap: 8px; white-space: nowrap; }
+.ph span { font-weight: 500; }
+.pb { padding: 4px 6px; overflow: auto; flex: 1; min-height: 0; scrollbar-width: thin; scrollbar-color: var(--dm) #000; }
+.kv { display: flex; justify-content: space-between; gap: 8px; border-bottom: 1px dotted var(--ln); padding: 1px 0; white-space: nowrap; }
+.kv b { color: var(--wh); font-weight: 500; } .kv b.u { color: var(--gn); } .kv b.d { color: var(--rd); } .kv b.c { color: var(--bl); }
+.sub { color: var(--bl); margin: 6px 0 2px; font-weight: 700; }
+canvas { width: 100%; height: 100%; display: block; }
+.coins { grid-column: 1 / 3; } .tape { grid-row: 2; grid-column: 3; }
+table { width: 100%; border-collapse: collapse; white-space: nowrap; }
+th { text-align: right; color: var(--bl); font-weight: 700; padding: 1px 6px; position: sticky; top: 0; background: #000; cursor: pointer; border-bottom: 1px solid var(--ln); user-select: none; }
+th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { text-align: left; } th.s::after { content: ' ▾'; color: var(--am); } th.s.asc::after { content: ' ▴'; }
+td { text-align: right; padding: 1px 6px; color: var(--wh); border-bottom: 1px dotted var(--ln); }
+td:first-child { color: var(--am); font-weight: 700; } td.dm { color: var(--dm); } td.u { color: var(--gn); } td.d { color: var(--rd); } td.c { color: var(--bl); }
+tbody tr { cursor: pointer; } tbody tr:hover td { background: #17120a; }
+.fl { animation: fl .9s steps(3); } @keyframes fl { 0%, 60% { background: var(--am); color: #000; } }
+.tr { display: grid; grid-template-columns: 62px 58px 1fr 76px; gap: 6px; white-space: nowrap; border-bottom: 1px dotted var(--ln); }
+.tr span:nth-child(2) { color: var(--am); font-weight: 700; overflow: hidden; text-overflow: ellipsis; } .tr span:last-child { text-align: right; color: var(--wh); }
+.tr .u { color: var(--gn); } .tr .d { color: var(--rd); } .tr .c { color: var(--bl); } .tr span:first-child { color: var(--dm); }
+.tr.new { animation: fl .9s steps(3); }
+.rd { display: grid; grid-template-columns: 62px 1fr 60px; gap: 6px; border-bottom: 1px dotted var(--ln); white-space: nowrap; } .rd span:first-child { color: var(--dm); } .rd span:last-child { text-align: right; color: var(--wh); }
+.rd i { display: block; height: 8px; background: var(--bl); margin-top: 4px; }
+.st { display: flex; gap: 18px; background: #111; color: var(--dm); padding: 3px 8px; white-space: nowrap; overflow: hidden; }
+.st b { color: var(--am); font-weight: 500; } .st .bk { animation: bk 1s steps(2, jump-none) infinite; color: var(--gn); } @keyframes bk { 50% { opacity: .2; } }
+.empty { color: var(--dm); padding: 14px 0; }
+@media (min-width: 1001px) { .t { height: 100vh; } .g { overflow: hidden; } }
+@media (max-width: 1000px) { .g { grid-template-columns: 1fr; grid-template-rows: none; grid-auto-rows: minmax(240px, auto); } .coins, .tape { grid-column: auto; grid-row: auto; } .vol { height: 260px; } }
+@media (prefers-reduced-motion: reduce) { .fl, .tr.new, .st .bk { animation: none; } }
+</style>
+</head><body>
+<div class="t">
+  <nav class="fk">
+    <a href="/"><b>F1</b>HOME</a><a href="/coins"><b>F2</b>COINS</a><a href="/launch"><b>F3</b>LAUNCH</a><a href="/how"><b>F4</b>HOW</a><a class="on" href="/terminal"><b>F5</b>DESK</a>
+    <span class="sp"></span><span class="ck" id="ck"></span>
+  </nav>
+  <div class="cmd"><label for="c">MKTW</label><input id="c" autocomplete="off" spellcheck="false" placeholder="TYPE A TICKER OR HELP, THEN ENTER" aria-label="Command"><span class="go">&lt;GO&gt;</span><span id="msg"></span></div>
+  <div class="g">
+    <section class="p"><div class="ph">DESK <span id="h-net"></span></div><div class="pb" id="desk"></div></section>
+    <section class="p vol"><div class="ph">MM VOLUME BY HOUR · 24H <span>BUYS UP / TRIMS DOWN · SOL</span></div><div class="pb" style="padding:0"><canvas id="vol"></canvas></div></section>
+    <section class="p"><div class="ph">FUNDING ROUNDS <span id="h-next"></span></div><div class="pb" id="rounds"></div></section>
+    <section class="p coins"><div class="ph">COINS <span id="h-coins"></span></div><div class="pb" style="padding:0"><table><thead><tr id="th"></tr></thead><tbody id="tb"></tbody></table></div></section>
+    <section class="p tape"><div class="ph">TAPE <span>MM ONLY</span></div><div class="pb" id="tape"></div></section>
+  </div>
+  <div class="st"><span><span class="bk">●</span> <b id="s-eng">CONNECTING</b></span><span>UP <b id="s-up">—</b></span><span>TICK <b id="s-tick">—</b></span><span>SOL <b id="s-sol">—</b></span><span>REFRESH <b>3S</b></span><span style="margin-left:auto">MARKETWARE DESK · TRADES ARE ON-CHAIN, NOT ADVICE</span></div>
+</div>
+<script src="/common.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const S = (l, dp = 3) => (Number(l || 0) / 1e9).toFixed(dp);
+const hm = (t) => { const d = new Date(t), p = (n) => String(n).padStart(2, '0'); return `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`; };
+const ago = (t) => { if (!t) return '—'; const s = Math.max(0, Math.floor((Date.now() - t) / 1000)); return s < 60 ? s + 's' : s < 3600 ? Math.floor(s / 60) + 'm' : s < 86400 ? Math.floor(s / 3600) + 'h' : Math.floor(s / 86400) + 'd'; };
+const hms = (sec) => [Math.floor(sec / 3600), Math.floor(sec / 60) % 60, sec % 60].map((n) => String(n).padStart(2, '0')).join(':');
+let D = null, sortK = 'vol', asc = false, prev = {}, seenTape = null;
+const COLS = [['symbol', 'TICKER'], ['pair', 'PAIR'], ['mc', 'MCAP'], ['funded', 'FUNDED'], ['bucket', 'BUDGET'], ['held', 'HOLDS'], ['bought', 'BOUGHT'], ['sold', 'TRIMMED'], ['vol', 'VOLUME'], ['n', 'TRADES'], ['pnl', 'MM P/L'], ['last', 'LAST']];
+$('th').innerHTML = COLS.map(([k, l]) => `<th data-k="${k}">${l}</th>`).join('');
+$('th').onclick = (e) => { const k = e.target.dataset.k; if (!k) return; if (k === sortK) asc = !asc; else { sortK = k; asc = k === 'symbol' || k === 'pair'; } coins(); };
+
+function kv(k, v, cls = '') { const id = 'kv-' + k.replace(/\W/g, ''), ch = prev[id] !== undefined && prev[id] !== v; prev[id] = v; return `<div class="kv"><span>${k}</span><b class="${cls} ${ch ? 'fl' : ''}">${v}</b></div>`; }
+function desk() {
+  const t = D.totals, tr = D.treasury || {}, r = D.rules, usd = D.sol_usd;
+  $('h-net').textContent = D.dryRun ? 'SIMULATED' : 'SOLANA MAINNET';
+  $('desk').innerHTML =
+    kv('TREASURY SOL', tr.balance == null ? '—' : S(tr.balance)) + kv('  UNALLOCATED', tr.free == null ? '—' : S(tr.free), 'c') +
+    kv('IN COIN BUDGETS', S(t.ready)) + kv('HOLDINGS (SOL)', S(t.held)) + kv('FUNDED ALL TIME', S(t.funded)) +
+    kv('MM P/L (SOL)', (t.pnl >= 0 ? '+' : '') + S(t.pnl), t.pnl >= 0 ? 'u' : 'd') +
+    `<div class="sub">VOLUME</div>` + kv('ALL TIME', S(t.volume)) + kv('  BOUGHT', S(t.bought), 'u') + kv('  TRIMMED', S(t.sold), 'd') +
+    kv('LAST 24H', S(t.vol24h)) + kv('LAST 1H', S(t.vol1h)) + (usd ? kv('ALL TIME USD', '$' + Math.round((t.volume / 1e9) * usd).toLocaleString('en-US')) : '') +
+    `<div class="sub">TRADES</div>` + kv('ALL TIME', t.trades) + kv('  SUPPORT / TRIM / PULSE', `${t.supports} / ${t.trims} / ${t.pulses}`) + kv('LAST 24H / 1H', `${t.trades24h} / ${t.trades1h}`) + kv('COINS LIVE', t.coins) +
+    `<div class="sub">RULES</div>` + kv('SUPPORT AT', `-${(r.dip * 100).toFixed(0)}% · ${(r.support * 100).toFixed(0)}% OF BUDGET`) + kv('TRIM AT', `+${(r.rip * 100).toFixed(0)}% · ${(r.trim * 100).toFixed(0)}% OF HOLDS`) +
+    kv('PULSE', `${(r.pulse * 100).toFixed(0)}% EVERY ${Math.round(r.pulseEvery / 1000)}S`) + kv('COOLDOWN', Math.round(r.cooldown / 1000) + 'S');
+  $('s-eng').textContent = 'ENGINE RUNNING'; $('s-tick').textContent = (r.tick / 1000) + 'S'; $('s-sol').textContent = usd ? '$' + Number(usd).toFixed(2) : '—';
+}
+function rounds() {
+  const max = Math.max(1, ...D.rounds.map((r) => r.total));
+  $('rounds').innerHTML = D.rounds.length ? D.rounds.map((r) => `<div class="rd"><span>${hm(r.at)}</span><span><i style="width:${Math.max(3, (r.total / max) * 100)}%"></i></span><span>${S(r.total)}</span></div><div class="kv" style="border:0;color:var(--dm)"><span>  ${r.coins} COIN${r.coins === 1 ? '' : 'S'} · ${S(r.total / r.coins)} EACH</span></div>`).join('') : '<div class="empty">NO ROUNDS YET. THE TREASURY PAYS OUT WHEN IT HOLDS MORE THAN ITS RESERVE AND A COIN IS LIVE.</div>';
+}
+function coins() {
+  const rows = D.coins.map((c) => ({ ...c, vol: Number(c.bought) + Number(c.sold), n: c.supports + c.trims + c.pulses, mc: c.price * 1e9, funded: Number(c.funded), bucket: Number(c.bucket), bought: Number(c.bought), sold: Number(c.sold), last: c.last || 0 }));
+  rows.sort((a, b) => { const x = a[sortK], y = b[sortK]; return (typeof x === 'string' ? String(x).localeCompare(String(y)) : x - y) * (asc ? 1 : -1); });
+  document.querySelectorAll('#th th').forEach((th) => { th.className = th.dataset.k === sortK ? 's' + (asc ? ' asc' : '') : ''; });
+  $('h-coins').textContent = `${rows.length} LIVE · CLICK A HEADER TO SORT`;
+  const cell = (c, k, v, cls = '') => { const id = c.mint + k, ch = prev[id] !== undefined && prev[id] !== v; prev[id] = v; return `<td class="${cls} ${ch ? 'fl' : ''}">${v}</td>`; };
+  $('tb').innerHTML = rows.length ? rows.map((c) => `<tr data-m="${c.mint}"><td>${esc(c.symbol || '?')}</td><td class="c">${esc(c.pair || '')}${c.graduated ? ' ·G' : ''}</td>` +
+    cell(c, 'mc', c.price ? mcap(c.price) : '—') + cell(c, 'f', S(c.funded)) + cell(c, 'b', S(c.bucket)) + cell(c, 'h', S(c.held)) + cell(c, 'bo', S(c.bought), 'u') + cell(c, 'so', S(c.sold), 'd') +
+    cell(c, 'v', S(c.vol)) + cell(c, 'n', c.n) + cell(c, 'p', (c.pnl >= 0 ? '+' : '') + S(c.pnl), c.pnl >= 0 ? 'u' : 'd') + `<td class="dm">${ago(c.last)}</td></tr>`).join('')
+    : '<tr><td colspan="12" class="dm" style="text-align:left;padding:14px 6px">NO COINS LIVE. PRESS F3 TO LAUNCH ONE.</td></tr>';
+  document.querySelectorAll('#tb tr[data-m]').forEach((r) => (r.onclick = () => { location.href = '/coin/' + r.dataset.m; }));
+}
+const KIND = { support: ['SUPPORT BUY', 'u', '+'], pulse: ['PULSE BUY', 'u', '+'], trim: ['TRIM SELL', 'd', '-'], fund: ['FUNDED', 'c', '+'] };
+function tape() {
+  const ids = D.tape.map((e) => e.at + e.kind + e.mint);
+  $('tape').innerHTML = D.tape.length ? D.tape.map((e, i) => { const [l, c, sg] = KIND[e.kind]; return `<a class="tr ${seenTape && !seenTape.has(ids[i]) ? 'new' : ''}" href="${e.sig && !e.sig.startsWith('sim') ? 'https://solscan.io/tx/' + e.sig : '/coin/' + e.mint}" ${e.sig && !e.sig.startsWith('sim') ? 'target="_blank" rel="noopener"' : ''}><span>${hm(e.at)}</span><span>${esc(e.symbol || '')}</span><span class="${c}">${l}</span><span>${sg}${S(e.lamports)}</span></a>`; }).join('') : '<div class="empty">NO TRADES YET.</div>';
+  seenTape = new Set(ids);
+}
+function vol() {
+  const { ctx, w, h } = hidpi($('vol')); ctx.clearRect(0, 0, w, h);
+  const hs = D.hours, padL = 46, padB = 18, padT = 10, mx = Math.max(1e6, ...hs.map((x) => Math.max(x.buy, x.sell))), mid = padT + (h - padT - padB) * 0.62, up = mid - padT, dn = h - padB - mid, slot = (w - padL - 8) / hs.length;
+  ctx.font = '10px JetBrains Mono, monospace'; ctx.textBaseline = 'middle';
+  for (const [f, y] of [[1, padT], [0.5, mid - up / 2], [0, mid], [-0.5, mid + dn / 2 * 1]]) { ctx.strokeStyle = f === 0 ? '#8a5a12' : '#2a1c05'; ctx.beginPath(); ctx.moveTo(padL, Math.round(y) + 0.5); ctx.lineTo(w, Math.round(y) + 0.5); ctx.stroke(); ctx.fillStyle = '#8a5a12'; ctx.textAlign = 'right'; ctx.fillText(((mx * Math.abs(f)) / 1e9).toFixed(2), padL - 6, y); }
+  hs.forEach((x, i) => {
+    const bx = padL + i * slot + 2, bw = Math.max(2, slot - 4), cur = i === hs.length - 1;
+    if (x.buy) { ctx.fillStyle = cur ? '#ffc266' : '#ff9f1a'; const bh = Math.max(1, (x.buy / mx) * up); ctx.fillRect(bx, mid - bh, bw, bh); }
+    if (x.sell) { ctx.fillStyle = '#ff3b4e'; const bh = Math.max(1, (x.sell / mx) * dn); ctx.fillRect(bx, mid + 1, bw, bh); }
+    if (i % 3 === 0) { ctx.fillStyle = '#8a5a12'; ctx.textAlign = 'center'; ctx.fillText(String(new Date(x.t).getHours()).padStart(2, '0') + 'H', bx + bw / 2, h - 8); }
+  });
+  if (!hs.some((x) => x.buy || x.sell)) { ctx.fillStyle = '#8a5a12'; ctx.textAlign = 'center'; ctx.fillText('NO MM VOLUME IN THE LAST 24 HOURS', (w + padL) / 2, padT + 30); }
+}
+async function load() {
+  try { const d = await api('/api/terminal'); if (d.error) throw 0; D = d; if (d.sol_usd) SOL_USD = d.sol_usd; desk(); rounds(); coins(); tape(); vol(); }
+  catch { $('s-eng').textContent = 'NO DATA, RETRYING'; }
+}
+setInterval(() => {
+  const d = new Date(); $('ck').textContent = d.toISOString().slice(0, 19).replace('T', ' ') + ' UTC';
+  if (D) { const left = Math.max(0, D.next_fund_at - Date.now()); if (left === 0) D.next_fund_at += D.fund_every; $('h-next').textContent = `NEXT ${String(Math.floor(left / 60000)).padStart(2, '0')}:${String(Math.floor((left % 60000) / 1000)).padStart(2, '0')}`; $('s-up').textContent = hms(D.uptime + Math.floor((Date.now() - D.at) / 1000)); }
+}, 500);
+load(); setInterval(load, 3000); addEventListener('resize', () => D && vol());
+
+// Command line: a ticker opens that coin; HELP lists the rest. F-keys work too.
+const GO = { HOME: '/', COINS: '/coins', LAUNCH: '/launch', HOW: '/how', DESK: '/terminal' };
+$('c').onkeydown = (e) => {
+  if (e.key !== 'Enter') return;
+  const q = $('c').value.trim().toUpperCase().replace(/^\$/, ''); $('c').value = '';
+  if (!q) return;
+  if (q === 'HELP') { $('msg').textContent = 'TICKER = OPEN COIN · HOME · COINS · LAUNCH · HOW · TREASURY · F1-F5'; return; }
+  if (GO[q]) { location.href = GO[q]; return; }
+  if (q === 'TREASURY' && D && D.treasury && D.treasury.address) { window.open('https://solscan.io/account/' + D.treasury.address, '_blank', 'noopener'); return; }
+  const hit = D && D.coins.find((c) => (c.symbol || '').toUpperCase() === q);
+  if (hit) location.href = '/coin/' + hit.mint; else $('msg').textContent = `NO COIN "${q}". TYPE HELP.`;
+};
+addEventListener('keydown', (e) => { const i = ['F1', 'F2', 'F3', 'F4'].indexOf(e.key); if (i >= 0) { e.preventDefault(); location.href = ['/', '/coins', '/launch', '/how'][i]; } else if (e.key === '/' && document.activeElement !== $('c')) { e.preventDefault(); $('c').focus(); } });
+</script>
+</body></html>

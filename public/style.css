@@ -798,3 +798,5 @@ body { background: radial-gradient(900px 480px at 85% -10%, rgba(91,140,255,.09)
 .boot-bar i { display: block; height: 100%; width: 0; background: var(--up); transition: width .2s steps(3); }
 .boot-skip { font: 9px var(--px); color: var(--dimmer); margin-top: 14px; }
 @media (max-width: 700px) { .fwbar { gap: 14px; } #fw-up, #fw-net { display: none; } }
+
+@media (max-width: 980px) { header nav a:not(.on):nth-child(n+3) { display: none; } }

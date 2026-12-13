@@ -43,6 +43,7 @@ function chrome(active, { legend = false } = {}) {
         <a href="/launch" class="${active === 'launch' ? 'on' : ''}">Launch</a>
         <a href="/coins" class="${active === 'coins' ? 'on' : ''}">Coins</a>
         <a href="/how" class="${active === 'how' ? 'on' : ''}">How it works</a>
+        <a href="/terminal">Terminal</a>
       </nav>
       <a class="pill" id="trepill" style="margin-left:auto;visibility:hidden" target="_blank" rel="noopener"><span class="dim full">Treasury</span><b id="trepilla"></b></a>
       <span id="xslot"></span>
