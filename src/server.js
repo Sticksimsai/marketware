@@ -337,6 +337,11 @@ app.get('/api/preflight', async (req, res) => {
   } catch (e) { console.error('[preflight]', e.message); res.status(500).json({ error: e.message }); }
 });
 
+app.get('/api/tx/:sig', async (req, res) => {
+  try { if (!/^[1-9A-HJ-NP-Za-km-z]{80,90}$/.test(req.params.sig) || !chain.txLogs) return res.status(400).json({ error: 'bad signature' }); res.json(await chain.txLogs(req.params.sig)); }
+  catch (e) { res.status(500).json({ error: e.message }); }
+});
+
 app.get('/api/stats', async (_req, res) => {
   const [s] = await db.q("select count(*)::int as coins from projects where status='live' and hidden=false");
   res.json({ ...s, version: require('../package.json').version, uptime: Math.floor(process.uptime()), dryRun: cfg.DRY_RUN, site: cfg.SITE_NAME, x: cfg.X_URL || null, treasury: await engine.treasuryAddress() });

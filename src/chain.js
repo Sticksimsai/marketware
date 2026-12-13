@@ -411,6 +411,15 @@ async function launchFees(quoteMint) {
   return out;
 }
 
+// Public chain data for one transaction: its error and program log, for diagnosing a failed launch.
+async function txLogs(sig) {
+  const r = await conn.getTransaction(sig, { maxSupportedTransactionVersion: 0, commitment: 'confirmed' });
+  if (!r) return null;
+  const keys = r.transaction.message.getAccountKeys({ accountKeysFromLookups: r.meta.loadedAddresses }).keySegments().flat().map((k) => k.toBase58());
+  const bal = (a) => (a || []).map((b) => ({ mint: b.mint, owner: b.owner, amount: b.uiTokenAmount.uiAmountString }));
+  return { err: r.meta.err, fee: r.meta.fee, logs: r.meta.logMessages, programs: r.transaction.message.compiledInstructions.map((i) => keys[i.programIdIndex]), pre: bal(r.meta.preTokenBalances), post: bal(r.meta.postTokenBalances) };
+}
+
 // Send the creator-signed launch transactions in order.
 async function submitSigned(txsB64, expect) {
   const sigs = [];
@@ -484,5 +493,5 @@ async function marketTrades(mint, until, quoteMint) {
 
 module.exports = {
   SOL, solBalance, mintProgram, mintDecimals, tokenBalance, lamportsPerUnit, buildUserSwap,
-  launchPairs, launchPricing, coinPrice, buy, sell, buildLaunch, submitSigned, marketTrades, launchFees,
+  launchPairs, launchPricing, coinPrice, buy, sell, buildLaunch, submitSigned, marketTrades, launchFees, txLogs,
 };
