@@ -433,14 +433,18 @@ const privateIp = (ip) => /^(10\.|127\.|0\.|169\.254\.|192\.168\.|172\.(1[6-9]|2
 // A coin's metadata link is written by whoever made the coin, so it is only fetched over https from a public host.
 async function safeJson(u) {
   try {
-    const url = new URL(u);
-    if (url.protocol !== 'https:' || net.isIP(url.hostname) || /(^localhost$|\.internal$|\.local$)/i.test(url.hostname)) return null;
-    const addrs = await dns.lookup(url.hostname, { all: true });
-    if (!addrs.length || addrs.some((a) => privateIp(a.address))) return null;
-    const r = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(6000), headers: { accept: 'application/json' } });
-    if (!r.ok) return null;
-    const text = await r.text();
-    return text.length > 20_000 ? null : JSON.parse(text);
+    let url = new URL(u);
+    for (let hop = 0; hop < 4; hop++) { // redirects are followed by hand so every hop gets the same checks
+      if (url.protocol !== 'https:' || net.isIP(url.hostname) || /(^localhost$|\.internal$|\.local$)/i.test(url.hostname)) return null;
+      const addrs = await dns.lookup(url.hostname, { all: true });
+      if (!addrs.length || addrs.some((a) => privateIp(a.address))) return null;
+      const r = await fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(6000), headers: { accept: 'application/json' } });
+      if (r.status >= 300 && r.status < 400 && r.headers.get('location')) { url = new URL(r.headers.get('location'), url); continue; }
+      if (!r.ok) return null;
+      const text = await r.text();
+      return text.length > 20_000 ? null : JSON.parse(text);
+    }
+    return null;
   } catch { return null; }
 }
 const httpsUrl = (v) => { try { const u = new URL(String(v)); return u.protocol === 'https:' ? u.href.slice(0, 400) : null; } catch { return null; } };
