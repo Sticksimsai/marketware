@@ -157,18 +157,19 @@ function boot(statsP) {
   const line = (k, v, cls = '') => { const d = document.createElement('div'); d.className = 'bt-kv'; d.innerHTML = `<span>${k}</span><b class="${cls}">${v}</b>`; $('bt-log').append(d); };
   (async () => {
     await sleep(120); el.classList.add('on');
-    for (const ch of 'DESK') { if (done) return; $('bt-typed').textContent += ch; await sleep(70); }
-    $('bt-go').classList.add('hit'); prog(15); await sleep(160);
+    for (const ch of 'DESK') { if (done) return; $('bt-typed').textContent += ch; await sleep(120); }
+    await sleep(180); $('bt-go').classList.add('hit'); prog(15); await sleep(380);
     el.classList.add('book'); paint(); prog(30);
     api('/api/tokens').then((l) => { if (done) return; $('bt-pn').textContent = l.length + ' LOADED'; const t = l.slice(0, 24).map((x) => `<span>${esc(x.symbol)}</span>`).join(''); $('bt-pairs').innerHTML = t + t; }).catch(() => {});
     let s = null; try { s = await statsP; } catch {}
+    await sleep(650);
     if (done) return;
-    line('ENGINE', s ? 'RUNNING' : 'NO REPLY', s ? 'c' : 'd'); prog(48); await sleep(170);
-    line('TREASURY', s && s.treasury ? short(s.treasury) : 'NOT FOUND'); prog(62); await sleep(170);
-    line('COINS LIVE', s ? s.coins : '?'); prog(76); await sleep(170);
-    line('RULES', 'SUPPORT · STEP · PULSE · TRIM · RETURN'); prog(90); await sleep(200);
+    line('ENGINE', s ? 'RUNNING' : 'NO REPLY', s ? 'c' : 'd'); prog(48); await sleep(400);
+    line('TREASURY', s && s.treasury ? short(s.treasury) : 'NOT FOUND'); prog(62); await sleep(400);
+    line('COINS LIVE', s ? s.coins : '?'); prog(76); await sleep(400);
+    line('RULES', 'SUPPORT · STEP · PULSE · TRIM · RETURN'); prog(90); await sleep(450);
     $('bt-state').textContent = s && s.dryRun ? 'READY · SIMULATED' : 'READY'; $('bt-state').classList.add('ok'); prog(100);
-    await sleep(520); close();
+    await sleep(950); close();
   })();
 }
 
