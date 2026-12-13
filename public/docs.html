@@ -16,7 +16,7 @@
       <div class="livepill"><i></i><span>Docs</span></div>
       <h1>One treasury.<br>A market maker<br>on every coin.</h1>
       <p>Marketware is a StonkFun launchpad. Coins launched here get their dips bought and their spikes trimmed, and the money for it comes from Marketware's treasury, never from the creator or the holders.</p>
-      <div class="cta"><a class="pbtn solid" href="/launch">Launch a coin</a><a class="pbtn" href="#rules">See the rules</a></div>
+      <div class="cta"><a class="pbtn solid" href="/launch">Launch a coin</a><a class="pbtn" href="/docs/rules">See the rules</a></div>
     </div>
     <div class="hw-flow" aria-hidden="true"><canvas class="hw-cv" id="cv-flow"></canvas></div>
   </section>
@@ -24,20 +24,20 @@
   <div class="dgrid">
   <aside class="dnav" id="dnav" aria-label="Docs sections">
     <b>Guide</b>
-    <a href="#launch">Launching a coin</a>
-    <a href="#treasury">The treasury</a>
-    <a href="#rules">The five rules</a>
-    <a href="#moves">When it trades</a>
-    <a href="#record">The public record</a>
+    <a href="/docs/launch">Launching a coin</a>
+    <a href="/docs/treasury">The treasury</a>
+    <a href="/docs/rules">The five rules</a>
+    <a href="/docs/moves">When it trades</a>
+    <a href="/docs/record">The public record</a>
     <b>Reference</b>
-    <a href="#settings">Settings</a>
-    <a href="#round">A funding round</a>
-    <a href="#pairs">Pairs</a>
-    <a href="#coinpage">Reading a coin page</a>
-    <a href="#desk">The terminal</a>
-    <a href="#words">Glossary</a>
-    <a href="#risks">Risks</a>
-    <a href="#faq">Questions</a>
+    <a href="/docs/settings">Settings</a>
+    <a href="/docs/round">A funding round</a>
+    <a href="/docs/pairs">Pairs</a>
+    <a href="/docs/coinpage">Reading a coin page</a>
+    <a href="/docs/desk">The terminal</a>
+    <a href="/docs/words">Glossary</a>
+    <a href="/docs/risks">Risks</a>
+    <a href="/docs/faq">Questions</a>
   </aside>
   <div class="dbody">
   <section class="hw-nums rv">
@@ -270,5 +270,23 @@
 <script>document.getElementById("rules-mount").innerHTML = RULE_CARDS;</script>
 <script src="/docs.js"></script>
 <script>chrome('docs');</script>
-<script>(()=>{const ls=[...document.querySelectorAll('#dnav a')],m=new Map(ls.map(a=>[a.getAttribute('href').slice(1),a]));const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){ls.forEach(a=>a.classList.remove('on'));const a=m.get(e.target.id);if(a){a.classList.add('on');if(innerWidth<=900)a.scrollIntoView({block:'nearest',inline:'center'});}}}),{rootMargin:'-20% 0px -70% 0px'});m.forEach((_,id)=>{const el=document.getElementById(id);if(el)io.observe(el);});})();</script>
+<script>(() => {
+  const ls = [...document.querySelectorAll('#dnav a')], id = (a) => a.getAttribute('href').split('/').pop(), m = new Map(ls.map((a) => [id(a), a]));
+  const go = (k, smooth) => { const el = document.getElementById(k); if (el) el.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' }); };
+  // Section links scroll in place and keep a clean address: /docs/settings, never /docs#settings.
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('a[href^="/docs/"]'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
+    const k = id(a); if (!document.getElementById(k)) return;
+    e.preventDefault(); history.pushState(null, '', '/docs/' + k); go(k, true);
+  });
+  const fromUrl = () => {
+    const h = location.hash.slice(1), k = h || location.pathname.split('/')[2] || '';
+    if (h) history.replaceState(null, '', document.getElementById(h) ? '/docs/' + h : '/docs');
+    if (k) go(k, false); else scrollTo(0, 0);
+  };
+  addEventListener('popstate', fromUrl);
+  if (location.hash || location.pathname.split('/')[2]) { fromUrl(); addEventListener('load', () => setTimeout(fromUrl, 60)); }
+  const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { ls.forEach((a) => a.classList.remove('on')); const a = m.get(e.target.id); if (a) { a.classList.add('on'); if (innerWidth <= 900) a.parentNode.scrollTo({ left: a.offsetLeft - 60, behavior: 'smooth' }); } } }), { rootMargin: '-20% 0px -70% 0px' });
+  m.forEach((_, k) => { const el = document.getElementById(k); if (el) io.observe(el); });
+})();</script>
 </body></html>

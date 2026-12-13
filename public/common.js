@@ -446,3 +446,10 @@ function startRuleMinis() {
     draw();
   });
 }
+
+// In-page links scroll without putting a # in the address bar.
+document.addEventListener('click', (e) => {
+  const a = e.target.closest && e.target.closest('a[href^="#"]'); if (!a) return;
+  const el = document.getElementById(a.getAttribute('href').slice(1)); if (!el) return;
+  e.preventDefault(); el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+});

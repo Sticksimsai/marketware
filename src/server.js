@@ -331,6 +331,7 @@ app.get('/api/stats', async (_req, res) => {
 });
 
 app.get(['/how', '/how.html'], (_req, res) => res.redirect(301, '/docs'));
+app.get('/docs/:section', (_req, res) => res.set('Cache-Control', 'no-cache, must-revalidate').sendFile(path.join(pub, 'docs.html')));
 app.get('/coin/:mint', (_req, res) => res.set('Cache-Control', 'no-cache, must-revalidate').sendFile(path.join(pub, 'coin.html')));
 
 (async () => {
