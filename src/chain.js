@@ -427,6 +427,72 @@ async function launchFees(quoteMint) {
   return out;
 }
 
+// ---------- Plug in: look up a coin that already exists on StonkFun ----------
+const dns = require('dns').promises, net = require('net');
+const privateIp = (ip) => /^(10\.|127\.|0\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.)/.test(ip) || /^(::1|fc|fd|fe80|::ffff:)/i.test(ip);
+// A coin's metadata link is written by whoever made the coin, so it is only fetched over https from a public host.
+async function safeJson(u) {
+  try {
+    const url = new URL(u);
+    if (url.protocol !== 'https:' || net.isIP(url.hostname) || /(^localhost$|\.internal$|\.local$)/i.test(url.hostname)) return null;
+    const addrs = await dns.lookup(url.hostname, { all: true });
+    if (!addrs.length || addrs.some((a) => privateIp(a.address))) return null;
+    const r = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(6000), headers: { accept: 'application/json' } });
+    if (!r.ok) return null;
+    const text = await r.text();
+    return text.length > 20_000 ? null : JSON.parse(text);
+  } catch { return null; }
+}
+const httpsUrl = (v) => { try { const u = new URL(String(v)); return u.protocol === 'https:' ? u.href.slice(0, 400) : null; } catch { return null; } };
+async function stonkPlatforms(quoteMint) {
+  const raw = unwrap(await sf(`/api/public/v1/launchlab/pricing?quoteMint=${encodeURIComponent(quoteMint)}`, 5 * 60_000));
+  const ids = new Set();
+  (function walk(o, under) {
+    if (!o || typeof o !== 'object') return;
+    for (const [k, v] of Object.entries(o)) {
+      const here = under || /platform/i.test(k);
+      if (typeof v === 'string') { if (here && pkOrNull(v)) ids.add(v); } else walk(v, here);
+    }
+  })({ platform: raw.platform, feeRewards: raw.feeRewards, modes: raw.modes }, false);
+  return ids;
+}
+async function findStonkCoin(mint) {
+  const mintPk = pkOrNull(mint);
+  if (!mintPk) throw new Error('That is not a valid contract address');
+  const acc = await conn.getAccountInfo(mintPk);
+  if (!acc) throw new Error('No coin found at that address');
+  if (!acc.owner.equals(T22)) throw new Error('That coin was not launched on StonkFun');
+  const info = spl.unpackMint(mintPk, acc, T22);
+  if (info.decimals !== COIN_DECIMALS) throw new Error('That coin was not launched on StonkFun');
+  const fee = spl.getTransferFeeConfig(info);
+  if (fee && (fee.newerTransferFee.transferFeeBasisPoints > 0 || fee.olderTransferFee.transferFeeBasisPoints > 0)) throw new Error('Coins with a transfer tax are not supported yet');
+  // Which pair is it launched against? Its pool address is derived from the coin and the pair.
+  const pairs = await launchPairs();
+  const ids = pairs.map((q) => ray.getPdaLaunchpadPoolId(LAUNCHLAB, mintPk, pk(q.mint)).publicKey);
+  let found = null;
+  for (let i = 0; i < ids.length && !found; i += 100) {
+    const got = await conn.getMultipleAccountsInfo(ids.slice(i, i + 100));
+    got.forEach((a, j) => { if (a && !found) found = { pair: pairs[i + j], pool: ids[i + j], data: a.data }; });
+  }
+  if (!found) throw new Error('Could not find this coin on StonkFun. Only coins launched on StonkFun can be plugged in.');
+  const d = ray.LaunchpadPool.decode(found.data);
+  const platforms = await stonkPlatforms(found.pair.mint);
+  if (!platforms.has(d.platformId.toBase58())) throw new Error('That coin was not launched on StonkFun');
+  const decimals = found.pair.decimals || (await mintDecimals(found.pair.mint));
+  let raisedSol = null;
+  try { raisedSol = (Number(d.realB.toString()) * (await lamportsPerUnit(found.pair.mint, decimals))) / 1e9; } catch {}
+  let md = null;
+  try { md = await spl.getTokenMetadata(conn, mintPk, 'confirmed', T22); } catch {}
+  const off = md && md.uri ? await safeJson(md.uri) : null;
+  const clean = (v, n) => String(v ?? '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, n);
+  return {
+    mint, pool: found.pool.toBase58(), creator: d.creator.toBase58(), graduated: d.status >= 2, status: d.status, raisedSol,
+    quote: { mint: found.pair.mint, symbol: found.pair.symbol, icon: found.pair.icon, decimals, program: String(await mintProgram(found.pair.mint)) },
+    name: clean(md && md.name, 32) || 'Unnamed', symbol: clean(md && md.symbol, 10).replace(/^\$/, '').toUpperCase() || '?',
+    uri: md && httpsUrl(md.uri), image: off && httpsUrl(off.image),
+  };
+}
+
 // Who is set to receive fees on a graduated coin's Raydium pool, read from the chain.
 async function poolFees(mint, quoteMint) {
   const out = { mint, quoteMint };
@@ -533,5 +599,5 @@ async function marketTrades(mint, until, quoteMint) {
 
 module.exports = {
   SOL, solBalance, mintProgram, mintDecimals, tokenBalance, lamportsPerUnit, buildUserSwap,
-  launchPairs, launchPricing, coinPrice, buy, sell, buildLaunch, submitSigned, marketTrades, launchFees, txLogs, poolFees,
+  launchPairs, launchPricing, coinPrice, buy, sell, buildLaunch, submitSigned, marketTrades, launchFees, txLogs, poolFees, findStonkCoin,
 };

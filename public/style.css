@@ -624,7 +624,7 @@ footer.legend { border-top: 1px solid var(--line); }
 .crow:has(.empty) { grid-auto-columns: minmax(0, 520px); } .crow .ccard.empty { grid-column: auto; }
 @media (max-width: 600px) {
   header.top { padding: 10px 12px; gap: 8px; }
-  header.top nav a:nth-child(3) { display: none !important; }
+  header.top nav a:nth-child(4) { display: none !important; }
   header.top .logo span { display: none; }
   .wbtn { padding: 7px 10px; font-size: 12px; }
 }
@@ -964,3 +964,19 @@ body { background: radial-gradient(900px 480px at 85% -10%, rgba(91,140,255,.09)
 .maintok .mcard { display: flex; flex-direction: column; min-height: 340px; }
 #fw-ca { cursor: pointer; } #fw-ca:hover { color: var(--cyan); }
 @media (max-width: 900px) { .maintok { grid-template-columns: 1fr; padding: 4px 16px 22px; gap: 14px; } .maintok .mcard { min-height: 280px; } .mt-px .big { font-size: 30px; } #fw-ca { display: none; } }
+
+/* Plug in an existing coin */
+.plrow { display: flex; gap: 10px; flex-wrap: wrap; }
+.plrow input { flex: 1; min-width: 0; font: 14px var(--mono); padding: 13px 14px; }
+.plmsg { min-height: 20px; margin-top: 12px; font-size: 14px; color: var(--dim); }
+.plmsg.bad { color: var(--down); } .plmsg.ok { color: var(--cyan); } .plmsg a { color: var(--fg); text-decoration: underline; }
+.plcoin { display: flex; gap: 18px; align-items: center; border: 1px solid var(--line-2); background: #050916; padding: 16px; }
+.plimg { width: 84px; height: 84px; object-fit: cover; flex: none; display: grid; place-items: center; background: var(--line-2); font: 600 30px var(--sans); }
+.plinfo { min-width: 0; display: flex; flex-direction: column; gap: 6px; } .plinfo > b { font: 500 26px var(--mono); letter-spacing: -0.02em; } .plinfo > span { color: #aab6d6; }
+.plchips { display: flex; gap: 6px; flex-wrap: wrap; } .plinfo a { font-size: 12px; }
+.plgo { margin-top: 16px; } .plgo:disabled { opacity: .45; cursor: not-allowed; }
+.plslots { display: flex; align-items: baseline; gap: 10px; margin: 6px 0 12px; } .plslots b { font: 500 56px/1 var(--mono); letter-spacing: -0.04em; color: var(--cyan); } .plslots span { color: var(--dim); font-size: 14px; }
+.plpips { display: flex; gap: 5px; margin-bottom: 10px; } .plpips i { flex: 1; height: 10px; background: var(--cyan); max-width: 44px; } .plpips i.used { background: var(--line-2); }
+.cc-plug { font: 400 9px 'Silkscreen', monospace; color: var(--bg); background: var(--cyan); padding: 2px 5px; margin-left: 6px; vertical-align: middle; }
+@media (max-width: 600px) { .plcoin { flex-direction: column; align-items: flex-start; } .plrow .pbtn { width: 100%; } }
+.cc-plug { font-style: normal; }

@@ -139,7 +139,7 @@ setInterval(() => {
 load(); setInterval(load, 3000); addEventListener('resize', () => D && vol());
 
 // Command line: a ticker opens that coin; HELP lists the rest. F-keys work too.
-const GO = { HOME: '/', COINS: '/coins', LAUNCH: '/launch', DOCS: '/docs', HOW: '/docs', DESK: '/terminal' };
+const GO = { HOME: '/', COINS: '/coins', LAUNCH: '/launch', PLUG: '/plug', DOCS: '/docs', HOW: '/docs', DESK: '/terminal' };
 $('c').onkeydown = (e) => {
   if (e.key !== 'Enter') return;
   const q = $('c').value.trim().toUpperCase().replace(/^\$/, ''); $('c').value = '';

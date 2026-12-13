@@ -14,6 +14,12 @@ module.exports = {
   PUBLIC_URL: process.env.PUBLIC_URL || '', // e.g. https://marketware.xyz (defaults to the request host)
   SITE_NAME: process.env.SITE_NAME || 'Marketware',
   X_URL: process.env.X_URL || 'https://x.com/TryMarketWare',
+  // Plug in: coins that already exist on StonkFun can be added to the market maker.
+  ADOPT_ENABLED: process.env.ADOPT_ENABLED !== '0',
+  ADOPT_PER_DAY: num('ADOPT_PER_DAY', 5), // coins added per UTC day, site-wide
+  ADOPT_PER_IP_DAY: num('ADOPT_PER_IP_DAY', 1), // per visitor per UTC day
+  ADOPT_MAX_LIVE: num('ADOPT_MAX_LIVE', 20), // plugged-in coins being traded at once
+  ADOPT_MIN_RAISED_SOL: num('ADOPT_MIN_RAISED_SOL', 2), // a coin still on its curve must have raised this much
   MAIN_MINT: process.env.MAIN_MINT || '7ZyYXGe5UNdzbGoTb6w1o4YDwYeQEEq7fgswpqG9Rc39', // $MARKET, Marketware's own token, charted on the home page
 
   // Treasury: one wallet, topped up from outside, pays for market making on every coin.

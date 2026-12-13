@@ -13,7 +13,7 @@ function startHome(mount) {
       <div class="livepill"><i></i><span id="h-live">Market maker running</span></div>
       <h1 aria-label="Every StonkFun coin gets a market maker."><span aria-hidden="true"><span class="hw" style="--i:0">Every</span> <span class="hw" style="--i:1">StonkFun</span> <span class="hw" style="--i:2">coin</span><br><span class="hw" style="--i:3">gets</span> <span class="hw" style="--i:4">a</span> <em class="hw" style="--i:5"><span id="h-word">market maker</span><i class="hcur"></i><svg viewBox="0 0 300 14" preserveAspectRatio="none"><path id="h-ul" pathLength="1" d="M2 9 C40 2 70 13 110 7 S190 2 230 8 S285 5 298 6"/></svg></em><span class="hw" style="--i:6">.</span></span></h1>
       <p>Launch a coin paired with a stock, a currency or a meme. Marketware buys its dips and trims its spikes, paid for from Marketware's own treasury.</p>
-      <div class="cta"><a class="pbtn solid" href="/launch">Launch a coin</a><a class="pbtn" href="#coins">Browse coins</a><a class="pbtn ghost" href="/docs">Read the docs</a></div>
+      <div class="cta"><a class="pbtn solid" href="/launch">Launch a coin</a><a class="pbtn" href="/plug">Plug in a coin</a><a class="pbtn ghost" href="/docs">Read the docs</a></div>
     </div>
     <div class="mcard vid" id="h-vid">
       <div class="vid-top"><span class="vid-t">How it works</span><span class="vid-s" id="v-step"></span></div>
@@ -117,7 +117,7 @@ function startHome(mount) {
       el.dataset.k = key;
       el.innerHTML = coins.slice(0, 12).map((c, i) => `<a class="ccard rise" style="--d:${0.04 * i}s" href="/coin/${c.mint}">
         ${coinImg(c, 'cc-img')}
-        <div class="cc-b"><div class="cc-t"><b>$${esc(c.symbol || '')}</b><span class="mc" data-mc="${c.mint}"></span></div>
+        <div class="cc-b"><div class="cc-t"><b>$${esc(c.symbol || '')}${c.adopted ? '<i class="cc-plug">Plugged in</i>' : ''}</b><span class="mc" data-mc="${c.mint}"></span></div>
         <div class="cc-p"><span class="dim">Paired with</span>${pairChip(c)}</div>
         <canvas data-m="${c.mint}"></canvas>
         <div class="cc-f"><span class="amber">◆ ${fmt(lam(c.funded), 2)} SOL funded</span><span>${fmt(lam(c.mm_volume), 2)} SOL traded</span></div></div></a>`).join('');

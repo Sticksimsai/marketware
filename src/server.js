@@ -11,6 +11,7 @@ const app = express();
 
 const pub = path.join(__dirname, '..', 'public');
 // Pages, scripts and styles change with every deploy: make browsers always check for the latest.
+app.set('trust proxy', true); // behind Render's proxy: limits apply per visitor, not per proxy
 app.use('/api', (_req, res, next) => { res.set('Cache-Control', 'no-store'); next(); }); // live numbers must never be cached by a proxy
 app.use(express.static(pub, { extensions: ['html'], setHeaders: (res, file) => {
   if (/\.(html|js|css)$/.test(file)) res.set('Cache-Control', 'no-cache, must-revalidate');
@@ -49,7 +50,7 @@ app.get('/api/tokens', async (req, res) => {
 });
 
 const isKey = (s) => { try { return new PublicKey(s).toBase58() === s; } catch { return false; } };
-const PUBLIC_COLS = `id, mint, uri, quote_mint, quote_decimals, quote_symbol, quote_icon, pool, name, symbol, image, creator, status, graduated, created_at, live_at,
+const PUBLIC_COLS = `id, mint, uri, adopted, quote_mint, quote_decimals, quote_symbol, quote_icon, pool, name, symbol, image, creator, status, graduated, created_at, live_at,
   funded::text, bucket::text, held::text`;
 
 const hits = new Map();
@@ -147,6 +148,64 @@ app.post('/api/launch/submit', express.json({ limit: '64kb' }), async (req, res)
     console.error('[submit]', e.message);
     res.status(400).json({ error: e.message });
   }
+});
+
+// ---------- Plug in: add a coin that already exists on StonkFun to the market maker ----------
+const dayStart = () => new Date(Math.floor(Date.now() / 86400_000) * 86400_000);
+const adoptIp = new Map(); // ip -> { day, n }
+let adoptLock = Promise.resolve();
+async function adoptStatus() {
+  const [d] = await db.q('select count(*)::int as n from projects where adopted=true and live_at >= $1', [dayStart().toISOString()]);
+  const [t] = await db.q("select count(*)::int as n from projects where adopted=true and status='live' and hidden=false");
+  const left = Math.max(0, Math.min(cfg.ADOPT_PER_DAY - d.n, cfg.ADOPT_MAX_LIVE - t.n));
+  return { enabled: cfg.ADOPT_ENABLED, perDay: cfg.ADOPT_PER_DAY, usedToday: d.n, left: cfg.ADOPT_ENABLED ? left : 0, live: t.n, maxLive: cfg.ADOPT_MAX_LIVE, minRaisedSol: cfg.ADOPT_MIN_RAISED_SOL, resetsAt: dayStart().getTime() + 86400_000 };
+}
+function adoptProblem(c) {
+  if (!c.graduated && c.status !== 0) return 'This coin is moving from its curve to a Raydium pool. Try again in a few minutes.';
+  if (!c.graduated && c.raisedSol != null && c.raisedSol < cfg.ADOPT_MIN_RAISED_SOL) return `This coin has raised ${c.raisedSol.toFixed(2)} SOL so far. It needs at least ${cfg.ADOPT_MIN_RAISED_SOL} SOL on its curve before it can be plugged in.`;
+  return null;
+}
+app.get('/api/adopt/status', async (_req, res) => { try { res.json(await adoptStatus()); } catch (e) { res.status(500).json({ error: 'unavailable' }); } });
+app.get('/api/adopt/check', async (req, res) => {
+  try {
+    if (limited('chk:' + req.ip, 40)) return res.status(429).json({ error: 'Too many checks from here. Try again later.' });
+    const mint = String(req.query.mint || '').trim();
+    const [have] = await db.q("select mint, symbol, adopted from projects where mint=$1 and status='live'", [mint]);
+    if (have) return res.json({ already: true, mint, symbol: have.symbol });
+    const c = await chain.findStonkCoin(mint);
+    res.json({ ...c, problem: adoptProblem(c), status: undefined });
+  } catch (e) { res.status(400).json({ error: e.message }); }
+});
+app.post('/api/adopt', express.json({ limit: '4kb' }), (req, res) => {
+  const run = async () => {
+    try {
+      if (!cfg.ADOPT_ENABLED) return res.status(403).json({ error: 'Plugging in is switched off right now' });
+      const mint = String((req.body || {}).mint || '').trim();
+      const [have] = await db.q("select mint from projects where mint=$1 and status='live'", [mint]);
+      if (have) return res.json({ ok: true, already: true, mint });
+      const today = dayStart().getTime(), mine = adoptIp.get(req.ip);
+      if (mine && mine.day === today && mine.n >= cfg.ADOPT_PER_IP_DAY) return res.status(429).json({ error: `You can plug in ${cfg.ADOPT_PER_IP_DAY} coin${cfg.ADOPT_PER_IP_DAY === 1 ? '' : 's'} a day. Try again tomorrow.` });
+      const st = await adoptStatus();
+      if (st.usedToday >= st.perDay) return res.status(429).json({ error: `Today's ${st.perDay} slots are taken. New slots open at midnight UTC.` });
+      if (st.live >= st.maxLive) return res.status(429).json({ error: 'The market maker is at its limit for plugged-in coins. Try again later.' });
+      const c = await chain.findStonkCoin(mint);
+      const problem = adoptProblem(c);
+      if (problem) return res.status(400).json({ error: problem });
+      await db.q("delete from projects where mint=$1 and status='prepared'", [mint]);
+      await db.q(
+        `insert into projects(mint,quote_mint,quote_program,quote_decimals,quote_symbol,quote_icon,pool,name,symbol,image,creator,uri,status,graduated,adopted,live_at)
+         values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,'live',$13,true,now())`,
+        [mint, c.quote.mint, c.quote.program, c.quote.decimals, c.quote.symbol, c.quote.icon, c.pool, c.name, c.symbol, c.image, c.creator, c.uri, c.graduated],
+      );
+      const [p] = await db.q('select * from projects where mint=$1', [mint]);
+      adoptIp.set(req.ip, { day: today, n: mine && mine.day === today ? mine.n + 1 : 1 });
+      await engine.event(p, 'launch', { note: 'Plugged in from StonkFun' });
+      await engine.fundNew(p).catch((e) => console.error('[fund adopted]', e.message));
+      console.log('[adopt]', c.symbol, mint, 'pair', c.quote.symbol, c.graduated ? 'graduated' : 'on curve');
+      res.json({ ok: true, mint });
+    } catch (e) { console.error('[adopt]', e.message); res.status(400).json({ error: e.message }); }
+  };
+  adoptLock = adoptLock.then(run, run); // one at a time, so the daily limit can't be raced past
 });
 
 const balCache = new Map();

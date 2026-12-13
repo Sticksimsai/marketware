@@ -53,6 +53,8 @@ async function init() {
   `);
   // Added after the first deploy: the price the market maker's last trade left behind.
   await pool.query('alter table projects add column if not exists anchor double precision');
+  // Coins that already existed on StonkFun and were plugged in, not launched here.
+  await pool.query('alter table projects add column if not exists adopted boolean not null default false');
   // Coin images + metadata, hosted here so they are served the instant a coin is created.
   await pool.query(`create table if not exists media (
       id text primary key, mime text not null, image text not null, meta text not null,

@@ -41,6 +41,7 @@ function chrome(active, { legend = false } = {}) {
       <a class="logo" href="/">${LOGO}<span id="sitename">Marketware</span></a>
       <nav>
         <a href="/launch" class="${active === 'launch' ? 'on' : ''}">Launch</a>
+        <a href="/plug" class="${active === 'plug' ? 'on' : ''}">Plug in</a>
         <a href="/coins" class="${active === 'coins' ? 'on' : ''}">Coins</a>
         <a href="/docs" class="${active === 'docs' ? 'on' : ''}">Docs</a>
         <a href="/terminal">Terminal</a>

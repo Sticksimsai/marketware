@@ -81,7 +81,7 @@ function startDashboard(mint, mount) {
       <div class="ch-pair">
         <span class="dim">Paired with</span>
         <a href="https://solscan.io/token/${esc(c.quote_mint)}" target="_blank" rel="noopener">${pairChip(c)}</a>
-        <span class="mono dim ch-note">${c.graduated ? 'graduated to a Raydium pool' : 'trades against it on StonkFun'} · creator keeps the creator fees</span>
+        <span class="mono dim ch-note">${c.graduated ? 'graduated to a Raydium pool' : 'trades against it on StonkFun'}${c.adopted ? ' · plugged in from StonkFun' : ' · launched on Marketware'}</span>
       </div>`;
     const ca = document.getElementById('d-ca');
     ca.onclick = () => { navigator.clipboard.writeText(c.mint); ca.innerHTML = 'Copied <span>✓</span>'; setTimeout(() => { ca.innerHTML = short(c.mint) + ' <span>⧉</span>'; }, 1400); };

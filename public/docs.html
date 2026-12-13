@@ -32,6 +32,7 @@
     <b>Reference</b>
     <a href="/docs/settings">Settings</a>
     <a href="/docs/round">A funding round</a>
+    <a href="/docs/plug">Plugging in a coin</a>
     <a href="/docs/pairs">Pairs</a>
     <a href="/docs/coinpage">Reading a coin page</a>
     <a href="/docs/desk">The terminal</a>
@@ -176,6 +177,21 @@
       <div class="res"><span>Added to each budget</span><b>0.50 SOL</b></div>
     </div>
     <p class="dnote">A coin's budget only goes down when the market maker buys with it, and comes back when it sells. Tokens it holds are not counted as budget.</p>
+  </section>
+
+  <section class="hw-sec wide dref rv" id="plug">
+    <div class="hw-txt"><h2>Plugging in a coin</h2>
+      <p>A coin that already exists on StonkFun can join the market maker without being relaunched. Paste its contract address on the <a href="/plug">Plug in</a> page. There is nothing to sign and nothing to pay.</p></div>
+    <div class="dtable"><table>
+      <thead><tr><th>Rule</th><th>Value</th><th>Why</th></tr></thead>
+      <tbody>
+      <tr><td>Daily slots</td><td>5 a day</td><td>Each new coin takes a share of the treasury, so coins are added a few at a time. Slots reset at midnight UTC</td></tr>
+      <tr><td>Per person</td><td>1 a day</td><td>So one person cannot take every slot</td></tr>
+      <tr><td>Plugged-in coins at once</td><td>20</td><td>Keeps each coin's share of the treasury meaningful</td></tr>
+      <tr><td>Minimum raised</td><td>2 SOL</td><td>A coin still on its curve needs at least this much raised. Graduated coins always qualify</td></tr>
+      <tr><td>Transfer tax</td><td>none</td><td>Coins that tax transfers are not supported</td></tr>
+      </tbody></table></div>
+    <p class="dnote">A plugged-in coin is treated exactly like a coin launched here: up to 0.25 SOL straight away, an equal share at every funding round, and the same five rules.</p>
   </section>
 
   <section class="hw-sec wide dref rv" id="pairs">

@@ -40,7 +40,7 @@ function render() {
     const last = c.ticks.at(-1);
     return `<a class="ccard" href="/coin/${c.mint}">
       ${coinImg(c, 'cc-img')}
-      <div class="cc-b"><div class="cc-t"><b>$${esc(c.symbol || '')}</b><span class="mc">${last ? mcap(last[1]) : ''}</span></div>
+      <div class="cc-b"><div class="cc-t"><b>$${esc(c.symbol || '')}${c.adopted ? '<i class="cc-plug">Plugged in</i>' : ''}</b><span class="mc">${last ? mcap(last[1]) : ''}</span></div>
       <div class="cc-n">${esc(c.name || short(c.mint))}</div>
       <div class="cc-p"><span class="dim">Paired with</span>${pairChip(c)}</div>
       <canvas data-m="${c.mint}"></canvas>

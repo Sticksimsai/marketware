@@ -26,6 +26,15 @@ const add = (pk, l) => balances.set(pk, Math.floor((balances.get(pk) ?? 600_000_
 
 module.exports = {
   SOL,
+  // Demo stand-in for looking a coin up on StonkFun: any address-shaped text is "found".
+  async findStonkCoin(mint) {
+    if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(mint)) throw new Error('That is not a valid contract address');
+    if (/^1111/.test(mint)) throw new Error('Could not find this coin on StonkFun. Only coins launched on StonkFun can be plugged in.');
+    const q = PAIRS[mint.charCodeAt(0) % PAIRS.length], words = ['Ticker', 'Candle', 'Bull', 'Desk', 'Tape', 'Float'];
+    const w = words[mint.charCodeAt(1) % words.length];
+    return { mint, pool: Keypair.generate().publicKey.toBase58(), creator: Keypair.generate().publicKey.toBase58(), graduated: mint.charCodeAt(2) % 4 === 0, status: 0, raisedSol: 2 + (mint.charCodeAt(3) % 40),
+      quote: { mint: q.mint, symbol: q.symbol, icon: q.icon, decimals: q.decimals, program: 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA' }, name: w + ' Coin', symbol: w.toUpperCase(), uri: null, image: null };
+  },
   async solBalance(pk) {
     if (pk.startsWith('DemoWa11et')) return 5_000_000_000;
     if (Math.random() < 0.08) add(pk, 20_000_000 + Math.random() * 120_000_000); // the bot tops the treasury up
