@@ -66,7 +66,7 @@ function chrome(active, { legend = false } = {}) {
     document.body.append(f);
   }
   const bar = document.createElement('div');
-  bar.className = 'fwbar'; bar.innerHTML = '<span><i class="led"></i>MARKETWARE FW</span><span id="fw-eng">ENGINE …</span><span id="fw-net"></span><span id="fw-coins"></span><span id="fw-up"></span><span class="r" id="fw-clock"></span>';
+  bar.className = 'fwbar'; bar.innerHTML = '<span><i class="led"></i>MARKETWARE FW</span><span id="fw-eng">ENGINE …</span><span id="fw-net"></span><span id="fw-coins"></span><span id="fw-ca" title="Copy contract address"></span><span id="fw-up"></span><span class="r" id="fw-clock"></span>';
   document.body.append(bar);
   let upAt = null;
   const hms = (sec) => [Math.floor(sec / 3600), Math.floor(sec / 60) % 60, sec % 60].map((n) => String(n).padStart(2, '0')).join(':');
@@ -81,6 +81,7 @@ function chrome(active, { legend = false } = {}) {
     document.getElementById('fw-eng').textContent = 'ENGINE RUNNING';
     document.getElementById('fw-net').textContent = s.dryRun ? 'SIMULATED CHAIN' : '';
     document.getElementById('fw-coins').textContent = `COINS ${s.coins}`;
+    if (s.main) { const c = document.getElementById('fw-ca'); c.textContent = '$MARKET CA ' + short(s.main); c.onclick = () => { navigator.clipboard.writeText(s.main); c.textContent = 'CA COPIED'; setTimeout(() => (c.textContent = '$MARKET CA ' + short(s.main)), 1400); }; }
     upAt = Date.now() - (s.uptime || 0) * 1000;
     document.getElementById('dry').hidden = !s.dryRun;
     if (s.treasury) { const t = document.getElementById('trepill'); t.style.visibility = 'visible'; t.href = 'https://solscan.io/account/' + s.treasury; document.getElementById('trepilla').textContent = short(s.treasury); }

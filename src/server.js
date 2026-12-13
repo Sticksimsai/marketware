@@ -249,13 +249,32 @@ function foldPrice(price) {
   else main.candles.push([t, last ? last[4] : price, Math.max(price, last ? last[4] : price), Math.min(price, last ? last[4] : price), price]);
   if (main.candles.length > 400) main.candles.shift();
 }
+// When the main token is a coin launched here, its own price samples can draw the chart and fill
+// in its details, so the home page never waits on an outside chart service.
+let own = { at: 0, v: null };
+async function ownMain() {
+  if (Date.now() - own.at < 20_000) return own.v;
+  own.at = Date.now();
+  try {
+    const [p] = await db.q("select id, name, symbol, image, quote_symbol from projects where mint=$1 and status='live'", [cfg.MAIN_MINT]);
+    if (!p) return (own.v = null);
+    const usd = await getSolUsd(), ticks = await engine.getTicks(p.id, 12000), out = [];
+    for (const [at, price] of ticks) {
+      const t = Math.floor(at / BUCKET) * BUCKET, v = price * usd, l = out.at(-1);
+      if (l && l[0] === t) { l[2] = Math.max(l[2], v); l[3] = Math.min(l[3], v); l[4] = v; } else out.push([t, l ? l[4] : v, v, v, v]);
+    }
+    const last = out.at(-1), dayAgo = out.find((c) => c[0] >= Date.now() - 86400_000);
+    own.v = { candles: out, info: last ? { symbol: p.symbol, name: p.name, image: p.image, price: last[4], change: dayAgo ? { h24: (last[4] / dayAgo[1] - 1) * 100 } : {}, mcap: last[4] * 1e9, pair: p.quote_symbol } : null };
+  } catch (e) { console.error('[main] own', e.message); }
+  return own.v;
+}
 async function mainToken() {
   if (!cfg.MAIN_MINT) return null;
   const now = Date.now();
   if (cfg.DRY_RUN) {
-    if (!main.candles.length) { let p = 0.06; for (let i = 150; i > 0; i--) { const o = p; p *= 1 + (Math.random() - 0.47) * 0.03; main.candles.push([Math.floor(now / BUCKET) * BUCKET - i * BUCKET, o, Math.max(o, p) * 1.004, Math.min(o, p) * 0.996, p]); } }
+    if (!main.candles.length) { let p = 0.00004; for (let i = 150; i > 0; i--) { const o = p; p *= 1 + (Math.random() - 0.47) * 0.03; main.candles.push([Math.floor(now / BUCKET) * BUCKET - i * BUCKET, o, Math.max(o, p) * 1.004, Math.min(o, p) * 0.996, p]); } }
     foldPrice(main.candles.at(-1)[4] * (1 + (Math.random() - 0.5) * 0.006));
-    return { mint: cfg.MAIN_MINT, symbol: 'STONK', name: 'STONK', image: null, price: main.candles.at(-1)[4], change: { h1: 1.4, h24: 19.1 }, mcap: 61.6e6, pair: 'SPYX', candles: main.candles };
+    return { mint: cfg.MAIN_MINT, symbol: 'MARKET', name: 'Marketware', image: '/logo.png', price: main.candles.at(-1)[4], change: { h1: 1.4, h24: 19.1 }, mcap: main.candles.at(-1)[4] * 1e9, pair: 'STONK', candles: main.candles };
   }
   if (now - main.at > 15_000) {
     main.at = now;
@@ -279,6 +298,11 @@ async function mainToken() {
       }
     } catch (e) { console.error('[main] candles', e.message); }
     if (!main.candles.length) foldPrice(main.info.price); // no history: build the chart from live prices
+  }
+  const mine = await ownMain();
+  if (mine && mine.info) { // launched here: our own samples are the chart; outside data only adds the 24h figures
+    const o = main.info || {};
+    return { mint: cfg.MAIN_MINT, ...mine.info, image: mine.info.image || o.image || null, change: o.change && o.change.h24 != null ? o.change : mine.info.change, mcap: o.mcap || mine.info.mcap, candles: main.candles.length > mine.candles.length ? main.candles : mine.candles, own: true };
   }
   if (!main.info) return null;
   const { pool, ...pub } = main.info;
@@ -344,7 +368,7 @@ app.get('/api/tx/:sig', async (req, res) => {
 
 app.get('/api/stats', async (_req, res) => {
   const [s] = await db.q("select count(*)::int as coins from projects where status='live' and hidden=false");
-  res.json({ ...s, version: require('../package.json').version, uptime: Math.floor(process.uptime()), dryRun: cfg.DRY_RUN, site: cfg.SITE_NAME, x: cfg.X_URL || null, treasury: await engine.treasuryAddress() });
+  res.json({ ...s, version: require('../package.json').version, uptime: Math.floor(process.uptime()), dryRun: cfg.DRY_RUN, site: cfg.SITE_NAME, x: cfg.X_URL || null, main: cfg.MAIN_MINT || null, treasury: await engine.treasuryAddress() });
 });
 
 app.get(['/how', '/how.html'], (_req, res) => res.redirect(301, '/docs'));

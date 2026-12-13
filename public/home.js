@@ -22,6 +22,20 @@ function startHome(mount) {
       <div class="vid-bar"><button id="v-pp" aria-label="Pause">❚❚</button><div class="vid-prog" id="v-prog"><i id="v-fill"></i></div><span id="v-time">0:00</span></div>
     </div>
   </section>
+  <section class="maintok" id="h-main">
+    <div class="mt-l">
+      <div class="mt-k">Main token</div>
+      <a class="mc-id" id="m-link"><span class="mc-logo" id="m-logo"></span><span><b id="m-sym">—</b><i id="m-pair"></i></span></a>
+      <div class="mt-px"><div class="big" id="m-price">—</div><span class="chg" id="m-chg"></span></div>
+      <div class="mt-mc mono dim" id="m-mcap"></div>
+      <button class="mt-ca" id="m-ca" type="button" title="Copy contract address"><span>CA</span><b id="m-ca-t"></b><i id="m-ca-s">Copy</i></button>
+      <div class="cta"><a class="pbtn solid" id="m-buy" target="_blank" rel="noopener">Trade on StonkFun</a><a class="pbtn" id="m-page">Coin page</a></div>
+    </div>
+    <div class="mcard">
+      <div class="mc-cv"><canvas id="m-cv" aria-label="Live price chart of the main token"></canvas><div class="mc-tip" id="m-tip" hidden></div></div>
+      <div class="mc-bot"><span class="mono dim">Live price in USD</span><div class="tf" id="m-tf"><button data-m="1" class="on">5m</button><button data-m="3">15m</button><button data-m="12">1h</button></div></div>
+    </div>
+  </section>
   <section class="tagsec">
     <div class="tag-h">Pair your coin with</div>
     <div class="tagfield" id="h-tags"></div>
@@ -143,7 +157,7 @@ function startHome(mount) {
   }
   load();
   setInterval(load, 3000);
-  startExplainer(); startTags(); startHeadline(); startRuleMinis();
+  startExplainer(); startMainChart(); startTags(); startHeadline(); startRuleMinis();
   setInterval(countdown, 250);
   window.addEventListener('resize', () => { paint(); coinRow(); });
 }
@@ -164,7 +178,7 @@ function startMainChart() {
     requestAnimationFrame(frame);
     const { ctx, w, h } = hidpi(cv); ctx.clearRect(0, 0, w, h);
     if (!cs.length) { ctx.fillStyle = COL.dim; ctx.font = '12px JetBrains Mono, monospace'; ctx.fillText('Loading chart…', 12, h / 2); return; }
-    const padR = 62, padT = 10, padB = 20, slot = Math.max(5, Math.min(13, (w - padR) / 60)), n = Math.min(cs.length, Math.floor((w - padR) / slot));
+    const padR = 92, padT = 10, padB = 20, slot = Math.max(5, Math.min(13, (w - padR) / 60)), n = Math.min(cs.length, Math.floor((w - padR) / slot));
     const v = cs.slice(-n), last = v.at(-1);
     if (liveC == null) liveC = last.c; liveC += (last.c - liveC) * 0.12; // ease to the newest price
     let hi = Math.max(...v.map((c) => c.h), liveC), lo = Math.min(...v.map((c) => c.l), liveC); const pad = (hi - lo) * 0.14 || hi * 0.01; hi += pad; lo -= pad;
@@ -209,9 +223,13 @@ function startMainChart() {
     if (!m) { document.getElementById('h-main').classList.add('off'); return; }
     info = m; raw = m.candles || []; build();
     document.getElementById('m-sym').textContent = '$' + m.symbol;
-    document.getElementById('m-pair').textContent = m.pair ? `Paired with ${m.pair}` : m.name || '';
+    document.getElementById('m-pair').textContent = m.pair ? `${m.name || ''} · paired with ${m.pair}` : m.name || '';
     document.getElementById('m-logo').innerHTML = m.image ? `<img src="${esc(m.image)}" alt="">` : esc((m.symbol || '?')[0]);
-    document.getElementById('m-link').href = stonkUrl(m.mint);
+    document.getElementById('m-link').href = document.getElementById('m-page').href = '/coin/' + m.mint;
+    document.getElementById('m-buy').href = stonkUrl(m.mint);
+    document.getElementById('m-page').style.display = m.own ? '' : 'none';
+    document.getElementById('m-ca-t').textContent = m.mint;
+    document.getElementById('m-ca').onclick = () => { navigator.clipboard.writeText(m.mint); const el = document.getElementById('m-ca-s'); el.textContent = 'Copied'; setTimeout(() => (el.textContent = 'Copy'), 1400); };
     odo(document.getElementById('m-price'), '$' + usd(m.price), 2);
     const ch = m.change?.h24; const el = document.getElementById('m-chg');
     if (ch != null) { el.textContent = `${ch >= 0 ? '+' : ''}${Number(ch).toFixed(1)}% 24h`; el.className = 'chg ' + (ch >= 0 ? 'up' : 'down'); }
