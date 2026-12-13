@@ -118,15 +118,31 @@ async function lamportsPerUnit(mint, decimals) {
 
 // A Jupiter swap for the creator's own wallet to sign (gets the pair token for a first buy).
 async function buildUserSwap(user, inputMint, outputMint, amount) {
-  const quoteResponse = await quote(inputMint, outputMint, String(amount));
-  const { swapTransaction } = await jup('/swap', {
-    method: 'POST',
-    body: JSON.stringify({
-      quoteResponse, userPublicKey: user, wrapAndUnwrapSol: true, dynamicComputeUnitLimit: true,
-      prioritizationFeeLamports: { priorityLevelWithMaxLamports: { maxLamports: 300_000, priorityLevel: 'medium' } },
-    }),
-  });
-  return { tx: swapTransaction, minOut: BigInt(quoteResponse.otherAmountThreshold) };
+  // Some pools on a route refuse trades at times (stock tokens especially, outside market hours).
+  // Each route is dry-run first; one that fails is rebuilt without the pools it used.
+  const skip = new Set();
+  for (let i = 0; i < 4; i++) {
+    const quoteResponse = await jup(`/quote?inputMint=${inputMint}&outputMint=${outputMint}&amount=${amount}&slippageBps=${cfg.SLIPPAGE_BPS}${skip.size ? `&excludeDexes=${encodeURIComponent([...skip].join(','))}` : ''}`);
+    const { swapTransaction } = await jup('/swap', {
+      method: 'POST',
+      body: JSON.stringify({
+        quoteResponse, userPublicKey: user, wrapAndUnwrapSol: true, dynamicComputeUnitLimit: true,
+        prioritizationFeeLamports: { priorityLevelWithMaxLamports: { maxLamports: 300_000, priorityLevel: 'medium' } },
+      }),
+    });
+    let err = null, logs = [];
+    try {
+      const sim = await conn.simulateTransaction(VersionedTransaction.deserialize(Buffer.from(swapTransaction, 'base64')), { sigVerify: false, replaceRecentBlockhash: true });
+      err = sim.value.err; logs = sim.value.logs || [];
+    } catch (e) { console.warn('[swap sim] could not dry-run:', e.message); }
+    if (!err) return { tx: swapTransaction, minOut: BigInt(quoteResponse.otherAmountThreshold) };
+    const labels = (quoteResponse.routePlan || []).map((r) => r.swapInfo && r.swapInfo.label).filter(Boolean);
+    console.error('[swap sim] route failed', JSON.stringify(err), labels.join(' > '), logs.slice(-3).join(' | '));
+    if (/insufficient lamports|insufficient funds/i.test(logs.join(' '))) throw new Error('Not enough SOL in your wallet for the first buy and the launch');
+    if (!labels.length) break;
+    labels.forEach((l) => skip.add(l));
+  }
+  throw new Error('No working swap into this pair token right now, so the first buy cannot be paid. Nothing was spent. Choose None for the first buy, or try again later.');
 }
 
 // ---------- StonkFun public API ----------
