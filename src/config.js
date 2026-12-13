@@ -24,18 +24,23 @@ module.exports = {
   MAX_BUCKET_LAMPORTS: num('MAX_BUCKET_LAMPORTS', 2_000_000_000), // a coin with this much unspent gets no more
 
   // Loops
-  BEAT_TICK_MS: num('BEAT_TICK_MS', 5_000),
+  BEAT_TICK_MS: num('BEAT_TICK_MS', 4_000),
 
   // Strategy (adaptive market making, never buy-then-sell churn)
   EMA_ALPHA: num('EMA_ALPHA', 0.05), // smoothing of the reference price
-  DIP_PCT: num('DIP_PCT', 0.04), // buy when price is 4% under the EMA
-  RIP_PCT: num('RIP_PCT', 0.08), // trim when price is 8% over the EMA
+  DIP_PCT: num('DIP_PCT', 0.02), // buy when price is 2% under the EMA
+  RIP_PCT: num('RIP_PCT', 0.04), // trim when price is 4% over the EMA
   SUPPORT_FRACTION: num('SUPPORT_FRACTION', 0.15), // share of a coin's budget per support buy
   TRIM_FRACTION: num('TRIM_FRACTION', 0.2), // share of held tokens per trim sell
-  PULSE_EVERY_MS: num('PULSE_EVERY_MS', 60_000), // quiet-market buy
+  PULSE_EVERY_MS: num('PULSE_EVERY_MS', 25_000), // quiet-market buy
   PULSE_FRACTION: num('PULSE_FRACTION', 0.03),
+  // Step / Return: a small trade each time the price moves GRID_PCT away from where the market maker's
+  // last trade left it. Driven only by price moves, so a coin nobody else trades stays quiet. 0 turns it off.
+  GRID_PCT: num('GRID_PCT', 0.01),
+  GRID_FRACTION: num('GRID_FRACTION', 0.05), // share of the budget per step buy, and of held tokens per return sell
+  GRID_COOLDOWN_MS: num('GRID_COOLDOWN_MS', 8_000),
   MIN_TRADE_LAMPORTS: num('MIN_TRADE_LAMPORTS', 5_000_000), // 0.005 SOL
-  COOLDOWN_MS: num('COOLDOWN_MS', 20_000), // min gap between support/trim trades
+  COOLDOWN_MS: num('COOLDOWN_MS', 10_000), // min gap between support/trim trades
   SLIPPAGE_BPS: num('SLIPPAGE_BPS', 300),
   CURVE_MIN_OUT: num('CURVE_MIN_OUT', 0.9), // direct curve trades must return at least this share of the expected amount
 };

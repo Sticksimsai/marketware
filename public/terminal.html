@@ -88,9 +88,9 @@ function desk() {
     kv('MM P/L (SOL)', (t.pnl >= 0 ? '+' : '') + S(t.pnl), t.pnl >= 0 ? 'u' : 'd') +
     `<div class="sub">VOLUME</div>` + kv('ALL TIME', S(t.volume)) + kv('  BOUGHT', S(t.bought), 'u') + kv('  TRIMMED', S(t.sold), 'd') +
     kv('LAST 24H', S(t.vol24h)) + kv('LAST 1H', S(t.vol1h)) + (usd ? kv('ALL TIME USD', '$' + Math.round((t.volume / 1e9) * usd).toLocaleString('en-US')) : '') +
-    `<div class="sub">TRADES</div>` + kv('ALL TIME', t.trades) + kv('  SUPPORT / TRIM / PULSE', `${t.supports} / ${t.trims} / ${t.pulses}`) + kv('LAST 24H / 1H', `${t.trades24h} / ${t.trades1h}`) + kv('COINS LIVE', t.coins) +
+    `<div class="sub">TRADES</div>` + kv('ALL TIME', t.trades) + kv('  SUPPORT / STEP / PULSE', `${t.supports} / ${t.steps} / ${t.pulses}`) + kv('  TRIM / RETURN', `${t.trims} / ${t.returns}`) + kv('LAST 24H / 1H', `${t.trades24h} / ${t.trades1h}`) + kv('COINS LIVE', t.coins) +
     `<div class="sub">RULES</div>` + kv('SUPPORT AT', `-${(r.dip * 100).toFixed(0)}% · ${(r.support * 100).toFixed(0)}% OF BUDGET`) + kv('TRIM AT', `+${(r.rip * 100).toFixed(0)}% · ${(r.trim * 100).toFixed(0)}% OF HOLDS`) +
-    kv('PULSE', `${(r.pulse * 100).toFixed(0)}% EVERY ${Math.round(r.pulseEvery / 1000)}S`) + kv('COOLDOWN', Math.round(r.cooldown / 1000) + 'S');
+    kv('STEP / RETURN', r.grid ? `EVERY ${(r.grid * 100).toFixed(1)}% MOVE · ${(r.gridSize * 100).toFixed(0)}%` : 'OFF') + kv('PULSE', `${(r.pulse * 100).toFixed(0)}% EVERY ${Math.round(r.pulseEvery / 1000)}S`) + kv('COOLDOWN', Math.round(r.cooldown / 1000) + 'S');
   $('s-eng').textContent = 'ENGINE RUNNING'; $('s-tick').textContent = (r.tick / 1000) + 'S'; $('s-sol').textContent = usd ? '$' + Number(usd).toFixed(2) : '—';
 }
 function rounds() {
@@ -98,7 +98,7 @@ function rounds() {
   $('rounds').innerHTML = D.rounds.length ? D.rounds.map((r) => `<div class="rd"><span>${hm(r.at)}</span><span><i style="width:${Math.max(3, (r.total / max) * 100)}%"></i></span><span>${S(r.total)}</span></div><div class="kv" style="border:0;color:var(--dm)"><span>  ${r.coins} COIN${r.coins === 1 ? '' : 'S'} · ${S(r.total / r.coins)} EACH</span></div>`).join('') : '<div class="empty">NO ROUNDS YET. THE TREASURY PAYS OUT WHEN IT HOLDS MORE THAN ITS RESERVE AND A COIN IS LIVE.</div>';
 }
 function coins() {
-  const rows = D.coins.map((c) => ({ ...c, vol: Number(c.bought) + Number(c.sold), n: c.supports + c.trims + c.pulses, mc: c.price * 1e9, funded: Number(c.funded), bucket: Number(c.bucket), bought: Number(c.bought), sold: Number(c.sold), last: c.last || 0 }));
+  const rows = D.coins.map((c) => ({ ...c, vol: Number(c.bought) + Number(c.sold), n: c.supports + c.trims + c.pulses + (c.steps || 0) + (c.returns || 0), mc: c.price * 1e9, funded: Number(c.funded), bucket: Number(c.bucket), bought: Number(c.bought), sold: Number(c.sold), last: c.last || 0 }));
   rows.sort((a, b) => { const x = a[sortK], y = b[sortK]; return (typeof x === 'string' ? String(x).localeCompare(String(y)) : x - y) * (asc ? 1 : -1); });
   document.querySelectorAll('#th th').forEach((th) => { th.className = th.dataset.k === sortK ? 's' + (asc ? ' asc' : '') : ''; });
   $('h-coins').textContent = `${rows.length} LIVE · CLICK A HEADER TO SORT`;
@@ -109,7 +109,7 @@ function coins() {
     : '<tr><td colspan="12" class="dm" style="text-align:left;padding:14px 6px">NO COINS LIVE. PRESS F3 TO LAUNCH ONE.</td></tr>';
   document.querySelectorAll('#tb tr[data-m]').forEach((r) => (r.onclick = () => { location.href = '/coin/' + r.dataset.m; }));
 }
-const KIND = { support: ['SUPPORT BUY', 'u', '+'], pulse: ['PULSE BUY', 'u', '+'], trim: ['TRIM SELL', 'd', '-'], fund: ['FUNDED', 'c', '+'] };
+const KIND = { support: ['SUPPORT BUY', 'u', '+'], pulse: ['PULSE BUY', 'u', '+'], trim: ['TRIM SELL', 'd', '-'], step: ['STEP BUY', 'u', '+'], return: ['RETURN SELL', 'd', '-'], fund: ['FUNDED', 'c', '+'] };
 function tape() {
   const ids = D.tape.map((e) => e.at + e.kind + e.mint);
   $('tape').innerHTML = D.tape.length ? D.tape.map((e, i) => { const [l, c, sg] = KIND[e.kind]; return `<a class="tr ${seenTape && !seenTape.has(ids[i]) ? 'new' : ''}" href="${e.sig && !e.sig.startsWith('sim') ? 'https://solscan.io/tx/' + e.sig : '/coin/' + e.mint}" ${e.sig && !e.sig.startsWith('sim') ? 'target="_blank" rel="noopener"' : ''}><span>${hm(e.at)}</span><span>${esc(e.symbol || '')}</span><span class="${c}">${l}</span><span>${sg}${S(e.lamports)}</span></a>`; }).join('') : '<div class="empty">NO TRADES YET.</div>';

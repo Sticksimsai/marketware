@@ -179,8 +179,8 @@
       price *= 1 + drift + (Math.random() - 0.5) * 0.022; price = Math.max(0.55, Math.min(1.7, price));
       ema += 0.05 * (price - ema);
       const cooled = tick - lastTrade > 6;
-      if (cooled && price < ema * 0.96 && budget > 0.02) { const a = budget * 0.15; budget -= a; held += a / price; price *= 1.012; lastTrade = tick; marks.push({ i: pts.length, k: 'support' }); say('▲ Support', ` bought ${a.toFixed(3)} SOL`, 'up'); }
-      else if (cooled && held > 0.001 && price > ema * 1.08) { const tk = held * 0.2; held -= tk; budget += tk * price; price *= 0.99; lastTrade = tick; marks.push({ i: pts.length, k: 'trim' }); say('▼ Trim', ` sold ${(tk * price).toFixed(3)} SOL`, 'down'); }
+      if (cooled && price < ema * 0.98 && budget > 0.02) { const a = budget * 0.15; budget -= a; held += a / price; price *= 1.012; lastTrade = tick; marks.push({ i: pts.length, k: 'support' }); say('▲ Support', ` bought ${a.toFixed(3)} SOL`, 'up'); }
+      else if (cooled && held > 0.001 && price > ema * 1.04) { const tk = held * 0.2; held -= tk; budget += tk * price; price *= 0.99; lastTrade = tick; marks.push({ i: pts.length, k: 'trim' }); say('▼ Trim', ` sold ${(tk * price).toFixed(3)} SOL`, 'down'); }
       else if (tick - lastPulse > 22 && budget > 0.02) { const a = budget * 0.03; budget -= a; held += a / price; lastPulse = tick; marks.push({ i: pts.length, k: 'pulse' }); say('• Pulse', ` bought ${a.toFixed(3)} SOL`, ''); }
       if (budget < 0.06 && held < 0.01) { budget += 0.6; say('◆ Funded', ' +0.600 SOL from the treasury', 'amber'); }
       pts.push([price, ema]);
@@ -191,17 +191,17 @@
     function draw() {
       const { ctx, w, h } = hidpi(cv); ctx.clearRect(0, 0, w, h);
       if (pts.length < 2) return;
-      const all = pts.flatMap((p) => [p[0], p[1] * 0.96, p[1] * 1.08]); let hi = Math.max(...all), lo = Math.min(...all); const pad = (hi - lo) * 0.12; hi += pad; lo -= pad;
+      const all = pts.flatMap((p) => [p[0], p[1] * 0.98, p[1] * 1.04]); let hi = Math.max(...all), lo = Math.min(...all); const pad = (hi - lo) * 0.12; hi += pad; lo -= pad;
       const X = (i) => (i / (N - 1)) * (w - 70), Y = (v) => 14 + (1 - (v - lo) / (hi - lo)) * (h - 34);
       // trigger band between -4% and +8% of the average
-      ctx.beginPath(); pts.forEach((p, i) => ctx[i ? 'lineTo' : 'moveTo'](X(i), Y(p[1] * 1.08))); for (let i = pts.length - 1; i >= 0; i--) ctx.lineTo(X(i), Y(pts[i][1] * 0.96)); ctx.closePath(); ctx.fillStyle = 'rgba(125,139,176,.08)'; ctx.fill();
+      ctx.beginPath(); pts.forEach((p, i) => ctx[i ? 'lineTo' : 'moveTo'](X(i), Y(p[1] * 1.04))); for (let i = pts.length - 1; i >= 0; i--) ctx.lineTo(X(i), Y(pts[i][1] * 0.98)); ctx.closePath(); ctx.fillStyle = 'rgba(125,139,176,.08)'; ctx.fill();
       const line = (f, col, lw, dash) => { ctx.beginPath(); pts.forEach((p, i) => ctx[i ? 'lineTo' : 'moveTo'](X(i), Y(f(p)))); ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.setLineDash(dash || []); ctx.stroke(); ctx.setLineDash([]); };
-      line((p) => p[1] * 1.08, 'rgba(255,92,122,.5)', 1, [4, 5]); line((p) => p[1] * 0.96, 'rgba(91,140,255,.5)', 1, [4, 5]);
+      line((p) => p[1] * 1.04, 'rgba(255,92,122,.5)', 1, [4, 5]); line((p) => p[1] * 0.98, 'rgba(91,140,255,.5)', 1, [4, 5]);
       line((p) => p[1], C.dim, 1.2); line((p) => p[0], C.fg, 2);
       const last = pts.length - 1, lx = X(last);
       ctx.font = '10px JetBrains Mono, monospace'; ctx.textAlign = 'left';
-      ctx.fillStyle = C.down; ctx.fillText('+8% trim', lx + 8, Y(pts[last][1] * 1.08) + 3);
-      ctx.fillStyle = C.up; ctx.fillText('−4% support', lx + 8, Y(pts[last][1] * 0.96) + 3);
+      ctx.fillStyle = C.down; ctx.fillText('+4% trim', lx + 8, Y(pts[last][1] * 1.04) + 3);
+      ctx.fillStyle = C.up; ctx.fillText('−2% support', lx + 8, Y(pts[last][1] * 0.98) + 3);
       ctx.fillStyle = C.dim; ctx.fillText('average', lx + 8, Y(pts[last][1]) + 3);
       ctx.fillStyle = C.fg; ctx.beginPath(); ctx.arc(lx, Y(pts[last][0]), 4, 0, 7); ctx.fill();
       ctx.strokeStyle = 'rgba(232,241,255,.35)'; ctx.beginPath(); ctx.arc(lx, Y(pts[last][0]), 4 + (tick % 10) * 0.9, 0, 7); ctx.stroke();
@@ -222,24 +222,27 @@
       const x = i / (N - 1), n = Math.sin(i * 1.7) * 0.006 + Math.sin(i * 0.6) * 0.008;
       if (k === 'support') return 1 - 0.075 * Math.exp(-Math.pow((x - 0.5) / 0.13, 2)) + n;
       if (k === 'trim') return 1 + 0.13 * Math.exp(-Math.pow((x - 0.55) / 0.14, 2)) + n;
+      if (k === 'step') return 1.03 - 0.055 * x + n * 0.35;
+      if (k === 'return') return 0.975 + 0.055 * x + n * 0.35;
       return 1 + n * 0.7;
     });
-    const fires = k === 'pulse' ? [12, 28, 44] : [path.findIndex((p) => (k === 'support' ? p < 0.96 : p > 1.08))];
+    const grid = () => { const out = []; let a0 = path[0]; path.forEach((p, i) => { if (Math.abs(p / a0 - 1) >= 0.01) { out.push(i); a0 = p; } }); return out; };
+    const fires = k === 'pulse' ? [12, 28, 44] : k === 'step' || k === 'return' ? grid() : [path.findIndex((p) => (k === 'support' ? p < 0.98 : p > 1.04))];
     let head = 0;
     function draw() {
       if (visible(cv)) {
         const { ctx, w, h } = hidpi(cv); ctx.clearRect(0, 0, w, h);
         const lo = 0.9, hi = 1.16, X = (i) => 6 + (i / (N - 1)) * (w - 12), Y = (p) => 6 + (1 - (p - lo) / (hi - lo)) * (h - 12);
         ctx.strokeStyle = C.line; ctx.setLineDash([3, 4]); ctx.beginPath(); ctx.moveTo(6, Y(1)); ctx.lineTo(w - 6, Y(1)); ctx.stroke();
-        if (k !== 'pulse') { const lv = k === 'support' ? 0.96 : 1.08; ctx.strokeStyle = k === 'support' ? 'rgba(91,140,255,.55)' : 'rgba(255,92,122,.55)'; ctx.beginPath(); ctx.moveTo(6, Y(lv)); ctx.lineTo(w - 6, Y(lv)); ctx.stroke(); }
+        if (k === 'support' || k === 'trim') { const lv = k === 'support' ? 0.98 : 1.04; ctx.strokeStyle = k === 'support' ? 'rgba(91,140,255,.55)' : 'rgba(255,92,122,.55)'; ctx.beginPath(); ctx.moveTo(6, Y(lv)); ctx.lineTo(w - 6, Y(lv)); ctx.stroke(); }
         ctx.setLineDash([]);
         const hd = Math.min(N - 1, Math.floor(head));
         ctx.strokeStyle = C.fg; ctx.lineWidth = 1.8; ctx.lineJoin = 'round'; ctx.beginPath();
         for (let i = 0; i <= hd; i++) ctx[i ? 'lineTo' : 'moveTo'](X(i), Y(path[i])); ctx.stroke();
         ctx.fillStyle = C.fg; ctx.beginPath(); ctx.arc(X(hd), Y(path[hd]), 3, 0, 7); ctx.fill();
-        for (const f of fires) { if (f < 0 || hd < f) continue; const age = head - f, col = k === 'trim' ? C.down : C.up, x = X(f), y = Y(path[f]);
+        for (const f of fires) { if (f < 0 || hd < f) continue; const sellK = k === 'trim' || k === 'return'; const age = head - f, col = sellK ? C.down : C.up, x = X(f), y = Y(path[f]);
           if (age < 8) { ctx.strokeStyle = col; ctx.globalAlpha = 1 - age / 8; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y, 4 + age * 2.4, 0, 7); ctx.stroke(); ctx.globalAlpha = 1; }
-          ctx.fillStyle = col; ctx.font = '12px JetBrains Mono, monospace'; ctx.textAlign = 'center'; ctx.fillText(k === 'trim' ? '▼' : k === 'support' ? '▲' : '•', x, k === 'trim' ? y - 9 : y + 17); }
+          ctx.fillStyle = col; ctx.font = '12px JetBrains Mono, monospace'; ctx.textAlign = 'center'; ctx.fillText(k === 'trim' ? '▼' : k === 'return' ? '▾' : k === 'support' ? '▲' : k === 'step' ? '▴' : '•', x, sellK ? y - 9 : y + 17); }
       }
       head += 0.22; if (head > N + 22) head = 0;
       if (!still) requestAnimationFrame(draw);

@@ -1,7 +1,7 @@
 // Live dashboard for one coin: big stats, candle chart with markers, trade tape.
 const TF = [['5s', 5e3], ['15s', 15e3], ['30s', 30e3], ['1m', 6e4], ['5m', 3e5], ['15m', 9e5], ['1h', 36e5], ['All', 0]];
 const ROW = {
-  support: ['▲ Support', 'up', 1], pulse: ['• Pulse', 'up', 1], trim: ['▼ Trim', 'down', -1],
+  support: ['▲ Support', 'up', 1], pulse: ['• Pulse', 'up', 1], trim: ['▼ Trim', 'down', -1], step: ['▴ Step', 'up', 1], return: ['▾ Return', 'down', -1],
   fund: ['◆ Funded', 'amber', 1], launch: ['Launched', 'dim', 0], graduated: ['Graduated to Raydium', 'dim', 0],
   buy: ['Buy', 'up', 1], sell: ['Sell', 'down', -1],
 };
@@ -96,7 +96,7 @@ function startDashboard(mint, mount) {
     roll(document.getElementById('d-fund'), lam(c.funded), (v) => `<span class="amber">${bigNum(v, 3)}</span><small>SOL</small>`);
     document.getElementById('d-fund-sub').textContent = `${c.status === 'live' ? '● live' : 'not launched'} · $${c.symbol || ''} · paired with ${pairName(c)}`;
     roll(document.getElementById('d-vol'), lam(c.mm_volume), (v) => bigNum(v, 3) + '<small>SOL</small>');
-    document.getElementById('d-vol-sub').textContent = `${c.mm_trades} trades · supports, trims and pulses`;
+    document.getElementById('d-vol-sub').textContent = `${c.mm_trades} trades · supports, steps, pulses, trims and returns`;
     roll(document.getElementById('d-held'), held * last, (v) => bigNum(v, 3) + '<small>SOL</small>');
     document.getElementById('d-held-sub').textContent = `${compact(held)} $${c.symbol || ''} · sold only into strength`;
     roll(document.getElementById('d-bucket'), lam(c.bucket), (v) => bigNum(v, 3) + '<small>SOL</small>');

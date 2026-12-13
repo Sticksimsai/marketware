@@ -51,6 +51,8 @@ async function init() {
     );
     create index if not exists events_project on events(project_id, id);
   `);
+  // Added after the first deploy: the price the market maker's last trade left behind.
+  await pool.query('alter table projects add column if not exists anchor double precision');
   // Coin images + metadata, hosted here so they are served the instant a coin is created.
   await pool.query(`create table if not exists media (
       id text primary key, mime text not null, image text not null, meta text not null,

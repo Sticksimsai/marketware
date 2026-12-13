@@ -95,6 +95,7 @@ async function fundNew(p) {
 
 // 2. The market maker. Never buy-then-sell churn: support = buy when price sits under its
 //    average (dip), trim = sell some held tokens when price runs over it (refills the budget),
+//    step / return = a small buy or sell each time the price moves a notch from the last trade,
 //    pulse = a small buy on a timer while a chart is quiet. Every trade is logged and public.
 async function beatTick() {
   const kp = await treasury();
@@ -110,10 +111,15 @@ async function beatTick() {
       const ema = p.ema == null ? price : p.ema + cfg.EMA_ALPHA * (price - p.ema);
       await db.q('update projects set ema=$2 where id=$1', [p.id, ema]);
 
-      const now = Date.now();
-      const cooled = !p.last_trade_at || now - new Date(p.last_trade_at).getTime() > cfg.COOLDOWN_MS;
-      const pulseDue = !p.last_pulse_at || now - new Date(p.last_pulse_at).getTime() > cfg.PULSE_EVERY_MS;
+      const now = Date.now(), since = p.last_trade_at ? now - new Date(p.last_trade_at).getTime() : Infinity;
+      const cooled = since > cfg.COOLDOWN_MS, gridCooled = since > cfg.GRID_COOLDOWN_MS;
+      // Pulse is for quiet charts only: it waits a full interval after any of the market maker's trades.
+      const pulseDue = since > cfg.PULSE_EVERY_MS && (!p.last_pulse_at || now - new Date(p.last_pulse_at).getTime() > cfg.PULSE_EVERY_MS);
       const bucket = B(p.bucket), held = B(p.held);
+      // The anchor is the price seen on the first tick after the market maker's own last trade, so its
+      // own price impact never counts as a move. Any trade clears it; the next tick sets it again.
+      const anchor = p.anchor;
+      if (anchor == null) await db.q('update projects set anchor=$2 where id=$1', [p.id, price]);
 
       const buy = async (kind, want) => {
         // Never more than the coin's budget, and never into the treasury's reserve.
@@ -121,26 +127,36 @@ async function beatTick() {
         if (want < B(cfg.MIN_TRADE_LAMPORTS)) want = B(cfg.MIN_TRADE_LAMPORTS); // small budgets still trade, at the minimum size
         let amt = want < bucket ? want : bucket;
         if (amt > bal) amt = bal;
-        if (amt < B(cfg.MIN_TRADE_LAMPORTS)) return;
+        if (amt < B(cfg.MIN_TRADE_LAMPORTS)) return false;
         const t = await chain.buy(kp, p, amt);
         await db.q(
-          `update projects set bucket=bucket+$2, held=held+$3, last_trade_at=now()${kind === 'pulse' ? ', last_pulse_at=now()' : ''} where id=$1`,
+          `update projects set bucket=bucket+$2, held=held+$3, anchor=null, last_trade_at=now()${kind === 'pulse' ? ', last_pulse_at=now()' : ''} where id=$1`,
           [p.id, String(-t.inAmount), String(t.outAmount)],
         );
         await event(p, kind, { lamports: t.inAmount, tokens: t.outAmount, price, sig: t.sig });
+        return true;
+      };
+      const sell = async (kind, amt) => {
+        if (amt <= 0n || (Number(amt) / 1e6) * price * 1e9 < cfg.MIN_TRADE_LAMPORTS / 2) return false; // dust
+        const t = await chain.sell(kp, p, amt);
+        await db.q('update projects set bucket=bucket+$2, held=held+$3, anchor=null, last_trade_at=now() where id=$1', [p.id, String(t.outAmount), String(-t.inAmount)]);
+        await event(p, kind, { lamports: t.outAmount, tokens: t.inAmount, price, sig: t.sig });
+        return true;
       };
 
-      if (cooled && price < ema * (1 - cfg.DIP_PCT)) return buy('support', frac(bucket, cfg.SUPPORT_FRACTION));
-      if (cooled && held > 0n && price > ema * (1 + cfg.RIP_PCT)) {
-        const amt = frac(held, cfg.TRIM_FRACTION);
-        if (amt <= 0n) return;
-        const t = await chain.sell(kp, p, amt);
-        await db.q('update projects set bucket=bucket+$2, held=held+$3, last_trade_at=now() where id=$1', [p.id, String(t.outAmount), String(-t.inAmount)]);
-        return event(p, 'trim', { lamports: t.outAmount, tokens: t.inAmount, price, sig: t.sig });
+      if (cooled && price < ema * (1 - cfg.DIP_PCT)) { if (await buy('support', frac(bucket, cfg.SUPPORT_FRACTION))) return; }
+      else if (cooled && held > 0n && price > ema * (1 + cfg.RIP_PCT)) { if (await sell('trim', frac(held, cfg.TRIM_FRACTION))) return; }
+      if (cfg.GRID_PCT > 0 && anchor != null && gridCooled) {
+        const down = price <= anchor * (1 - cfg.GRID_PCT), up = price >= anchor * (1 + cfg.GRID_PCT);
+        if (down || up) {
+          const done = down ? await buy('step', frac(bucket, cfg.GRID_FRACTION)) : await sell('return', frac(held, cfg.GRID_FRACTION));
+          if (!done) await db.q('update projects set anchor=$2 where id=$1', [p.id, price]); // nothing to trade with: follow the price
+          return;
+        }
       }
       if (pulseDue) {
         await db.q('update projects set last_pulse_at=now() where id=$1', [p.id]);
-        return buy('pulse', frac(bucket, cfg.PULSE_FRACTION));
+        await buy('pulse', frac(bucket, cfg.PULSE_FRACTION));
       }
     });
   }

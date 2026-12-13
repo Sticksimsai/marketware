@@ -1,7 +1,7 @@
 // Home: every coin together. Same layout as a coin page, totals instead of one coin.
 const HTF = [['15s', 15e3], ['1m', 6e4], ['5m', 3e5], ['15m', 9e5], ['1h', 36e5], ['All', 0]];
 const HROW = {
-  support: ['▲ Support', 'up', 1], pulse: ['• Pulse', 'up', 1], trim: ['▼ Trim', 'down', -1],
+  support: ['▲ Support', 'up', 1], pulse: ['• Pulse', 'up', 1], trim: ['▼ Trim', 'down', -1], step: ['▴ Step', 'up', 1], return: ['▾ Return', 'down', -1],
   fund: ['◆ Funded', 'amber', 1], launch: ['Launched', 'fg', 0], graduated: ['Graduated', 'fg', 0],
 };
 
@@ -120,7 +120,7 @@ function startHome(mount) {
     solOdo(document.getElementById('h-fund'), d.funded);
     document.getElementById('h-fund-sub').textContent = `${d.coins} coin${d.coins === 1 ? '' : 's'} live · split equally each round`;
     solOdo(document.getElementById('h-vol'), d.mm_volume);
-    document.getElementById('h-vol-sub').textContent = `${d.mm_trades} trades · supports, trims and pulses`;
+    document.getElementById('h-vol-sub').textContent = `${d.mm_trades} trades · supports, steps, pulses, trims and returns`;
     solOdo(document.getElementById('h-ready'), d.ready);
     document.getElementById('h-ready-sub').textContent = `in coin budgets · ${fmt(lam(t.free), 3)} SOL more next round`;
     document.getElementById('h-live').textContent = d.coins ? `Making markets on ${d.coins} coin${d.coins === 1 ? '' : 's'}` : 'Ready for the first coin';
@@ -270,12 +270,12 @@ function startExplainer() {
   const N = 120, px = [], ema = []; let e = 1;
   for (let i = 0; i < N; i++) { const x = i / (N - 1); const p = 1 - 0.085 * Math.exp(-Math.pow((x - 0.27) / 0.07, 2)) + 0.14 * Math.exp(-Math.pow((x - 0.78) / 0.075, 2)) + Math.sin(i * 1.3) * 0.007 + Math.sin(i * 0.45) * 0.008 + Math.sin(i * 2.9) * 0.004; px.push(p); e += 0.05 * (p - e); ema.push(e); }
   const G = 3, NC = N / G; // points per candle
-  const iSup = px.findIndex((p, i) => p < ema[i] * 0.96), iTrim = px.findIndex((p, i) => p > ema[i] * 1.08), iP1 = Math.round(N * 0.5), iP2 = Math.round(N * 0.56), iP3 = Math.round(N * 0.62);
+  const iSup = px.findIndex((p, i) => p < ema[i] * 0.98), iTrim = px.findIndex((p, i) => p > ema[i] * 1.04), iP1 = Math.round(N * 0.5), iP2 = Math.round(N * 0.56), iP3 = Math.round(N * 0.62);
   const tOf = (i) => T0 + (i / (N - 1)) * TL;
   const FIRES = [[iSup, 'support', 'SUPPORT BUY'], [iP1, 'pulse', 'PULSE'], [iP2, 'pulse', ''], [iP3, 'pulse', ''], [iTrim, 'trim', 'TRIM SELL']];
   const SC = [[0, 2.2, 'LAUNCH', '$MARKET launches on StonkFun, paired with a stock like NVDAX.'], [2.2, 5, 'FUNDING DROP', 'The treasury drops SOL into its budget. Creators and holders pay nothing.'],
-    [5, 8.2, 'SUPPORT', 'Price dips 4% under its average: the market maker buys.'], [8.2, 10.9, 'PULSE', 'Chart goes quiet: a small buy every minute.'],
-    [10.9, 14, 'TRIM', 'Price spikes 8% over its average: it sells a fifth of what it holds.'], [14, 18, 'NEXT ROUND', 'Every 15 minutes the treasury drops again, split equally across coins.']];
+    [5, 8.2, 'SUPPORT', 'Price dips 2% under its average: the market maker buys.'], [8.2, 10.9, 'PULSE', 'Chart goes quiet: a small buy every 25 seconds.'],
+    [10.9, 14, 'TRIM', 'Price spikes 4% over its average: it sells a fifth of what it holds.'], [14, 18, 'NEXT ROUND', 'Every 15 minutes the treasury drops again, split equally across coins.']];
   let t = 0, paused = still, last = performance.now(), lastScene = -1, capFull = '', capAt = 0;
   const ease = (k) => 1 - Math.pow(1 - Math.max(0, Math.min(1, k)), 3), cl = (k) => Math.max(0, Math.min(1, k));
   const back = (k) => { k = cl(k); const c = 2.2; return 1 + (c + 1) * Math.pow(k - 1, 3) + c * Math.pow(k - 1, 2); }; // overshoot
@@ -337,7 +337,7 @@ function startExplainer() {
       if (live && t < 1.9) { const q = (t - 1.25) / 0.65; ctx.strokeStyle = K.cy; ctx.globalAlpha = 1 - q; ctx.lineWidth = 2; ctx.strokeRect(bx - q * 26, by0 - q * 18, 236 + q * 52, 74 + q * 36); ctx.globalAlpha = 1; }
     } else {
       const dash = (f, col) => { ctx.setLineDash([3, 4]); ctx.lineDashOffset = -now / 60; ctx.strokeStyle = col; ctx.lineWidth = 1; ctx.beginPath(); for (let i = 0; i <= hi; i++) ctx[i ? 'lineTo' : 'moveTo'](X(i), Y(f(i))); ctx.stroke(); ctx.setLineDash([]); };
-      dash((i) => ema[i] * 1.08, 'rgba(255,77,109,.6)'); dash((i) => ema[i] * 0.96, 'rgba(91,140,255,.65)');
+      dash((i) => ema[i] * 1.04, 'rgba(255,77,109,.6)'); dash((i) => ema[i] * 0.98, 'rgba(91,140,255,.65)');
       ctx.strokeStyle = K.dim; ctx.lineWidth = 1; ctx.beginPath(); for (let i = 0; i <= hi; i++) ctx[i ? 'lineTo' : 'moveTo'](X(i), Y(ema[i])); ctx.stroke();
       // candles, the newest one still forming
       const slot = cw / NC, cwd = Math.max(3, slot * 0.6), fireAt = new Map(FIRES.map((f) => [Math.floor(f[0] / G), f[1]]));
@@ -355,7 +355,7 @@ function startExplainer() {
       // playhead
       const hx = X(head); ctx.strokeStyle = 'rgba(57,213,255,.35)'; ctx.beginPath(); ctx.moveTo(Math.round(hx) + 0.5, cy0); ctx.lineTo(Math.round(hx) + 0.5, cy0 + chh + volH); ctx.stroke();
       ctx.font = '9px Silkscreen, JetBrains Mono, monospace'; ctx.textAlign = 'left';
-      ctx.fillStyle = K.dn; ctx.fillText('+8% TRIM', cx0 + cw + 6, Y(ema[hi] * 1.08) + 3); ctx.fillStyle = K.up; ctx.fillText('-4% BUY', cx0 + cw + 6, Y(ema[hi] * 0.96) + 3); ctx.fillStyle = K.dim; ctx.fillText('AVG', cx0 + cw + 6, Y(ema[hi]) + 3);
+      ctx.fillStyle = K.dn; ctx.fillText('+4% TRIM', cx0 + cw + 6, Y(ema[hi] * 1.04) + 3); ctx.fillStyle = K.up; ctx.fillText('-2% BUY', cx0 + cw + 6, Y(ema[hi] * 0.98) + 3); ctx.fillStyle = K.dim; ctx.fillText('AVG', cx0 + cw + 6, Y(ema[hi]) + 3);
       const py = Y(cur); ctx.fillStyle = cur >= ema[hi] ? K.up : K.dn; ctx.fillRect(cx0 + cw + 4, py - 16, 48, 11); ctx.fillStyle = '#030814'; ctx.font = '500 9px JetBrains Mono, monospace'; ctx.fillText(cur.toFixed(3), cx0 + cw + 8, py - 7.5);
       // trades: SOL flies between the budget box and the chart, the mark stamps, the amount floats off
       for (const [i, kind, label] of FIRES) { const dt = t - tOf(i); if (dt < 0) continue;
@@ -391,7 +391,7 @@ function startExplainer() {
 function startHeadline() {
   const el = document.getElementById('h-word'); if (!el) return; const ul = document.getElementById('h-ul').parentNode;
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const WORDS = ['market maker', 'dip buyer', 'spike trimmer', 'funded budget', 'steady pulse'], ABC = 'abcdefghijklmnopqrstuvwxyz';
+  const WORDS = ['market maker', 'dip buyer', 'spike trimmer', 'funded budget', 'steady pulse', 'two-sided book'], ABC = 'abcdefghijklmnopqrstuvwxyz';
   let n = 0, raf = 0;
   const redraw = () => { ul.classList.remove('draw'); void ul.getBoundingClientRect(); ul.classList.add('draw'); };
   function swap() {

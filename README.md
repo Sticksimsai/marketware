@@ -6,7 +6,7 @@ A StonkFun launchpad where every coin gets a market maker. Coins launch on Stonk
 
 - **Treasury.** One wallet, made on first start and stored encrypted with `MASTER_KEY`. Its address is shown in the site header and in `/api/stats`. Send SOL to it to fund market making.
 - **Funding rounds.** On one shared clock (`FUND_EVERY_MS`, 15 minutes), whatever the treasury holds beyond its reserve (`TREASURY_RESERVE_LAMPORTS`) and the budgets already handed out is split equally between live coins. A coin holding `MAX_BUCKET_LAMPORTS` unspent gets no more. A coin launched between rounds gets up to `START_FUND_LAMPORTS` straight away.
-- **Market maker.** Per coin, against its moving average: **Support** buys when the price is 4% under it, **Trim** sells 20% of held tokens when it is 8% over (which refills the budget), **Pulse** makes a small buy every minute on a quiet chart. It never buys and sells back to back to fake volume.
+- **Market maker.** Per coin, against its moving average: **Support** buys when the price is 2% under it, **Trim** sells 20% of held tokens when it is 4% over (which refills the budget). **Step** and **Return** make a small buy or sell each time the price moves 1% from where the market maker's last trade left it. **Pulse** makes a small buy every 25 seconds on a quiet chart. Apart from the pulse, nothing fires unless the price has moved, and the market maker's own impact never counts as a move.
 
 Every trade, funding and launch is stored and shown on the coin's page with its transaction.
 

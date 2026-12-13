@@ -191,7 +191,7 @@ async function coinMeta(p) {
   return pick;
 }
 
-const MM = "('support','trim','pulse')";
+const MM = "('support','trim','pulse','step','return')";
 const volumes = async () => new Map((await db.q(`select project_id, coalesce(sum(lamports),0)::text as v, count(*)::int as n from events where kind in ${MM} group by project_id`)).map((v) => [v.project_id, v]));
 
 // The treasury: its address, balance, and what is not yet handed out to a coin.
@@ -289,16 +289,16 @@ app.get('/api/main', async (_req, res) => { try { res.json(await mainToken()); }
 app.get('/api/terminal', async (_req, res) => {
   try {
     const coins = await db.q(`select ${PUBLIC_COLS} from projects where status='live' and hidden=false order by live_at`);
-    const agg = await db.q("select project_id, kind, coalesce(sum(lamports),0)::text as v, count(*)::int as n, max(at) as last from events where kind in ('support','trim','pulse','fund') group by project_id, kind");
+    const agg = await db.q("select project_id, kind, coalesce(sum(lamports),0)::text as v, count(*)::int as n, max(at) as last from events where kind in ('support','trim','pulse','step','return','fund') group by project_id, kind");
     const day = await db.q(`select kind, lamports::text, at from events where kind in ${MM} and at > now() - interval '24 hours' order by id desc limit 8000`);
     const funds = await db.q("select e.lamports::text, e.at from events e where e.kind='fund' order by e.id desc limit 400");
     const tape = await db.q(`select e.kind, e.lamports::text, e.tokens::text, e.price, e.sig, e.at, p.mint, p.symbol from events e join projects p on p.id=e.project_id
-      where e.kind in ('support','trim','pulse','fund') and p.hidden=false order by e.id desc limit 80`);
+      where e.kind in ('support','trim','pulse','step','return','fund') and p.hidden=false order by e.id desc limit 80`);
     const now = Date.now(), H = 3600_000, hours = Array.from({ length: 24 }, (_, i) => ({ t: Math.floor(now / H) * H - (23 - i) * H, buy: 0, sell: 0, n: 0 }));
     let v1 = 0, n1 = 0, v24 = 0;
     for (const e of day) {
       const t = new Date(e.at).getTime(), l = Number(e.lamports || 0), h = hours.find((x) => t >= x.t && t < x.t + H);
-      if (h) { h[e.kind === 'trim' ? 'sell' : 'buy'] += l; h.n++; }
+      if (h) { h[e.kind === 'trim' || e.kind === 'return' ? 'sell' : 'buy'] += l; h.n++; }
       v24 += l; if (now - t < H) { v1 += l; n1++; }
     }
     const rounds = [];
@@ -307,20 +307,20 @@ app.get('/api/terminal', async (_req, res) => {
     let heldValue = 0;
     const rows = await Promise.all(coins.map(async (c) => {
       const [tick] = (await engine.getTicks(c.id, 1)).slice(-1); const price = tick ? tick[1] : 0;
-      const sup = by(c.id, 'support'), trim = by(c.id, 'trim'), pul = by(c.id, 'pulse');
+      const sup = by(c.id, 'support'), trim = by(c.id, 'trim'), pul = by(c.id, 'pulse'), stp = by(c.id, 'step'), ret = by(c.id, 'return');
       const held = (Number(c.held) / 1e6) * price * 1e9; heldValue += held;
-      const last = [sup.last, trim.last, pul.last].filter(Boolean).map((d) => new Date(d).getTime()).sort((a, b) => b - a)[0] || null;
+      const last = [sup.last, trim.last, pul.last, stp.last, ret.last].filter(Boolean).map((d) => new Date(d).getTime()).sort((a, b) => b - a)[0] || null;
       return { mint: c.mint, symbol: c.symbol, pair: c.quote_symbol, graduated: c.graduated, price, funded: c.funded, bucket: c.bucket, held: Math.round(held),
-        bought: String(Number(sup.v) + Number(pul.v)), sold: trim.v, supports: sup.n, trims: trim.n, pulses: pul.n, last, pnl: Math.round(Number(c.bucket) + held - Number(c.funded)) };
+        bought: String(Number(sup.v) + Number(pul.v) + Number(stp.v)), sold: String(Number(trim.v) + Number(ret.v)), supports: sup.n, trims: trim.n, pulses: pul.n, steps: stp.n, returns: ret.n, last, pnl: Math.round(Number(c.bucket) + held - Number(c.funded)) };
     }));
     const tot = (k) => agg.filter((a) => a.kind === k).reduce((a, x) => [a[0] + Number(x.v), a[1] + x.n], [0, 0]);
-    const [sv, sn] = tot('support'), [tv, tn] = tot('trim'), [pv, pn] = tot('pulse'), [fv] = tot('fund');
+    const [sv, sn] = tot('support'), [tv, tn] = tot('trim'), [pv, pn] = tot('pulse'), [gv, gn] = tot('step'), [rv, rn] = tot('return'), [fv] = tot('fund');
     res.json({
       at: now, treasury: await treasuryView(), sol_usd: await getSolUsd(), coins: rows, hours, rounds: rounds.slice(0, 14), tape,
-      totals: { coins: coins.length, funded: fv, ready: rows.reduce((a, r) => a + Number(r.bucket), 0), held: Math.round(heldValue), bought: sv + pv, sold: tv, volume: sv + pv + tv,
-        supports: sn, trims: tn, pulses: pn, trades: sn + tn + pn, vol1h: v1, trades1h: n1, vol24h: v24, trades24h: day.length, pnl: rows.reduce((a, r) => a + r.pnl, 0) },
+      totals: { coins: coins.length, funded: fv, ready: rows.reduce((a, r) => a + Number(r.bucket), 0), held: Math.round(heldValue), bought: sv + pv + gv, sold: tv + rv, volume: sv + pv + tv + gv + rv,
+        supports: sn, trims: tn, pulses: pn, steps: gn, returns: rn, trades: sn + tn + pn + gn + rn, vol1h: v1, trades1h: n1, vol24h: v24, trades24h: day.length, pnl: rows.reduce((a, r) => a + r.pnl, 0) },
       next_fund_at: engine.nextFundAt(), fund_every: cfg.FUND_EVERY_MS, uptime: Math.floor(process.uptime()), dryRun: cfg.DRY_RUN,
-      rules: { dip: cfg.DIP_PCT, rip: cfg.RIP_PCT, support: cfg.SUPPORT_FRACTION, trim: cfg.TRIM_FRACTION, pulse: cfg.PULSE_FRACTION, pulseEvery: cfg.PULSE_EVERY_MS, cooldown: cfg.COOLDOWN_MS, tick: cfg.BEAT_TICK_MS },
+      rules: { dip: cfg.DIP_PCT, rip: cfg.RIP_PCT, support: cfg.SUPPORT_FRACTION, trim: cfg.TRIM_FRACTION, pulse: cfg.PULSE_FRACTION, pulseEvery: cfg.PULSE_EVERY_MS, grid: cfg.GRID_PCT, gridSize: cfg.GRID_FRACTION, cooldown: cfg.COOLDOWN_MS, tick: cfg.BEAT_TICK_MS },
     });
   } catch (e) { console.error('[terminal]', e.message); res.status(500).json({ error: 'terminal data unavailable' }); }
 });

@@ -60,9 +60,9 @@ function chrome(active, { legend = false } = {}) {
       <span><span class="sw" style="background:var(--fg)"></span>Trimmed</span>
       <span class="amber">◆ Funding round</span>` : `
       <span class="amber"><span class="sw" style="background:var(--amber)"></span>Marketware volume</span>
-      <span>▲ Support</span><span>• Pulse</span><span>▼ Trim</span>
+      <span>▲ Support</span><span>▴ Step</span><span>• Pulse</span><span>▼ Trim / Return</span>
       <span class="amber">◆ Funding</span>`) + `
-      <span class="r"><span class="dim">Every trade here is on-chain and listed. No back-to-back buys and sells.</span></span>`;
+      <span class="r"><span class="dim">Every trade here is on-chain and listed. It only trades when the price moves.</span></span>`;
     document.body.append(f);
   }
   const bar = document.createElement('div');
@@ -219,7 +219,7 @@ function drawChart(canvas, ticks, events, ms) {
     const i = idx(t);
     if (i < 0 || i >= cs.length) continue;
     if (['support', 'trim', 'pulse'].includes(e.kind)) vol[i] += lam(e.lamports);
-    if (['support', 'trim', 'pulse', 'fund'].includes(e.kind)) marks.push({ i, k: e.kind });
+    if (['support', 'trim', 'pulse', 'step', 'return', 'fund'].includes(e.kind)) marks.push({ i, k: e.kind });
   }
 
   // candles
@@ -240,15 +240,15 @@ function drawChart(canvas, ticks, events, ms) {
   ctx.font = '9px JetBrains Mono, monospace'; ctx.textAlign = 'center';
   for (const m of marks) {
     const c = cs[m.i], x = xOf(m.i) + 0.5;
-    const key = m.i + (m.k === 'trim' ? 'u' : 'd');
+    const sellK = m.k === 'trim' || m.k === 'return'; const key = m.i + (sellK ? 'u' : 'd');
     const k = (stack[key] = (stack[key] || 0) + 1);
     if (k > 3) continue; // keep busy candles readable
-    if (m.k === 'trim') {
+    if (sellK) {
       ctx.fillStyle = COL.fg; ctx.fillText('▼', x, y(c.h) - 5 - (k - 1) * 9);
     } else if (m.k === 'fund') {
       ctx.fillStyle = COL.amber; ctx.fillText('◆', x, y(c.l) + 12 + (k - 1) * 9);
     } else {
-      ctx.fillStyle = COL.fg; ctx.fillText(m.k === 'pulse' ? '•' : '▲', x, y(c.l) + 12 + (k - 1) * 9);
+      ctx.fillStyle = COL.fg; ctx.fillText(m.k === 'pulse' ? '•' : m.k === 'step' ? '▴' : '▲', x, y(c.l) + 12 + (k - 1) * 9);
     }
   }
 
@@ -328,8 +328,8 @@ function drawActivity(canvas, events, ms, totalFees) {
     const l = lam(e.lamports);
     if (i < 0) { if (e.kind === 'fund') before += l; continue; }
     if (i >= n) continue;
-    if (e.kind === 'support' || e.kind === 'pulse') vol[i] += l;
-    if (e.kind === 'trim') drop[i] += l;
+    if (e.kind === 'support' || e.kind === 'pulse' || e.kind === 'step') vol[i] += l;
+    if (e.kind === 'trim' || e.kind === 'return') drop[i] += l;
     if (e.kind === 'fund') { marks[i]++; fees[i] += l; }
   }
   // Running total, anchored so the line ends at the true all-time total.

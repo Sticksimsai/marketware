@@ -23,8 +23,8 @@
 
   <section class="hw-nums rv">
     <div><b>15<small>min</small></b><span>between funding rounds</span></div>
-    <div><b>4<small>%</small></b><span>dip that triggers a buy</span></div>
-    <div><b>8<small>%</small></b><span>spike that triggers a trim</span></div>
+    <div><b>2<small>%</small></b><span>dip that triggers a buy</span></div>
+    <div><b>1<small>%</small></b><span>price move that triggers a step</span></div>
     <div><b>0</b><span>cost to creators and holders</span></div>
   </section>
 
@@ -81,7 +81,7 @@
   <section class="hw-sec wide rv" id="rules">
     <div class="hw-txt">
       <div class="lnum">3</div>
-      <h2>Three rules trade each budget</h2>
+      <h2>Five rules trade each budget</h2>
       <p>Every few seconds the market maker compares the coin's price with its moving average. This is a live simulation of the rules, not a real coin.</p>
     </div>
     <div class="hw-sim">
@@ -93,18 +93,20 @@
       </div>
     </div>
     <div class="rules">
-      <div class="rule"><span class="ri up">▲</span><h3>Support</h3><p>Price falls 4% under its average: buy with 15% of the budget.</p><canvas class="rmini" data-k="support"></canvas></div>
-      <div class="rule"><span class="ri down">▼</span><h3>Trim</h3><p>Price runs 8% over its average: sell a fifth of what is held. The SOL goes back into the budget for the next dip.</p><canvas class="rmini" data-k="trim"></canvas></div>
-      <div class="rule"><span class="ri">•</span><h3>Pulse</h3><p>Chart is quiet: a small buy every minute, 3% of the budget.</p><canvas class="rmini" data-k="pulse"></canvas></div>
+      <div class="rule"><span class="ri up">▲</span><h3>Support</h3><p>Price falls 2% under its average: buy with 15% of the budget.</p><canvas class="rmini" data-k="support"></canvas></div>
+      <div class="rule"><span class="ri down">▼</span><h3>Trim</h3><p>Price runs 4% over its average: sell a fifth of what is held. The SOL goes back into the budget for the next dip.</p><canvas class="rmini" data-k="trim"></canvas></div>
+      <div class="rule"><span class="ri up">▴</span><h3>Step</h3><p>Price moves down 1% from the last trade: a small buy, 5% of the budget.</p><canvas class="rmini" data-k="step"></canvas></div>
+      <div class="rule"><span class="ri down">▾</span><h3>Return</h3><p>Price moves up 1% from the last trade: a small sell, 5% of what is held.</p><canvas class="rmini" data-k="return"></canvas></div>
+      <div class="rule"><span class="ri">•</span><h3>Pulse</h3><p>Chart is quiet: a small buy every 25 seconds, 3% of the budget.</p><canvas class="rmini" data-k="pulse"></canvas></div>
     </div>
   </section>
 
   <section class="hw-sec rv">
     <div class="hw-txt">
       <div class="lnum">4</div>
-      <h2>No fake volume</h2>
-      <p>The market maker never buys and sells back to back to pad a chart. At least 20 seconds pass between a support and a trim, and a trim only happens when the price is well above average.</p>
-      <p>"Volume by Marketware" on the site is the sum of supports, trims and pulses, and nothing else.</p>
+      <h2>It only trades when the price moves</h2>
+      <p>Supports, trims, steps and returns each need the price to move first. After the market maker trades, it measures the next move from where its own trade left the price, so its own impact never sets off another trade. A coin nobody else is trading stays quiet apart from the pulse.</p>
+      <p>"Volume by Marketware" on the site is the sum of these five kinds of trade and nothing else.</p>
     </div>
     <div class="hw-art"><div class="novol">
       <div class="nv-row bad"><span>Buy</span><span>Sell</span><span>Buy</span><span>Sell</span><span>Buy</span><span>Sell</span><em>not this</em></div>
@@ -125,7 +127,7 @@
     <h2>Questions</h2>
     <details><summary>Who pays for the market making?</summary><p>Marketware's treasury. It is topped up by Marketware's own trading bot. Creators and holders pay nothing towards it, and creator fees go to the creator.</p></details>
     <details><summary>Does this stop my coin from going down?</summary><p>No. A market maker adds a buyer on dips and a seller on spikes. It can soften moves, but it can't hold a price up against real selling, and its budget is limited.</p></details>
-    <details><summary>What happens to the tokens the market maker buys?</summary><p>They sit in the treasury wallet and are sold only by the trim rule, a fifth at a time, when the price is at least 8% above its average. What it holds is shown on each coin's page.</p></details>
+    <details><summary>What happens to the tokens the market maker buys?</summary><p>They sit in the treasury wallet and are sold only by the trim rule (a fifth at a time, when the price is at least 4% above its average) and the return rule (5% at a time, on each 1% step up). What it holds is shown on each coin's page.</p></details>
     <details><summary>What happens after a coin graduates?</summary><p>When the curve fills, StonkFun moves the coin to a Raydium pool. The market maker keeps trading it there through Jupiter.</p></details>
     <details><summary>Can Marketware change my coin or take my fees?</summary><p>No. You sign the launch yourself and you are the coin's creator on StonkFun. Marketware's only role after launch is trading with its own money.</p></details>
     <details><summary>Is this a safe investment?</summary><p>No. Coins launched here are highly speculative and can go to zero. Marketware's trades are not a promise about price.</p></details>

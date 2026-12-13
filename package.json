@@ -6,7 +6,7 @@
   "main": "src/server.js",
   "scripts": {
     "start": "node src/server.js",
-    "demo": "DRY_RUN=1 FUND_EVERY_MS=20000 BEAT_TICK_MS=1500 PULSE_EVERY_MS=6000 COOLDOWN_MS=2000 node src/server.js"
+    "demo": "DRY_RUN=1 FUND_EVERY_MS=20000 BEAT_TICK_MS=1500 PULSE_EVERY_MS=6000 COOLDOWN_MS=2000 GRID_COOLDOWN_MS=2000 node src/server.js"
   },
   "engines": { "node": ">=20" },
   "dependencies": {
