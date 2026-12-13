@@ -15,13 +15,11 @@ function startHome(mount) {
       <p>Launch a coin paired with a stock, a currency or a meme. Marketware buys its dips and trims its spikes, paid for from Marketware's own treasury.</p>
       <div class="cta"><a class="pbtn solid" href="/launch">Launch a coin</a><a class="pbtn" href="#coins">Browse coins</a><a class="pbtn ghost" href="/how">How it works</a></div>
     </div>
-    <div class="mcard" id="h-main">
-      <div class="mc-top">
-        <a class="mc-id" id="m-link" target="_blank" rel="noopener"><span class="mc-logo" id="m-logo"></span><span><b id="m-sym">—</b><i id="m-pair"></i></span></a>
-        <div class="mc-px"><div class="big" id="m-price">—</div><span class="chg" id="m-chg"></span></div>
-      </div>
-      <div class="mc-cv"><canvas id="m-cv"></canvas><div class="mc-tip" id="m-tip" hidden></div></div>
-      <div class="mc-bot"><span id="m-mcap" class="mono dim"></span><div class="tf" id="m-tf"><button data-m="1" class="on">5m</button><button data-m="3">15m</button><button data-m="12">1h</button></div></div>
+    <div class="mcard vid" id="h-vid">
+      <div class="vid-top"><span class="vid-t">How it works</span><span class="vid-s" id="v-step"></span></div>
+      <div class="mc-cv"><canvas id="v-cv" aria-label="Animated example: a coin launches, the treasury funds it, and the market maker buys a dip, pulses on a quiet chart and trims a spike"></canvas></div>
+      <div class="vid-cap" id="v-cap"></div>
+      <div class="vid-bar"><button id="v-pp" aria-label="Pause">❚❚</button><div class="vid-prog" id="v-prog"><i id="v-fill"></i></div><span id="v-time">0:00</span></div>
     </div>
   </section>
   <section class="tagsec">
@@ -141,7 +139,7 @@ function startHome(mount) {
   }
   load();
   setInterval(load, 3000);
-  startMainChart(); startTags();
+  startExplainer(); startTags();
   setInterval(countdown, 250);
   window.addEventListener('resize', () => { paint(); coinRow(); });
 }
@@ -259,4 +257,87 @@ function startTags() {
     for (let i = 0; i < n; i++) setTimeout(() => spawn(i), still ? 0 : 150 + i * 170);
     if (still) live.forEach((t) => { t.el.style.transform = `rotate(${t.rot}deg)`; }); else requestAnimationFrame(tick);
   }).catch(() => { document.querySelector('.tagsec').hidden = true; });
+}
+
+// ---- Hero explainer: an 18-second loop that plays like a video. One example coin launches, the
+// treasury drops SOL into its budget, then the three rules trade an example chart. Not live data. ----
+function startExplainer() {
+  const cv = document.getElementById('v-cv'); if (!cv) return;
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches, DUR = 18;
+  const K = { fg: '#e8f1ff', dim: '#7d8bb0', line: '#1a2644', up: '#5b8cff', cy: '#39d5ff', dn: '#ff4d6d', bg: '#070c1a' };
+  // the example price path, its moving average, and where each rule fires
+  const N = 120, px = [], ema = []; let e = 1;
+  for (let i = 0; i < N; i++) { const x = i / (N - 1); const p = 1 - 0.085 * Math.exp(-Math.pow((x - 0.27) / 0.07, 2)) + 0.14 * Math.exp(-Math.pow((x - 0.78) / 0.075, 2)) + Math.sin(i * 1.3) * 0.006 + Math.sin(i * 0.45) * 0.007; px.push(p); e += 0.05 * (p - e); ema.push(e); }
+  const iSup = px.findIndex((p, i) => p < ema[i] * 0.96), iTrim = px.findIndex((p, i) => p > ema[i] * 1.08), iP1 = Math.round(N * 0.5), iP2 = Math.round(N * 0.59);
+  const SC = [[0, 2.2, 'LAUNCH', 'A coin launches on StonkFun, paired with a stock like NVDAX.'], [2.2, 5, 'FUNDING DROP', 'The treasury drops SOL into the coin\'s budget. Creators and holders pay nothing.'],
+    [5, 8.2, 'SUPPORT', 'Price dips 4% under its average: the market maker buys.'], [8.2, 10.6, 'PULSE', 'Chart goes quiet: a small buy every minute.'],
+    [10.6, 14, 'TRIM', 'Price spikes 8% over its average: it sells a fifth of what it holds.'], [14, 18, 'NEXT ROUND', 'Every 15 minutes the treasury drops again, split equally across coins.']];
+  let t = 0, paused = still, last = performance.now(), lastScene = -1;
+  const ease = (k) => 1 - Math.pow(1 - Math.max(0, Math.min(1, k)), 3), cl = (k) => Math.max(0, Math.min(1, k));
+  const rr = (ctx, x, y, w, h, r) => { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); };
+  function draw() {
+    const { ctx, w, h } = hidpi(cv); ctx.clearRect(0, 0, w, h);
+    // state at time t
+    const head = cl((t - 5) / 9) * (N - 1), hi = Math.floor(head);
+    const drop1 = cl((t - 2.4) / 2.2), drop2 = cl((t - 14.4) / 2.4);
+    let budget = 0.25 * ease(drop1), held = 0;
+    const fire = (i, f) => { if (t >= 5 && hi >= i) f(); };
+    fire(iSup, () => { const a = budget * 0.15; budget -= a; held += a / px[iSup]; });
+    fire(iP1, () => { const a = budget * 0.03; budget -= a; held += a / px[iP1]; }); fire(iP2, () => { const a = budget * 0.03; budget -= a; held += a / px[iP2]; });
+    fire(iTrim, () => { const q = held * 0.2; held -= q; budget += q * px[iTrim]; });
+    budget += 0.21 * ease(drop2);
+    const cur = px[Math.min(N - 1, hi)], heldSol = held * cur;
+    // top strip: treasury, the coin, its budget and holdings
+    const pad = 10, topH = 46;
+    ctx.font = '10px Silkscreen, JetBrains Mono, monospace'; ctx.textBaseline = 'alphabetic';
+    const box = (x, wd, label, val, col, pop = 1) => { ctx.globalAlpha = pop; ctx.fillStyle = K.bg; ctx.strokeStyle = K.line; ctx.lineWidth = 1; rr(ctx, x, pad, wd, topH, 4); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = K.dim; ctx.font = '9px Silkscreen, JetBrains Mono, monospace'; ctx.textAlign = 'left'; ctx.fillText(label, x + 9, pad + 16);
+      ctx.fillStyle = col; ctx.font = '500 14px JetBrains Mono, monospace'; ctx.fillText(val, x + 9, pad + 35); ctx.globalAlpha = 1; };
+    const bw = (w - pad * 2 - 16) / 3, tre = 1.25 - 0.25 * ease(drop1) - 0.21 * ease(drop2) + 0.02 * Math.floor(t);
+    box(pad, bw, 'TREASURY', tre.toFixed(2) + ' SOL', K.fg);
+    const pop = ease(t / 0.6);
+    box(pad + bw + 8, bw, '$CHIP BUDGET', budget.toFixed(3) + ' SOL', K.cy, pop);
+    box(pad + (bw + 8) * 2, bw, 'HOLDS', heldSol.toFixed(3) + ' SOL', K.fg, pop);
+    // the drop: SOL travelling from the treasury box to the budget box
+    const drops = (k) => { if (k <= 0 || k >= 1) return; for (let d = 0; d < 5; d++) { const q = cl(k * 1.5 - d * 0.1); if (q <= 0 || q >= 1) continue; const x0 = pad + bw - 16, x1 = pad + bw + 30, x = x0 + (x1 - x0) * q, y = pad + topH / 2 - Math.sin(q * Math.PI) * 16 + 4;
+      ctx.fillStyle = K.cy; ctx.fillRect(Math.round(x) - 3, Math.round(y) - 3, 6, 6); ctx.fillStyle = 'rgba(57,213,255,.3)'; ctx.fillRect(Math.round(x) - 9, Math.round(y) - 2, 5, 4); } };
+    drops(drop1); drops(drop2);
+    if ((drop1 > 0 && drop1 < 1) || (drop2 > 0 && drop2 < 1)) { ctx.strokeStyle = K.cy; ctx.lineWidth = 1.5; rr(ctx, pad + bw + 8, pad, bw, topH, 4); ctx.stroke(); }
+    // chart
+    const cx0 = pad, cy0 = pad + topH + 14, cw = w - pad * 2 - 54, chh = h - cy0 - 8, lo = 0.88, hiP = 1.17, X = (i) => cx0 + (i / (N - 1)) * cw, Y = (p) => cy0 + (1 - (p - lo) / (hiP - lo)) * chh;
+    ctx.strokeStyle = K.line; ctx.lineWidth = 1; for (let g = 0; g <= 3; g++) { const y = Math.round(cy0 + (chh * g) / 3) + 0.5; ctx.beginPath(); ctx.moveTo(cx0, y); ctx.lineTo(cx0 + cw, y); ctx.stroke(); }
+    if (t < 5) { // before trading starts: the launch badge
+      const k = ease(t / 0.7); ctx.globalAlpha = k * (t > 4.4 ? cl((5 - t) / 0.6) : 1);
+      const bx = w / 2 - 110, by = cy0 + chh / 2 - 34 + (1 - k) * 14; ctx.fillStyle = K.bg; ctx.strokeStyle = K.up; ctx.lineWidth = 1.5; rr(ctx, bx, by, 220, 68, 6); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = K.up; ctx.fillRect(bx + 12, by + 12, 44, 44); ctx.fillStyle = '#030814'; ctx.font = '700 22px Sora, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('C', bx + 34, by + 42);
+      ctx.textAlign = 'left'; ctx.fillStyle = K.fg; ctx.font = '600 15px Sora, sans-serif'; ctx.fillText('$CHIP', bx + 68, by + 28);
+      ctx.fillStyle = K.dim; ctx.font = '11px Sora, sans-serif'; ctx.fillText('Paired with NVDAX', bx + 68, by + 46);
+      ctx.fillStyle = K.cy; ctx.font = '9px Silkscreen, JetBrains Mono, monospace'; ctx.fillText(t > 1.1 ? '● LIVE ON STONKFUN' : 'APPROVING…', bx + 68, by + 60); ctx.globalAlpha = 1;
+    } else {
+      const dash = (f, col) => { ctx.setLineDash([3, 4]); ctx.strokeStyle = col; ctx.beginPath(); for (let i = 0; i <= hi; i++) ctx[i ? 'lineTo' : 'moveTo'](X(i), Y(f(i))); ctx.stroke(); ctx.setLineDash([]); };
+      dash((i) => ema[i] * 1.08, 'rgba(255,77,109,.55)'); dash((i) => ema[i] * 0.96, 'rgba(91,140,255,.6)');
+      ctx.strokeStyle = K.dim; ctx.lineWidth = 1; ctx.beginPath(); for (let i = 0; i <= hi; i++) ctx[i ? 'lineTo' : 'moveTo'](X(i), Y(ema[i])); ctx.stroke();
+      const fx = hi + (head - hi), fy = px[hi] + ((px[Math.min(N - 1, hi + 1)] - px[hi]) * (head - hi));
+      ctx.strokeStyle = K.fg; ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.beginPath(); for (let i = 0; i <= hi; i++) ctx[i ? 'lineTo' : 'moveTo'](X(i), Y(px[i])); ctx.lineTo(X(fx), Y(fy)); ctx.stroke();
+      ctx.fillStyle = K.fg; ctx.fillRect(X(fx) - 3, Y(fy) - 3, 6, 6);
+      ctx.font = '9px Silkscreen, JetBrains Mono, monospace'; ctx.textAlign = 'left';
+      ctx.fillStyle = K.dn; ctx.fillText('+8% TRIM', cx0 + cw + 6, Y(ema[hi] * 1.08) + 3); ctx.fillStyle = K.up; ctx.fillText('-4% BUY', cx0 + cw + 6, Y(ema[hi] * 0.96) + 3); ctx.fillStyle = K.dim; ctx.fillText('AVG', cx0 + cw + 6, Y(ema[hi]) + 3);
+      const mark = (i, kind, label) => { if (hi < i) return; const age = (head - i) / 9, x = X(i), y = Y(px[i]), col = kind === 'trim' ? K.dn : kind === 'pulse' ? K.cy : K.up, upw = kind === 'trim';
+        if (age < 1) { ctx.strokeStyle = col; ctx.globalAlpha = 1 - age; ctx.lineWidth = 1.5; ctx.strokeRect(x - 5 - age * 12, y - 5 - age * 12, 10 + age * 24, 10 + age * 24); ctx.globalAlpha = 1; }
+        ctx.fillStyle = col; ctx.beginPath(); if (kind === 'pulse') ctx.rect(x - 3, y + 8, 6, 6); else if (upw) { ctx.moveTo(x, y - 8); ctx.lineTo(x - 6, y - 18); ctx.lineTo(x + 6, y - 18); } else { ctx.moveTo(x, y + 8); ctx.lineTo(x - 6, y + 18); ctx.lineTo(x + 6, y + 18); } ctx.fill();
+        if (label) { ctx.font = '9px Silkscreen, JetBrains Mono, monospace'; ctx.textAlign = 'center'; ctx.fillText(label, Math.max(cx0 + 40, Math.min(cx0 + cw - 40, x)), upw ? y - 24 : y + 32); } };
+      mark(iSup, 'support', 'SUPPORT BUY'); mark(iP1, 'pulse', 'PULSE'); mark(iP2, 'pulse', ''); mark(iTrim, 'trim', 'TRIM SELL');
+    }
+    // caption, step label, scrubber
+    const si = SC.findIndex((sc) => t >= sc[0] && t < sc[1]), sc = SC[Math.max(0, si)];
+    if (si !== lastScene) { lastScene = si; const cap = document.getElementById('v-cap'); cap.textContent = sc[3]; cap.classList.remove('in'); void cap.offsetWidth; cap.classList.add('in'); document.getElementById('v-step').textContent = `${Math.max(0, si) + 1}/${SC.length} · ${sc[2]}`; }
+    document.getElementById('v-fill').style.width = (t / DUR) * 100 + '%';
+    document.getElementById('v-time').textContent = `0:${String(Math.floor(t)).padStart(2, '0')} / 0:${DUR}`;
+  }
+  function frame(now) { const dt = Math.min(0.05, (now - last) / 1000); last = now; if (!paused) { t += dt; if (t >= DUR) t = 0; } const r = cv.getBoundingClientRect(); if (r.bottom > 0 && r.top < innerHeight) draw(); requestAnimationFrame(frame); }
+  const pp = document.getElementById('v-pp'), setP = (v) => { paused = v; pp.textContent = v ? '▶' : '❚❚'; pp.setAttribute('aria-label', v ? 'Play' : 'Pause'); };
+  pp.onclick = () => setP(!paused); cv.onclick = () => setP(!paused);
+  document.getElementById('v-prog').onclick = (ev) => { const r = ev.currentTarget.getBoundingClientRect(); t = cl((ev.clientX - r.left) / r.width) * (DUR - 0.01); lastScene = -1; draw(); };
+  if (still) { t = 13.6; setP(true); }
+  requestAnimationFrame(frame);
 }

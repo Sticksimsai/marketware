@@ -808,3 +808,18 @@ body { background: radial-gradient(900px 480px at 85% -10%, rgba(91,140,255,.09)
 @keyframes mwswap { 0%, 49% { opacity: 0; } 50%, 51% { opacity: .4; } 52%, 94% { opacity: 1; } 95%, 97% { opacity: .4; } 98%, 100% { opacity: 0; } }
 .boot-logo .mwl { width: 110px; height: 110px; margin: 0 0 16px -14px; }
 @media (prefers-reduced-motion: reduce) { .mwl .ch { animation: none; } }
+
+/* hero explainer player */
+.mcard.vid { padding: 14px 16px 12px; min-height: 380px; }
+.vid-top { display: flex; justify-content: space-between; align-items: center; font: 10.5px var(--px); text-transform: uppercase; }
+.vid-t { color: var(--fg); } .vid-t::before { content: ''; display: inline-block; width: 7px; height: 7px; background: var(--down); margin-right: 8px; animation: blink 1.4s steps(2, jump-none) infinite; }
+.vid-s { color: var(--cyan); }
+.vid .mc-cv { margin-top: 10px; min-height: 250px; } .vid .mc-cv canvas { cursor: pointer; }
+.vid-cap { min-height: 40px; font-size: 14px; line-height: 1.4; color: var(--fg); padding: 8px 2px 2px; position: relative; z-index: 1; }
+.vid-cap.in { animation: capin .35s steps(4); } @keyframes capin { from { opacity: 0; transform: translateX(-8px); } }
+.vid-bar { display: flex; align-items: center; gap: 10px; padding-top: 6px; position: relative; z-index: 1; font: 10px var(--mono); color: var(--dim); }
+.vid-bar button { background: var(--line-2); border: 0; color: var(--fg); width: 26px; height: 22px; font-size: 9px; cursor: pointer; }
+.vid-bar button:hover { background: var(--up); color: #030814; }
+.vid-prog { flex: 1; height: 8px; background: var(--line-2); cursor: pointer; -webkit-mask: repeating-linear-gradient(90deg, #000 0 7px, transparent 7px 9px); mask: repeating-linear-gradient(90deg, #000 0 7px, transparent 7px 9px); }
+.vid-prog i { display: block; height: 100%; background: var(--up); width: 0; }
+@media (prefers-reduced-motion: reduce) { .vid-cap.in, .vid-t::before { animation: none; } }
