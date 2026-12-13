@@ -11,7 +11,7 @@ function startHome(mount) {
   <section class="hero">
     <div class="hero-l rise">
       <div class="livepill"><i></i><span id="h-live">Market maker running</span></div>
-      <h1>Every StonkFun coin<br>gets a <em>market maker<svg viewBox="0 0 300 14" preserveAspectRatio="none"><path pathLength="1" d="M2 9 C40 2 70 13 110 7 S190 2 230 8 S285 5 298 6"/></svg></em>.</h1>
+      <h1 aria-label="Every StonkFun coin gets a market maker."><span aria-hidden="true"><span class="hw" style="--i:0">Every</span> <span class="hw" style="--i:1">StonkFun</span> <span class="hw" style="--i:2">coin</span><br><span class="hw" style="--i:3">gets</span> <span class="hw" style="--i:4">a</span> <em class="hw" style="--i:5"><span id="h-word">market maker</span><i class="hcur"></i><svg viewBox="0 0 300 14" preserveAspectRatio="none"><path id="h-ul" pathLength="1" d="M2 9 C40 2 70 13 110 7 S190 2 230 8 S285 5 298 6"/></svg></em><span class="hw" style="--i:6">.</span></span></h1>
       <p>Launch a coin paired with a stock, a currency or a meme. Marketware buys its dips and trims its spikes, paid for from Marketware's own treasury.</p>
       <div class="cta"><a class="pbtn solid" href="/launch">Launch a coin</a><a class="pbtn" href="#coins">Browse coins</a><a class="pbtn ghost" href="/how">How it works</a></div>
     </div>
@@ -139,7 +139,7 @@ function startHome(mount) {
   }
   load();
   setInterval(load, 3000);
-  startExplainer(); startTags();
+  startExplainer(); startTags(); startHeadline();
   setInterval(countdown, 250);
   window.addEventListener('resize', () => { paint(); coinRow(); });
 }
@@ -384,4 +384,27 @@ function startExplainer() {
   document.getElementById('v-prog').onclick = (ev) => { const r = ev.currentTarget.getBoundingClientRect(); t = cl((ev.clientX - r.left) / r.width) * (DUR - 0.01); lastScene = -1; };
   if (still) { t = 13.6; setP(true); }
   requestAnimationFrame(frame);
+}
+
+// ---- Headline: the last words rotate. Each new phrase decodes left to right from scrambled
+// letters, then the underline redraws under it. Every phrase is something each coin really gets. ----
+function startHeadline() {
+  const el = document.getElementById('h-word'); if (!el) return; const ul = document.getElementById('h-ul').parentNode;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const WORDS = ['market maker', 'dip buyer', 'spike trimmer', 'funded budget', 'steady pulse'], ABC = 'abcdefghijklmnopqrstuvwxyz';
+  let n = 0, raf = 0;
+  const redraw = () => { ul.classList.remove('draw'); void ul.getBoundingClientRect(); ul.classList.add('draw'); };
+  function swap() {
+    const from = WORDS[n % WORDS.length], to = WORDS[++n % WORDS.length], t0 = performance.now(), DUR = 750;
+    ul.classList.remove('draw'); ul.classList.add('gone');
+    const step = (now) => {
+      const k = Math.min(1, (now - t0) / DUR), len = Math.round(from.length + (to.length - from.length) * Math.min(1, k * 1.6)), lock = Math.floor(k * to.length);
+      let out = ''; for (let i = 0; i < len; i++) out += i < lock ? to[i] : (to[i] === ' ' || (!to[i] && from[i] === ' ') ? ' ' : ABC[(Math.random() * 26) | 0]);
+      el.textContent = k >= 1 ? to : out;
+      if (k < 1) raf = requestAnimationFrame(step); else { ul.classList.remove('gone'); redraw(); }
+    };
+    cancelAnimationFrame(raf); raf = requestAnimationFrame(step);
+  }
+  setTimeout(redraw, 900);
+  setInterval(() => { if (!document.hidden) swap(); }, 3400);
 }

@@ -823,3 +823,24 @@ body { background: radial-gradient(900px 480px at 85% -10%, rgba(91,140,255,.09)
 .vid-prog { flex: 1; height: 8px; background: var(--line-2); cursor: pointer; -webkit-mask: repeating-linear-gradient(90deg, #000 0 7px, transparent 7px 9px); mask: repeating-linear-gradient(90deg, #000 0 7px, transparent 7px 9px); }
 .vid-prog i { display: block; height: 100%; background: var(--up); width: 0; }
 @media (prefers-reduced-motion: reduce) { .vid-cap.in, .vid-t::before { animation: none; } }
+
+/* headline: words step in on load, the last phrase rotates */
+.hero h1 { background: none; -webkit-text-fill-color: currentColor; color: var(--fg); }
+.hw { display: inline-block; animation: hwin .45s steps(5) both; animation-delay: calc(var(--i) * 85ms + 80ms); }
+@keyframes hwin { from { opacity: 0; transform: translateY(.45em); clip-path: inset(0 0 100% 0); } to { opacity: 1; transform: none; clip-path: inset(-20% -5% -30% -5%); } }
+.hero h1 em { color: var(--up); position: relative; white-space: nowrap; }
+.hero h1 em svg { position: absolute; left: 0; right: 0.12em; bottom: -0.16em; width: auto; height: 0.2em; overflow: visible; }
+.hero h1 em path { stroke: var(--cyan); stroke-dasharray: 1; stroke-dashoffset: 1; animation: none; transition: opacity .15s; }
+.hero h1 em path.draw { animation: scribble .6s cubic-bezier(.6,0,.2,1) forwards; }
+.hero h1 em path.gone { opacity: 0; }
+.hcur { display: inline-block; width: .09em; height: .78em; background: var(--cyan); margin-left: .05em; vertical-align: -0.04em; animation: blink 1s steps(2, jump-none) infinite; }
+@media (prefers-reduced-motion: reduce) { .hw { animation: none; } .hero h1 em path { stroke-dashoffset: 0; } .hcur { display: none; } }
+.hero h1 em svg { right: auto; width: calc(100% - .14em); }
+
+/* underline is revealed by a wipe (dash tricks break with non-scaling strokes) */
+.hero h1 em path, .hero h1 em path.draw { stroke-dasharray: none; stroke-dashoffset: 0; animation: none; opacity: 1; }
+.hero h1 em svg { clip-path: inset(-100% 100% -100% 0); transition: opacity .15s; }
+.hero h1 em svg.draw { animation: ulwipe .55s cubic-bezier(.6,0,.2,1) forwards; }
+.hero h1 em svg.gone { opacity: 0; }
+@keyframes ulwipe { from { clip-path: inset(-100% 100% -100% 0); } to { clip-path: inset(-100% -2% -100% 0); } }
+@media (prefers-reduced-motion: reduce) { .hero h1 em svg { clip-path: none; } }
