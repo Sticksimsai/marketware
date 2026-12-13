@@ -79,7 +79,7 @@ function chrome(active, { legend = false } = {}) {
   statsP.then((s) => {
     document.querySelector('.fwbar span').lastChild.textContent = 'MARKETWARE FW v' + (s.version || '0');
     document.getElementById('fw-eng').textContent = 'ENGINE RUNNING';
-    document.getElementById('fw-net').textContent = s.dryRun ? 'SIMULATED CHAIN' : 'SOLANA MAINNET';
+    document.getElementById('fw-net').textContent = s.dryRun ? 'SIMULATED CHAIN' : '';
     document.getElementById('fw-coins').textContent = `COINS ${s.coins}`;
     upAt = Date.now() - (s.uptime || 0) * 1000;
     document.getElementById('dry').hidden = !s.dryRun;
@@ -127,27 +127,48 @@ const solOdo = (el, lamports, dp = 3) => odo(el, lam(lamports).toFixed(dp).repla
 const pairChip = (c) => `<span class="pchip">${c.quote_icon ? `<img src="${esc(c.quote_icon)}" alt="" loading="lazy">` : ''}<b>${esc(pairName(c))}</b></span>`;
 const coinImg = (c, cls = '') => c.image ? `<img class="${cls}" src="${esc(c.image)}" alt="" loading="lazy">` : `<span class="${cls} ph">${esc((c.symbol || '?')[0])}</span>`;
 
-// Power-on self test, once per visit: the checks are real (they wait on the stats call).
+// Page-load screen, once per visit: a desk terminal coming up. The command types itself, an order-book
+// test pattern fills in around the spread, and the checks on the right are real (they wait on the stats call).
 function boot(statsP) {
   let seen = false; try { seen = sessionStorage.getItem('mw_boot'); sessionStorage.setItem('mw_boot', '1'); } catch {}
   if (seen || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const el = document.createElement('div'); el.className = 'bootscr';
-  el.innerHTML = `<div class="boot-in"><div class="boot-logo">${LOGO}</div><pre id="boot-log"></pre><div class="boot-bar"><i id="boot-fill"></i></div><div class="boot-skip">click to skip</div></div>`;
+  const ROWS = 7, lad = (side) => Array.from({ length: ROWS }, (_, i) => `<div class="bl-r ${side}" style="--d:${side === 'ask' ? ROWS - 1 - i : i}"><span class="bl-n"></span><span class="bl-p"></span><i></i></div>`).join('');
+  el.innerHTML = `
+    <div class="bt-keys"><span><b>F1</b>HOME</span><span><b>F2</b>COINS</span><span><b>F3</b>LAUNCH</span><span><b>F4</b>HOW</span><span class="on"><b>F5</b>DESK</span><em id="bt-clock"></em></div>
+    <div class="bt-cmd"><label>MKTW</label><span id="bt-typed"></span><i class="bt-cur"></i><span class="bt-go" id="bt-go">&lt;GO&gt;</span></div>
+    <div class="bt-main">
+      <div class="bt-book"><div class="bt-h">DEPTH <span>SELF TEST</span></div>${lad('ask')}<div class="bl-mid"><span>SPREAD</span><b id="bt-spread">—</b></div>${lad('bid')}</div>
+      <div class="bt-side"><div class="bt-logo">${LOGO}</div><div class="bt-h">DESK <span id="bt-state">STARTING</span></div><div id="bt-log"></div>
+        <div class="bt-h" style="margin-top:14px">PAIRS <span id="bt-pn"></span></div><div class="bt-tape"><div id="bt-pairs"></div></div></div>
+    </div>
+    <div class="bt-foot"><div class="boot-bar"><i id="boot-fill"></i></div><span>CLICK OR PRESS ANY KEY TO SKIP</span></div>`;
   document.body.append(el);
-  const log = el.querySelector('#boot-log'), fill = el.querySelector('#boot-fill');
-  let done = false; const close = () => { if (done) return; done = true; el.classList.add('off'); setTimeout(() => el.remove(), 380); };
+  const $ = (id) => el.querySelector('#' + id), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  let done = false, flick = 0;
+  const close = () => { if (done) return; done = true; clearInterval(flick); el.classList.add('off'); setTimeout(() => el.remove(), 520); };
   el.onclick = close; addEventListener('keydown', close, { once: true });
-  const line = (t, ms) => new Promise((r) => setTimeout(() => { if (!done) { log.textContent += t + '\n'; fill.style.width = Math.min(100, log.textContent.split('\n').length * 15) + '%'; } r(); }, ms));
+  // order-book test pattern: sizes and prices flicker, bars grow out from the spread
+  const rows = [...el.querySelectorAll('.bl-r')], mid = 1 + Math.random() * 0.2;
+  const paint = () => rows.forEach((r) => { const ask = r.classList.contains('ask'), d = Number(r.style.getPropertyValue('--d')), sz = (d + 1) * (0.6 + Math.random() * 0.9);
+    r.children[0].textContent = sz.toFixed(2); r.children[1].textContent = (mid * (1 + (ask ? 1 : -1) * (0.004 + d * 0.0035))).toFixed(4); r.children[2].style.width = Math.min(100, sz * 11) + '%'; });
+  flick = setInterval(() => { if (!done) { paint(); $('bt-spread').textContent = (0.6 + Math.random() * 0.3).toFixed(2) + '%'; $('bt-clock').textContent = new Date().toISOString().slice(11, 19) + ' UTC'; } }, 140);
+  const prog = (p) => { $('boot-fill').style.width = p + '%'; };
+  const line = (k, v, cls = '') => { const d = document.createElement('div'); d.className = 'bt-kv'; d.innerHTML = `<span>${k}</span><b class="${cls}">${v}</b>`; $('bt-log').append(d); };
   (async () => {
-    await line('MARKETWARE FIRMWARE  (C) 2026', 120);
-    await line('MEMORY CHECK ........ OK', 220);
+    await sleep(120); el.classList.add('on');
+    for (const ch of 'DESK') { if (done) return; $('bt-typed').textContent += ch; await sleep(70); }
+    $('bt-go').classList.add('hit'); prog(15); await sleep(160);
+    el.classList.add('book'); paint(); prog(30);
+    api('/api/tokens').then((l) => { if (done) return; $('bt-pn').textContent = l.length + ' LOADED'; const t = l.slice(0, 24).map((x) => `<span>${esc(x.symbol)}</span>`).join(''); $('bt-pairs').innerHTML = t + t; }).catch(() => {});
     let s = null; try { s = await statsP; } catch {}
-    await line(`ENGINE .............. ${s ? 'RUNNING' : 'NO REPLY'}`, 200);
-    await line(`NETWORK ............. ${s ? (s.dryRun ? 'SIMULATED' : 'SOLANA MAINNET') : '?'}`, 200);
-    await line(`TREASURY ............ ${s && s.treasury ? short(s.treasury) + '  OK' : 'NOT FOUND'}`, 200);
-    await line(`COINS LIVE .......... ${s ? s.coins : '?'}`, 200);
-    await line('READY_', 260);
-    setTimeout(close, 520);
+    if (done) return;
+    line('ENGINE', s ? 'RUNNING' : 'NO REPLY', s ? 'c' : 'd'); prog(48); await sleep(170);
+    line('TREASURY', s && s.treasury ? short(s.treasury) : 'NOT FOUND'); prog(62); await sleep(170);
+    line('COINS LIVE', s ? s.coins : '?'); prog(76); await sleep(170);
+    line('RULES', 'SUPPORT · STEP · PULSE · TRIM · RETURN'); prog(90); await sleep(200);
+    $('bt-state').textContent = s && s.dryRun ? 'READY · SIMULATED' : 'READY'; $('bt-state').classList.add('ok'); prog(100);
+    await sleep(520); close();
   })();
 }
 

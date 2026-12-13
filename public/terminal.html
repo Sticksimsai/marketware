@@ -81,7 +81,7 @@ $('th').onclick = (e) => { const k = e.target.dataset.k; if (!k) return; if (k =
 function kv(k, v, cls = '') { const id = 'kv-' + k.replace(/\W/g, ''), ch = prev[id] !== undefined && prev[id] !== v; prev[id] = v; return `<div class="kv"><span>${k}</span><b class="${cls} ${ch ? 'fl' : ''}">${v}</b></div>`; }
 function desk() {
   const t = D.totals, tr = D.treasury || {}, r = D.rules, usd = D.sol_usd;
-  $('h-net').textContent = D.dryRun ? 'SIMULATED' : 'SOLANA MAINNET';
+  $('h-net').textContent = D.dryRun ? 'SIMULATED' : '';
   $('desk').innerHTML =
     kv('TREASURY SOL', tr.balance == null ? '—' : S(tr.balance)) + kv('  UNALLOCATED', tr.free == null ? '—' : S(tr.free), 'c') +
     kv('IN COIN BUDGETS', S(t.ready)) + kv('HOLDINGS (SOL)', S(t.held)) + kv('FUNDED ALL TIME', S(t.funded)) +
