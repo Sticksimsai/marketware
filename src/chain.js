@@ -457,7 +457,8 @@ async function stonkPlatforms(quoteMint) {
   return ids;
 }
 async function findStonkCoin(mint) {
-  const mintPk = pkOrNull(mint);
+  let mintPk = null;
+  try { if (pkOrNull(mint)) mintPk = pk(mint); } catch {}
   if (!mintPk) throw new Error('That is not a valid contract address');
   const acc = await conn.getAccountInfo(mintPk);
   if (!acc) throw new Error('No coin found at that address');
