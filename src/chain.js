@@ -427,6 +427,30 @@ async function launchFees(quoteMint) {
   return out;
 }
 
+// Who is set to receive fees on a graduated coin's Raydium pool, read from the chain.
+async function poolFees(mint, quoteMint) {
+  const out = { mint, quoteMint };
+  const pr = await launchPricing(quoteMint);
+  const pi = await conn.getAccountInfo(pk(pr.platformId));
+  const plat = pi ? ray.PlatformConfig.decode(pi.data) : null;
+  if (plat) Object.assign(out, { platformId: pr.platformId, platformCpCreator: plat.platformCpCreator.toBase58(), cpConfigId: plat.cpConfigId.toBase58(), platformLpWallet: plat.platformLockNftWallet.toBase58(), platformFeeWallet: plat.platformClaimFeeWallet.toBase58() });
+  const lp = await poolState(mint, quoteMint).catch(() => null);
+  if (lp) Object.assign(out, { launchCreator: lp.creator.toBase58(), launchStatus: lp.status });
+  if (!plat) return out;
+  const prog = ray.CREATE_CPMM_POOL_PROGRAM;
+  for (const [a, b] of [[mint, quoteMint], [quoteMint, mint]]) {
+    const id = ray.getCpmmPdaPoolId(prog, plat.cpConfigId, pk(a), pk(b)).publicKey;
+    const info = await conn.getAccountInfo(id);
+    if (!info) continue;
+    const d = ray.CpmmPoolInfoLayout.decode(info.data), n = (v) => (v == null ? null : v.toString());
+    Object.assign(out, { cpmmPool: id.toBase58(), poolCreator: d.poolCreator.toBase58(), enableCreatorFee: !!d.enableCreatorFee, feeOn: d.feeOn, mintA: d.mintA.toBase58(), creatorFeesA: n(d.creatorFeesMintA), creatorFeesB: n(d.creatorFeesMintB), protocolFeesA: n(d.protocolFeesMintA), protocolFeesB: n(d.protocolFeesMintB), fundFeesA: n(d.fundFeesMintA), fundFeesB: n(d.fundFeesMintB) });
+    const ci = await conn.getAccountInfo(d.configId);
+    if (ci) { const c = ray.CpmmConfigInfoLayout.decode(ci.data); Object.assign(out, { tradeFeeRate: n(c.tradeFeeRate), protocolFeeRate: n(c.protocolFeeRate), fundFeeRate: n(c.fundFeeRate), creatorFeeRate: n(c.creatorFeeRate), creatorFeeShareRate: n(c.creatorFeeShareRate), fundOwner: c.fundOwner.toBase58(), protocolOwner: c.protocolOwner.toBase58() }); }
+    break;
+  }
+  return out;
+}
+
 // Public chain data for one transaction: its error and program log, for diagnosing a failed launch.
 async function txLogs(sig) {
   const r = await conn.getTransaction(sig, { maxSupportedTransactionVersion: 0, commitment: 'confirmed' });
@@ -509,5 +533,5 @@ async function marketTrades(mint, until, quoteMint) {
 
 module.exports = {
   SOL, solBalance, mintProgram, mintDecimals, tokenBalance, lamportsPerUnit, buildUserSwap,
-  launchPairs, launchPricing, coinPrice, buy, sell, buildLaunch, submitSigned, marketTrades, launchFees, txLogs,
+  launchPairs, launchPricing, coinPrice, buy, sell, buildLaunch, submitSigned, marketTrades, launchFees, txLogs, poolFees,
 };

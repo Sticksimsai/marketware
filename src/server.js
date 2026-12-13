@@ -361,6 +361,11 @@ app.get('/api/preflight', async (req, res) => {
   } catch (e) { console.error('[preflight]', e.message); res.status(500).json({ error: e.message }); }
 });
 
+app.get('/api/poolfees/:mint', async (req, res) => {
+  try { const [p] = await db.q('select mint, quote_mint, creator from projects where mint=$1', [req.params.mint]); if (!p || !chain.poolFees) return res.status(404).json({ error: 'unknown coin' }); res.json({ siteCreator: p.creator, ...(await chain.poolFees(p.mint, p.quote_mint)) }); }
+  catch (e) { res.status(500).json({ error: e.message }); }
+});
+
 app.get('/api/tx/:sig', async (req, res) => {
   try { if (!/^[1-9A-HJ-NP-Za-km-z]{80,90}$/.test(req.params.sig) || !chain.txLogs) return res.status(400).json({ error: 'bad signature' }); res.json(await chain.txLogs(req.params.sig)); }
   catch (e) { res.status(500).json({ error: e.message }); }
