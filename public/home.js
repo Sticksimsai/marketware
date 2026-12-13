@@ -13,7 +13,7 @@ function startHome(mount) {
       <div class="livepill"><i></i><span id="h-live">Market maker running</span></div>
       <h1 aria-label="Every StonkFun coin gets a market maker."><span aria-hidden="true"><span class="hw" style="--i:0">Every</span> <span class="hw" style="--i:1">StonkFun</span> <span class="hw" style="--i:2">coin</span><br><span class="hw" style="--i:3">gets</span> <span class="hw" style="--i:4">a</span> <em class="hw" style="--i:5"><span id="h-word">market maker</span><i class="hcur"></i><svg viewBox="0 0 300 14" preserveAspectRatio="none"><path id="h-ul" pathLength="1" d="M2 9 C40 2 70 13 110 7 S190 2 230 8 S285 5 298 6"/></svg></em><span class="hw" style="--i:6">.</span></span></h1>
       <p>Launch a coin paired with a stock, a currency or a meme. Marketware buys its dips and trims its spikes, paid for from Marketware's own treasury.</p>
-      <div class="cta"><a class="pbtn solid" href="/launch">Launch a coin</a><a class="pbtn" href="#coins">Browse coins</a><a class="pbtn ghost" href="/how">How it works</a></div>
+      <div class="cta"><a class="pbtn solid" href="/launch">Launch a coin</a><a class="pbtn" href="#coins">Browse coins</a><a class="pbtn ghost" href="/docs">Read the docs</a></div>
     </div>
     <div class="mcard vid" id="h-vid">
       <div class="vid-top"><span class="vid-t">How it works</span><span class="vid-s" id="v-step"></span></div>
@@ -34,7 +34,7 @@ function startHome(mount) {
     <div class="scard"><div class="lbl">Ready to trade</div><div class="big" id="h-ready">0</div><div class="sub" id="h-ready-sub"></div></div>
   </section>
   <section class="sec">
-    <div class="sec-h"><h2>Five rules trade every coin</h2><a href="/how">How it works</a></div>
+    <div class="sec-h"><h2>Five rules trade every coin</h2><a href="/docs">Read the docs</a></div>
     <div class="rules">${RULE_CARDS}</div>
   </section>
   <section class="sec" id="coins">

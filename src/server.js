@@ -330,6 +330,7 @@ app.get('/api/stats', async (_req, res) => {
   res.json({ ...s, version: require('../package.json').version, uptime: Math.floor(process.uptime()), dryRun: cfg.DRY_RUN, site: cfg.SITE_NAME, x: cfg.X_URL || null, treasury: await engine.treasuryAddress() });
 });
 
+app.get(['/how', '/how.html'], (_req, res) => res.redirect(301, '/docs'));
 app.get('/coin/:mint', (_req, res) => res.set('Cache-Control', 'no-cache, must-revalidate').sendFile(path.join(pub, 'coin.html')));
 
 (async () => {

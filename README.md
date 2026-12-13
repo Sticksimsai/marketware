@@ -14,7 +14,7 @@ Every trade, funding and launch is stored and shown on the coin's page with its 
 
 - `/`: treasury balance, SOL funded to coins, volume by Marketware, budgets waiting, countdown to the next round, an activity chart and an all-coin tape.
 - `/coins`: grid of live coins. `/coin/<mint>`: one coin's chart, stats and trades.
-- `/launch`: launch a coin. `/how`: explainer.
+- `/launch`: launch a coin. `/docs`: docs.
 
 ## Launch flow
 
