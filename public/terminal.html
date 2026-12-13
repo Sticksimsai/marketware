@@ -7,44 +7,44 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-:root { --k: #000; --am: #ff9f1a; --am2: #ffc266; --dm: #8a5a12; --wh: #f4f4f4; --bl: #3b9eff; --rd: #ff3b4e; --gn: #36d17c; --ln: #2a1c05; --hd: #1a2d57; }
+:root { --k: #03060f; --am: #5b8cff; --am2: #9db8ff; --dm: #44517a; --wh: #e8f1ff; --bl: #39d5ff; --rd: #ff4d6d; --gn: #5b8cff; --ln: #0f1830; --hd: #0c1530; }
 * { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; background: var(--k); color: var(--am); font: 12px/1.35 'JetBrains Mono', ui-monospace, Menlo, monospace; }
+html, body { margin: 0; height: 100%; background: var(--k); color: var(--am2); font: 12px/1.35 'JetBrains Mono', ui-monospace, Menlo, monospace; }
 a { color: inherit; text-decoration: none; }
 .t { display: grid; grid-template-rows: auto auto 1fr auto; min-height: 100vh; }
-.fk { display: flex; gap: 2px; background: #111; padding: 2px; overflow-x: auto; }
-.fk a { background: #2b2b2b; color: var(--wh); padding: 3px 10px; white-space: nowrap; font-weight: 500; }
-.fk a b { color: var(--am); font-weight: 700; margin-right: 6px; }
-.fk a.on { background: var(--am); color: #000; } .fk a.on b { color: #000; }
-.fk a:hover { background: #444; } .fk .sp { flex: 1; } .fk .ck { color: var(--am2); padding: 3px 8px; white-space: nowrap; }
+.fk { display: flex; gap: 2px; background: #0a1124; padding: 2px; overflow-x: auto; }
+.fk a { background: #111b36; color: var(--wh); padding: 3px 10px; white-space: nowrap; font-weight: 500; }
+.fk a b { color: var(--bl); font-weight: 700; margin-right: 6px; }
+.fk a.on { background: var(--am); color: #030814; } .fk a.on b { color: #030814; }
+.fk a:hover { background: #1a2644; } .fk .sp { flex: 1; } .fk .ck { color: var(--am2); padding: 3px 8px; white-space: nowrap; }
 .cmd { display: flex; align-items: center; gap: 8px; background: var(--hd); color: var(--wh); padding: 4px 8px; font-weight: 700; }
-.cmd label { color: var(--am2); } .cmd input { flex: 1; background: transparent; border: 0; outline: 0; color: var(--wh); font: inherit; text-transform: uppercase; caret-color: var(--am); min-width: 0; }
-.cmd .go { background: var(--gn); color: #000; padding: 0 8px; } .cmd #msg { color: var(--am2); font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.g { display: grid; grid-template-columns: 300px minmax(0, 1fr) 300px; grid-template-rows: 300px minmax(260px, 1fr); gap: 2px; background: #111; padding: 2px 0; min-height: 0; }
+.cmd label { color: var(--bl); } .cmd input { flex: 1; background: transparent; border: 0; outline: 0; color: var(--wh); font: inherit; text-transform: uppercase; caret-color: var(--am); min-width: 0; }
+.cmd .go { background: var(--bl); color: #030814; padding: 0 8px; } .cmd #msg { color: var(--am2); font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.g { display: grid; grid-template-columns: 300px minmax(0, 1fr) 300px; grid-template-rows: 300px minmax(260px, 1fr); gap: 2px; background: #0a1124; padding: 2px 0; min-height: 0; }
 .p { background: var(--k); display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; }
-.ph { background: var(--am); color: #000; font-weight: 700; padding: 1px 6px; display: flex; justify-content: space-between; gap: 8px; white-space: nowrap; }
+.ph { background: var(--am); color: #030814; font-weight: 700; padding: 1px 6px; display: flex; justify-content: space-between; gap: 8px; white-space: nowrap; }
 .ph span { font-weight: 500; }
-.pb { padding: 4px 6px; overflow: auto; flex: 1; min-height: 0; scrollbar-width: thin; scrollbar-color: var(--dm) #000; }
-.kv { display: flex; justify-content: space-between; gap: 8px; border-bottom: 1px dotted var(--ln); padding: 1px 0; white-space: nowrap; }
+.pb { padding: 4px 6px; overflow: auto; flex: 1; min-height: 0; scrollbar-width: thin; scrollbar-color: var(--dm) var(--k); }
+.kv span { color: #7d8bb0; } .kv { display: flex; justify-content: space-between; gap: 8px; border-bottom: 1px dotted var(--ln); padding: 1px 0; white-space: nowrap; }
 .kv b { color: var(--wh); font-weight: 500; } .kv b.u { color: var(--gn); } .kv b.d { color: var(--rd); } .kv b.c { color: var(--bl); }
 .sub { color: var(--bl); margin: 6px 0 2px; font-weight: 700; }
 canvas { width: 100%; height: 100%; display: block; }
 .coins { grid-column: 1 / 3; } .tape { grid-row: 2; grid-column: 3; }
 table { width: 100%; border-collapse: collapse; white-space: nowrap; }
-th { text-align: right; color: var(--bl); font-weight: 700; padding: 1px 6px; position: sticky; top: 0; background: #000; cursor: pointer; border-bottom: 1px solid var(--ln); user-select: none; }
+th { text-align: right; color: var(--bl); font-weight: 700; padding: 1px 6px; position: sticky; top: 0; background: var(--k); cursor: pointer; border-bottom: 1px solid var(--ln); user-select: none; }
 th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { text-align: left; } th.s::after { content: ' ▾'; color: var(--am); } th.s.asc::after { content: ' ▴'; }
 td { text-align: right; padding: 1px 6px; color: var(--wh); border-bottom: 1px dotted var(--ln); }
 td:first-child { color: var(--am); font-weight: 700; } td.dm { color: var(--dm); } td.u { color: var(--gn); } td.d { color: var(--rd); } td.c { color: var(--bl); }
-tbody tr { cursor: pointer; } tbody tr:hover td { background: #17120a; }
-.fl { animation: fl .9s steps(3); } @keyframes fl { 0%, 60% { background: var(--am); color: #000; } }
-.tr { display: grid; grid-template-columns: 62px 58px 1fr 76px; gap: 6px; white-space: nowrap; border-bottom: 1px dotted var(--ln); }
+tbody tr { cursor: pointer; } tbody tr:hover td { background: #0a1124; }
+.fl { animation: fl .9s steps(3); } @keyframes fl { 0%, 60% { background: rgba(57,213,255,.22); } }
+.tr { display: grid; grid-template-columns: 62px 58px 1fr 62px; gap: 6px; white-space: nowrap; border-bottom: 1px dotted var(--ln); }
 .tr span:nth-child(2) { color: var(--am); font-weight: 700; overflow: hidden; text-overflow: ellipsis; } .tr span:last-child { text-align: right; color: var(--wh); }
 .tr .u { color: var(--gn); } .tr .d { color: var(--rd); } .tr .c { color: var(--bl); } .tr span:first-child { color: var(--dm); }
 .tr.new { animation: fl .9s steps(3); }
 .rd { display: grid; grid-template-columns: 62px 1fr 60px; gap: 6px; border-bottom: 1px dotted var(--ln); white-space: nowrap; } .rd span:first-child { color: var(--dm); } .rd span:last-child { text-align: right; color: var(--wh); }
-.rd i { display: block; height: 8px; background: var(--bl); margin-top: 4px; }
-.st { display: flex; gap: 18px; background: #111; color: var(--dm); padding: 3px 8px; white-space: nowrap; overflow: hidden; }
-.st b { color: var(--am); font-weight: 500; } .st .bk { animation: bk 1s steps(2, jump-none) infinite; color: var(--gn); } @keyframes bk { 50% { opacity: .2; } }
+.rd i { display: block; height: 8px; background: var(--am); margin-top: 4px; }
+.st { display: flex; gap: 18px; background: #0a1124; color: var(--dm); padding: 3px 8px; white-space: nowrap; overflow: hidden; }
+.st b { color: var(--am); font-weight: 500; } .st .bk { animation: bk 1s steps(2, jump-none) infinite; color: var(--bl); } @keyframes bk { 50% { opacity: .2; } }
 .empty { color: var(--dm); padding: 14px 0; }
 @media (min-width: 1001px) { .t { height: 100vh; } .g { overflow: hidden; } }
 @media (max-width: 1000px) { .g { grid-template-columns: 1fr; grid-template-rows: none; grid-auto-rows: minmax(240px, auto); } .coins, .tape { grid-column: auto; grid-row: auto; } .vol { height: 260px; } }
@@ -119,14 +119,14 @@ function vol() {
   const { ctx, w, h } = hidpi($('vol')); ctx.clearRect(0, 0, w, h);
   const hs = D.hours, padL = 46, padB = 18, padT = 10, mx = Math.max(1e6, ...hs.map((x) => Math.max(x.buy, x.sell))), mid = padT + (h - padT - padB) * 0.62, up = mid - padT, dn = h - padB - mid, slot = (w - padL - 8) / hs.length;
   ctx.font = '10px JetBrains Mono, monospace'; ctx.textBaseline = 'middle';
-  for (const [f, y] of [[1, padT], [0.5, mid - up / 2], [0, mid], [-0.5, mid + dn / 2 * 1]]) { ctx.strokeStyle = f === 0 ? '#8a5a12' : '#2a1c05'; ctx.beginPath(); ctx.moveTo(padL, Math.round(y) + 0.5); ctx.lineTo(w, Math.round(y) + 0.5); ctx.stroke(); ctx.fillStyle = '#8a5a12'; ctx.textAlign = 'right'; ctx.fillText(((mx * Math.abs(f)) / 1e9).toFixed(2), padL - 6, y); }
+  for (const [f, y] of [[1, padT], [0.5, mid - up / 2], [0, mid], [-0.5, mid + dn / 2 * 1]]) { ctx.strokeStyle = f === 0 ? '#44517a' : '#0f1830'; ctx.beginPath(); ctx.moveTo(padL, Math.round(y) + 0.5); ctx.lineTo(w, Math.round(y) + 0.5); ctx.stroke(); ctx.fillStyle = '#7d8bb0'; ctx.textAlign = 'right'; ctx.fillText(((mx * Math.abs(f)) / 1e9).toFixed(2), padL - 6, y); }
   hs.forEach((x, i) => {
     const bx = padL + i * slot + 2, bw = Math.max(2, slot - 4), cur = i === hs.length - 1;
-    if (x.buy) { ctx.fillStyle = cur ? '#ffc266' : '#ff9f1a'; const bh = Math.max(1, (x.buy / mx) * up); ctx.fillRect(bx, mid - bh, bw, bh); }
-    if (x.sell) { ctx.fillStyle = '#ff3b4e'; const bh = Math.max(1, (x.sell / mx) * dn); ctx.fillRect(bx, mid + 1, bw, bh); }
-    if (i % 3 === 0) { ctx.fillStyle = '#8a5a12'; ctx.textAlign = 'center'; ctx.fillText(String(new Date(x.t).getHours()).padStart(2, '0') + 'H', bx + bw / 2, h - 8); }
+    if (x.buy) { ctx.fillStyle = cur ? '#9db8ff' : '#5b8cff'; const bh = Math.max(1, (x.buy / mx) * up); ctx.fillRect(bx, mid - bh, bw, bh); }
+    if (x.sell) { ctx.fillStyle = '#ff4d6d'; const bh = Math.max(1, (x.sell / mx) * dn); ctx.fillRect(bx, mid + 1, bw, bh); }
+    if (i % 3 === 0) { ctx.fillStyle = '#7d8bb0'; ctx.textAlign = 'center'; ctx.fillText(String(new Date(x.t).getHours()).padStart(2, '0') + 'H', bx + bw / 2, h - 8); }
   });
-  if (!hs.some((x) => x.buy || x.sell)) { ctx.fillStyle = '#8a5a12'; ctx.textAlign = 'center'; ctx.fillText('NO MM VOLUME IN THE LAST 24 HOURS', (w + padL) / 2, padT + 30); }
+  if (!hs.some((x) => x.buy || x.sell)) { ctx.fillStyle = '#7d8bb0'; ctx.textAlign = 'center'; ctx.fillText('NO MM VOLUME IN THE LAST 24 HOURS', (w + padL) / 2, padT + 30); }
 }
 async function load() {
   try { const d = await api('/api/terminal'); if (d.error) throw 0; D = d; if (d.sol_usd) SOL_USD = d.sol_usd; desk(); rounds(); coins(); tape(); vol(); }
