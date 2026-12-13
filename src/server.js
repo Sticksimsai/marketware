@@ -287,7 +287,7 @@ app.get('/api/main', async (_req, res) => { try { res.json(await mainToken()); }
 
 app.get('/api/stats', async (_req, res) => {
   const [s] = await db.q("select count(*)::int as coins from projects where status='live' and hidden=false");
-  res.json({ ...s, dryRun: cfg.DRY_RUN, site: cfg.SITE_NAME, x: cfg.X_URL || null, treasury: await engine.treasuryAddress() });
+  res.json({ ...s, version: require('../package.json').version, uptime: Math.floor(process.uptime()), dryRun: cfg.DRY_RUN, site: cfg.SITE_NAME, x: cfg.X_URL || null, treasury: await engine.treasuryAddress() });
 });
 
 app.get('/coin/:mint', (_req, res) => res.set('Cache-Control', 'no-cache, must-revalidate').sendFile(path.join(pub, 'coin.html')));

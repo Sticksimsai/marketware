@@ -3,10 +3,10 @@
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); } }), { threshold: 0.15 });
   document.querySelectorAll('.rv').forEach((el) => io.observe(el));
-  const C = { up: '#5fe3b0', down: '#ff5c7a', fg: '#eef6f4', dim: '#7f9796', line: '#162528', bg2: '#060b0d' };
+  const C = { up: '#5b8cff', down: '#ff5c7a', fg: '#e8f1ff', dim: '#7d8bb0', line: '#1a2644', bg2: '#070c1a' };
   const visible = (cv) => { const r = cv.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; };
 
-  const coinDot = (ctx, x, y, r) => { const g = ctx.createRadialGradient(x - r * 0.3, y - r * 0.3, 0, x, y, r); g.addColorStop(0, '#c9ffe9'); g.addColorStop(1, '#3fbf8f'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); };
+  const coinDot = (ctx, x, y, r) => { const g = ctx.createRadialGradient(x - r * 0.3, y - r * 0.3, 0, x, y, r); g.addColorStop(0, '#d6e2ff'); g.addColorStop(1, '#3a63d8'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); };
   const loop = (cv, fn) => { let last = performance.now(); const f = (now) => { const dt = Math.min(0.05, (now - last) / 1000); last = now; if (visible(cv)) fn(dt, now / 1000); if (!still) requestAnimationFrame(f); }; f(last); };
 
   // ---- Hero: the whole system running. SOL arrives from the bot, the treasury's balance counts up,
@@ -48,10 +48,10 @@
       ctx.fillStyle = C.dim; ctx.font = '10px JetBrains Mono, monospace'; ctx.fillText('sends SOL', bx + bw / 2, cy + 13);
       for (let i = 0; i < 3; i++) { ctx.fillStyle = (Math.floor(t * 3) % 3) === i ? C.up : C.line; ctx.fillRect(bx + bw / 2 - 10 + i * 8, cy + 20, 5, 3); }
       // treasury
-      if (pulse > 0) { ctx.strokeStyle = `rgba(95,227,176,${pulse * 0.6})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(tx, cy, tr + 8 + (1 - pulse) * 16, 0, 7); ctx.stroke(); }
+      if (pulse > 0) { ctx.strokeStyle = `rgba(91,140,255,${pulse * 0.6})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(tx, cy, tr + 8 + (1 - pulse) * 16, 0, 7); ctx.stroke(); }
       ctx.fillStyle = C.bg2; ctx.beginPath(); ctx.arc(tx, cy, tr, 0, 7); ctx.fill();
       ctx.save(); ctx.beginPath(); ctx.arc(tx, cy, tr - 2, 0, 7); ctx.clip(); const lvl = Math.min(0.9, shown / 1.1), top = cy + tr - 2 * tr * lvl;
-      ctx.fillStyle = 'rgba(95,227,176,.22)'; ctx.beginPath(); ctx.moveTo(tx - tr, cy + tr); for (let x = -tr; x <= tr; x += 4) ctx.lineTo(tx + x, top + Math.sin(x / 9 + t * 2.4) * 2.2); ctx.lineTo(tx + tr, cy + tr); ctx.fill(); ctx.restore();
+      ctx.fillStyle = 'rgba(91,140,255,.22)'; ctx.beginPath(); ctx.moveTo(tx - tr, cy + tr); for (let x = -tr; x <= tr; x += 4) ctx.lineTo(tx + x, top + Math.sin(x / 9 + t * 2.4) * 2.2); ctx.lineTo(tx + tr, cy + tr); ctx.fill(); ctx.restore();
       ctx.strokeStyle = C.up; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(tx, cy, tr, 0, 7); ctx.stroke();
       ctx.strokeStyle = C.line; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(tx, cy, tr + 9, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2); ctx.stroke(); // round timer
       ctx.strokeStyle = C.up; ctx.beginPath(); ctx.arc(tx, cy, tr + 9, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - round / 5.2)); ctx.stroke();
@@ -61,7 +61,7 @@
       // coin cards with their own little charts
       coins.forEach((c, i) => {
         const y = cys[i] - ch / 2;
-        ctx.fillStyle = C.bg2; ctx.strokeStyle = c.flash > 0 ? `rgba(95,227,176,${0.3 + c.flash * 0.7})` : C.line; ctx.lineWidth = 1.5; rr(ctx, cx, y, cw, ch, 14); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = C.bg2; ctx.strokeStyle = c.flash > 0 ? `rgba(91,140,255,${0.3 + c.flash * 0.7})` : C.line; ctx.lineWidth = 1.5; rr(ctx, cx, y, cw, ch, 14); ctx.fill(); ctx.stroke();
         ctx.textAlign = 'left'; ctx.fillStyle = C.fg; ctx.font = '600 12px Sora, sans-serif'; ctx.fillText(c.n, cx + 12, y + 20);
         ctx.textAlign = 'right'; ctx.fillStyle = C.dim; ctx.font = '9.5px JetBrains Mono, monospace'; ctx.fillText(c.p, cx + cw - 12, y + 20);
         const lo = Math.min(...c.px), hi = Math.max(...c.px), sx = (j) => cx + 12 + (j / 33) * (cw - 24), sy = (v) => y + 30 + (1 - (v - lo) / (hi - lo || 1)) * 24;
@@ -142,10 +142,10 @@
       // tank
       ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.strokeStyle = C.line; ctx.lineWidth = 1.5; rr(ctx, cx - tw / 2, ty, tw, th, 14); ctx.fill(); ctx.stroke();
       ctx.save(); rr(ctx, cx - tw / 2, ty, tw, th, 14); ctx.clip(); const s0 = surf();
-      const g = ctx.createLinearGradient(0, s0, 0, ty + th); g.addColorStop(0, 'rgba(95,227,176,.7)'); g.addColorStop(1, 'rgba(95,227,176,.18)');
+      const g = ctx.createLinearGradient(0, s0, 0, ty + th); g.addColorStop(0, 'rgba(91,140,255,.7)'); g.addColorStop(1, 'rgba(91,140,255,.18)');
       ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(cx - tw / 2, ty + th); for (let x = 0; x <= tw; x += 5) ctx.lineTo(cx - tw / 2 + x, s0 + Math.sin(x / 16 + t * 3) * 2 + Math.sin(x / 7 - t * 2) * 0.8); ctx.lineTo(cx + tw / 2, ty + th); ctx.fill();
-      const ry = ty + th - th * 0.2; ctx.setLineDash([3, 4]); ctx.strokeStyle = 'rgba(238,246,244,.4)'; ctx.beginPath(); ctx.moveTo(cx - tw / 2, ry); ctx.lineTo(cx + tw / 2, ry); ctx.stroke(); ctx.setLineDash([]); ctx.restore();
-      ctx.textAlign = 'left'; ctx.fillStyle = 'rgba(238,246,244,.6)'; ctx.font = '9px JetBrains Mono, monospace'; ctx.fillText('reserve', cx + tw / 2 + 6, ry + 3);
+      const ry = ty + th - th * 0.2; ctx.setLineDash([3, 4]); ctx.strokeStyle = 'rgba(232,241,255,.4)'; ctx.beginPath(); ctx.moveTo(cx - tw / 2, ry); ctx.lineTo(cx + tw / 2, ry); ctx.stroke(); ctx.setLineDash([]); ctx.restore();
+      ctx.textAlign = 'left'; ctx.fillStyle = 'rgba(232,241,255,.6)'; ctx.font = '9px JetBrains Mono, monospace'; ctx.fillText('reserve', cx + tw / 2 + 6, ry + 3);
       ctx.textAlign = 'center'; ctx.fillStyle = C.fg; ctx.font = '500 15px JetBrains Mono, monospace'; ctx.fillText((tsh * 3).toFixed(2) + ' SOL', cx, ty + 24);
       for (const d of drops) coinDot(ctx, d.x, d.y, 3.5);
       // pipes
@@ -155,7 +155,7 @@
         if (pouring) { ctx.strokeStyle = C.up; ctx.lineWidth = 3; ctx.setLineDash([10, 9]); ctx.lineDashOffset = -t * 90; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.bezierCurveTo(a[0], a[1] + 46, b2[0], b2[1] - 46, b2[0], b2[1]); ctx.stroke(); ctx.setLineDash([]); }
         ctx.lineCap = 'butt'; ctx.lineWidth = 1.5;
         ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.strokeStyle = pop[i] > 0.5 ? C.up : C.line; rr(ctx, bx, by, bw, bh, 12); ctx.fill(); ctx.stroke();
-        ctx.save(); rr(ctx, bx, by, bw, bh, 12); ctx.clip(); ctx.fillStyle = 'rgba(95,227,176,.3)'; const fy = by + bh * (1 - sh[i]); ctx.beginPath(); ctx.moveTo(bx, by + bh); for (let x = 0; x <= bw; x += 5) ctx.lineTo(bx + x, fy + Math.sin(x / 10 + t * 2.5 + i) * 1.4); ctx.lineTo(bx + bw, by + bh); ctx.fill(); ctx.restore();
+        ctx.save(); rr(ctx, bx, by, bw, bh, 12); ctx.clip(); ctx.fillStyle = 'rgba(91,140,255,.3)'; const fy = by + bh * (1 - sh[i]); ctx.beginPath(); ctx.moveTo(bx, by + bh); for (let x = 0; x <= bw; x += 5) ctx.lineTo(bx + x, fy + Math.sin(x / 10 + t * 2.5 + i) * 1.4); ctx.lineTo(bx + bw, by + bh); ctx.fill(); ctx.restore();
         ctx.fillStyle = C.fg; ctx.font = '500 11px JetBrains Mono, monospace'; ctx.fillText((sh[i] * 2).toFixed(2), mid, by + 18);
         ctx.fillStyle = C.fg; ctx.font = '600 12px Sora, sans-serif'; ctx.fillText(nm, mid, by + bh + 18);
         if (pop[i] > 0 && share > 0) { ctx.globalAlpha = Math.min(1, pop[i] * 2); ctx.fillStyle = C.up; ctx.font = '500 11px JetBrains Mono, monospace'; ctx.fillText('+' + (share * 3.2).toFixed(2), mid, by + 34 - (1 - pop[i]) * 8); ctx.globalAlpha = 1; }
@@ -194,9 +194,9 @@
       const all = pts.flatMap((p) => [p[0], p[1] * 0.96, p[1] * 1.08]); let hi = Math.max(...all), lo = Math.min(...all); const pad = (hi - lo) * 0.12; hi += pad; lo -= pad;
       const X = (i) => (i / (N - 1)) * (w - 70), Y = (v) => 14 + (1 - (v - lo) / (hi - lo)) * (h - 34);
       // trigger band between -4% and +8% of the average
-      ctx.beginPath(); pts.forEach((p, i) => ctx[i ? 'lineTo' : 'moveTo'](X(i), Y(p[1] * 1.08))); for (let i = pts.length - 1; i >= 0; i--) ctx.lineTo(X(i), Y(pts[i][1] * 0.96)); ctx.closePath(); ctx.fillStyle = 'rgba(127,151,150,.08)'; ctx.fill();
+      ctx.beginPath(); pts.forEach((p, i) => ctx[i ? 'lineTo' : 'moveTo'](X(i), Y(p[1] * 1.08))); for (let i = pts.length - 1; i >= 0; i--) ctx.lineTo(X(i), Y(pts[i][1] * 0.96)); ctx.closePath(); ctx.fillStyle = 'rgba(125,139,176,.08)'; ctx.fill();
       const line = (f, col, lw, dash) => { ctx.beginPath(); pts.forEach((p, i) => ctx[i ? 'lineTo' : 'moveTo'](X(i), Y(f(p)))); ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.setLineDash(dash || []); ctx.stroke(); ctx.setLineDash([]); };
-      line((p) => p[1] * 1.08, 'rgba(255,92,122,.5)', 1, [4, 5]); line((p) => p[1] * 0.96, 'rgba(95,227,176,.5)', 1, [4, 5]);
+      line((p) => p[1] * 1.08, 'rgba(255,92,122,.5)', 1, [4, 5]); line((p) => p[1] * 0.96, 'rgba(91,140,255,.5)', 1, [4, 5]);
       line((p) => p[1], C.dim, 1.2); line((p) => p[0], C.fg, 2);
       const last = pts.length - 1, lx = X(last);
       ctx.font = '10px JetBrains Mono, monospace'; ctx.textAlign = 'left';
@@ -204,7 +204,7 @@
       ctx.fillStyle = C.up; ctx.fillText('−4% support', lx + 8, Y(pts[last][1] * 0.96) + 3);
       ctx.fillStyle = C.dim; ctx.fillText('average', lx + 8, Y(pts[last][1]) + 3);
       ctx.fillStyle = C.fg; ctx.beginPath(); ctx.arc(lx, Y(pts[last][0]), 4, 0, 7); ctx.fill();
-      ctx.strokeStyle = 'rgba(238,246,244,.35)'; ctx.beginPath(); ctx.arc(lx, Y(pts[last][0]), 4 + (tick % 10) * 0.9, 0, 7); ctx.stroke();
+      ctx.strokeStyle = 'rgba(232,241,255,.35)'; ctx.beginPath(); ctx.arc(lx, Y(pts[last][0]), 4 + (tick % 10) * 0.9, 0, 7); ctx.stroke();
       ctx.textAlign = 'center'; ctx.font = '12px JetBrains Mono, monospace';
       for (const m of marks) { if (m.i < 0 || m.i > last) continue; const x = X(m.i), y = Y(pts[m.i][0]);
         if (m.k === 'trim') { ctx.fillStyle = C.down; ctx.fillText('▼', x, y - 10); } else { ctx.fillStyle = m.k === 'pulse' ? C.dim : C.up; ctx.fillText(m.k === 'pulse' ? '•' : '▲', x, y + 18); } }
@@ -231,7 +231,7 @@
         const { ctx, w, h } = hidpi(cv); ctx.clearRect(0, 0, w, h);
         const lo = 0.9, hi = 1.16, X = (i) => 6 + (i / (N - 1)) * (w - 12), Y = (p) => 6 + (1 - (p - lo) / (hi - lo)) * (h - 12);
         ctx.strokeStyle = C.line; ctx.setLineDash([3, 4]); ctx.beginPath(); ctx.moveTo(6, Y(1)); ctx.lineTo(w - 6, Y(1)); ctx.stroke();
-        if (k !== 'pulse') { const lv = k === 'support' ? 0.96 : 1.08; ctx.strokeStyle = k === 'support' ? 'rgba(95,227,176,.55)' : 'rgba(255,92,122,.55)'; ctx.beginPath(); ctx.moveTo(6, Y(lv)); ctx.lineTo(w - 6, Y(lv)); ctx.stroke(); }
+        if (k !== 'pulse') { const lv = k === 'support' ? 0.96 : 1.08; ctx.strokeStyle = k === 'support' ? 'rgba(91,140,255,.55)' : 'rgba(255,92,122,.55)'; ctx.beginPath(); ctx.moveTo(6, Y(lv)); ctx.lineTo(w - 6, Y(lv)); ctx.stroke(); }
         ctx.setLineDash([]);
         const hd = Math.min(N - 1, Math.floor(head));
         ctx.strokeStyle = C.fg; ctx.lineWidth = 1.8; ctx.lineJoin = 'round'; ctx.beginPath();

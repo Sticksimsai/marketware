@@ -11,7 +11,7 @@
   ];
   // Plain letter tiles in each wallet's colour (not their logos).
   const tile = (bg, fg, ch) => `<svg viewBox="0 0 32 32" width="26" height="26"><rect width="32" height="32" rx="8" fill="${bg}"/><text x="16" y="21.5" font-size="14" font-weight="600" text-anchor="middle" fill="${fg}" font-family="IBM Plex Sans, system-ui, sans-serif">${ch}</text></svg>`;
-  const ICON = { phantom: tile('#ab9ff2', '#1c1640', 'P'), solflare: tile('#fc7227', '#2a1204', 'S'), backpack: tile('#e33e3f', '#2a0909', 'B'), demo: tile('#2a2b2f', '#5fe3b0', 'D') };
+  const ICON = { phantom: tile('#ab9ff2', '#1c1640', 'P'), solflare: tile('#fc7227', '#2a1204', 'S'), backpack: tile('#e33e3f', '#2a0909', 'B'), demo: tile('#2a2b2f', '#5b8cff', 'D') };
   const subs = [];
   const W = { address: null, provider: null, balance: null, walletId: null, dryRun: false };
   const emit = () => { render(); subs.forEach((f) => { try { f(W); } catch {} }); };

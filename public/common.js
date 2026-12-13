@@ -30,7 +30,7 @@ const clock = (t) => {
 };
 
 // The mark: the Stonkware pixel computer, with an M on its screen that gives way to a candle chart and back.
-const LOGO = `<svg class="mwlogo" width="30" height="30" viewBox="0 0 26 26" shape-rendering="crispEdges" aria-hidden="true"><rect x="1" y="1" width="24" height="1" fill="#e8f1ff"/><rect x="0" y="2" width="26" height="19" fill="#e8f1ff"/><rect x="1" y="21" width="24" height="1" fill="#e8f1ff"/><rect x="4" y="22" width="18" height="2" fill="#b9c8ea"/><rect x="6" y="24" width="14" height="1" fill="#1a2540"/><rect x="4" y="3" width="18" height="1" fill="#03070f"/><rect x="3" y="4" width="20" height="11" fill="#03070f"/><rect x="4" y="15" width="18" height="1" fill="#03070f"/><g class="mw-m"><rect x="8" y="6" width="2" height="7" fill="#5fe3b0"/><rect x="16" y="6" width="2" height="7" fill="#5fe3b0"/><rect x="10" y="7" width="1" height="2" fill="#5fe3b0"/><rect x="15" y="7" width="1" height="2" fill="#5fe3b0"/><rect x="11" y="8" width="1" height="2" fill="#5fe3b0"/><rect x="14" y="8" width="1" height="2" fill="#5fe3b0"/><rect x="12" y="9" width="2" height="2" fill="#5fe3b0"/></g><g class="mw-c" style="--i:0"><rect x="5" y="10" width="1" height="4" fill="#5fe3b0" opacity=".55"/><rect x="5" y="11" width="1" height="2" fill="#5fe3b0"/></g><g class="mw-c" style="--i:1"><rect x="7" y="9" width="1" height="4" fill="#5fe3b0" opacity=".55"/><rect x="7" y="10" width="1" height="3" fill="#5fe3b0"/></g><g class="mw-c" style="--i:2"><rect x="9" y="9" width="1" height="5" fill="#ff5c7a" opacity=".55"/><rect x="9" y="10" width="1" height="2" fill="#ff5c7a"/></g><g class="mw-c" style="--i:3"><rect x="11" y="10" width="1" height="4" fill="#ff5c7a" opacity=".55"/><rect x="11" y="11" width="1" height="3" fill="#ff5c7a"/></g><g class="mw-c" style="--i:4"><rect x="13" y="9" width="1" height="5" fill="#5fe3b0" opacity=".55"/><rect x="13" y="10" width="1" height="3" fill="#5fe3b0"/></g><g class="mw-c" style="--i:5"><rect x="15" y="7" width="1" height="5" fill="#5fe3b0" opacity=".55"/><rect x="15" y="8" width="1" height="3" fill="#5fe3b0"/></g><g class="mw-c" style="--i:6"><rect x="17" y="6" width="1" height="4" fill="#5fe3b0" opacity=".55"/><rect x="17" y="7" width="1" height="3" fill="#5fe3b0"/></g><g class="mw-c" style="--i:7"><rect x="19" y="6" width="1" height="5" fill="#ff5c7a" opacity=".55"/><rect x="19" y="7" width="1" height="2" fill="#ff5c7a"/></g><g class="mw-c" style="--i:8"><rect x="21" y="5" width="1" height="4" fill="#5fe3b0" opacity=".55"/><rect x="21" y="5" width="1" height="3" fill="#5fe3b0"/></g><rect x="5" y="5" width="2" height="1" fill="#e8f1ff"/><rect x="5" y="6" width="1" height="1" fill="#e8f1ff"/><rect x="20" y="12" width="1" height="1" fill="#e8f1ff"/><rect x="19" y="13" width="2" height="1" fill="#e8f1ff"/><rect x="3" y="18" width="1" height="2" fill="#1a2540"/><rect x="5" y="18" width="1" height="2" fill="#1a2540"/><rect x="7" y="18" width="1" height="2" fill="#1a2540"/><rect x="16" y="18" width="2" height="2" fill="#5fe3b0" class="mw-led"/><rect x="18" y="18" width="2" height="2" fill="#35c9e8"/><rect x="20" y="18" width="2" height="2" fill="#ff5c7a"/></svg>`;
+const LOGO = `<svg class="mwlogo" width="30" height="30" viewBox="0 0 26 26" shape-rendering="crispEdges" aria-hidden="true"><rect x="1" y="1" width="24" height="1" fill="#e8f1ff"/><rect x="0" y="2" width="26" height="19" fill="#e8f1ff"/><rect x="1" y="21" width="24" height="1" fill="#e8f1ff"/><rect x="4" y="22" width="18" height="2" fill="#b9c8ea"/><rect x="6" y="24" width="14" height="1" fill="#1a2540"/><rect x="4" y="3" width="18" height="1" fill="#03070f"/><rect x="3" y="4" width="20" height="11" fill="#03070f"/><rect x="4" y="15" width="18" height="1" fill="#03070f"/><g class="mw-m"><rect x="8" y="6" width="2" height="7" fill="#5b8cff"/><rect x="16" y="6" width="2" height="7" fill="#5b8cff"/><rect x="10" y="7" width="1" height="2" fill="#5b8cff"/><rect x="15" y="7" width="1" height="2" fill="#5b8cff"/><rect x="11" y="8" width="1" height="2" fill="#5b8cff"/><rect x="14" y="8" width="1" height="2" fill="#5b8cff"/><rect x="12" y="9" width="2" height="2" fill="#5b8cff"/></g><g class="mw-c" style="--i:0"><rect x="5" y="10" width="1" height="4" fill="#5b8cff" opacity=".55"/><rect x="5" y="11" width="1" height="2" fill="#5b8cff"/></g><g class="mw-c" style="--i:1"><rect x="7" y="9" width="1" height="4" fill="#5b8cff" opacity=".55"/><rect x="7" y="10" width="1" height="3" fill="#5b8cff"/></g><g class="mw-c" style="--i:2"><rect x="9" y="9" width="1" height="5" fill="#ff5c7a" opacity=".55"/><rect x="9" y="10" width="1" height="2" fill="#ff5c7a"/></g><g class="mw-c" style="--i:3"><rect x="11" y="10" width="1" height="4" fill="#ff5c7a" opacity=".55"/><rect x="11" y="11" width="1" height="3" fill="#ff5c7a"/></g><g class="mw-c" style="--i:4"><rect x="13" y="9" width="1" height="5" fill="#5b8cff" opacity=".55"/><rect x="13" y="10" width="1" height="3" fill="#5b8cff"/></g><g class="mw-c" style="--i:5"><rect x="15" y="7" width="1" height="5" fill="#5b8cff" opacity=".55"/><rect x="15" y="8" width="1" height="3" fill="#5b8cff"/></g><g class="mw-c" style="--i:6"><rect x="17" y="6" width="1" height="4" fill="#5b8cff" opacity=".55"/><rect x="17" y="7" width="1" height="3" fill="#5b8cff"/></g><g class="mw-c" style="--i:7"><rect x="19" y="6" width="1" height="5" fill="#ff5c7a" opacity=".55"/><rect x="19" y="7" width="1" height="2" fill="#ff5c7a"/></g><g class="mw-c" style="--i:8"><rect x="21" y="5" width="1" height="4" fill="#5b8cff" opacity=".55"/><rect x="21" y="5" width="1" height="3" fill="#5b8cff"/></g><rect x="5" y="5" width="2" height="1" fill="#e8f1ff"/><rect x="5" y="6" width="1" height="1" fill="#e8f1ff"/><rect x="20" y="12" width="1" height="1" fill="#e8f1ff"/><rect x="19" y="13" width="2" height="1" fill="#e8f1ff"/><rect x="3" y="18" width="1" height="2" fill="#1a2540"/><rect x="5" y="18" width="1" height="2" fill="#1a2540"/><rect x="7" y="18" width="1" height="2" fill="#1a2540"/><rect x="16" y="18" width="2" height="2" fill="#5b8cff" class="mw-led"/><rect x="18" y="18" width="2" height="2" fill="#39d5ff"/><rect x="20" y="18" width="2" height="2" fill="#ff5c7a"/></svg>`;
 const X_ICON = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M17.75 3h3.07l-6.7 7.66L22 21h-6.17l-4.83-6.32L5.47 21H2.4l7.17-8.2L2 3h6.33l4.37 5.77L17.75 3zm-1.08 16.2h1.7L7.4 4.73H5.58l11.09 14.47z"/></svg>';
 
 function chrome(active, { legend = false } = {}) {
@@ -64,7 +64,23 @@ function chrome(active, { legend = false } = {}) {
       <span class="r"><span class="dim">Every trade here is on-chain and listed. No back-to-back buys and sells.</span></span>`;
     document.body.append(f);
   }
-  api('/api/stats').then((s) => {
+  const bar = document.createElement('div');
+  bar.className = 'fwbar'; bar.innerHTML = '<span><i class="led"></i>MARKETWARE FW</span><span id="fw-eng">ENGINE …</span><span id="fw-net"></span><span id="fw-coins"></span><span id="fw-up"></span><span class="r" id="fw-clock"></span>';
+  document.body.append(bar);
+  let upAt = null;
+  const hms = (sec) => [Math.floor(sec / 3600), Math.floor(sec / 60) % 60, sec % 60].map((n) => String(n).padStart(2, '0')).join(':');
+  setInterval(() => {
+    const d = new Date(); document.getElementById('fw-clock').textContent = d.toISOString().slice(11, 19) + ' UTC';
+    if (upAt) document.getElementById('fw-up').textContent = 'UPTIME ' + hms(Math.floor((Date.now() - upAt) / 1000));
+  }, 1000);
+  const statsP = api('/api/stats');
+  boot(statsP);
+  statsP.then((s) => {
+    document.querySelector('.fwbar span').lastChild.textContent = 'MARKETWARE FW v' + (s.version || '0');
+    document.getElementById('fw-eng').textContent = 'ENGINE RUNNING';
+    document.getElementById('fw-net').textContent = s.dryRun ? 'SIMULATED CHAIN' : 'SOLANA MAINNET';
+    document.getElementById('fw-coins').textContent = `COINS ${s.coins}`;
+    upAt = Date.now() - (s.uptime || 0) * 1000;
     document.getElementById('dry').hidden = !s.dryRun;
     if (s.treasury) { const t = document.getElementById('trepill'); t.style.visibility = 'visible'; t.href = 'https://solscan.io/account/' + s.treasury; document.getElementById('trepilla').textContent = short(s.treasury); }
     if (s.x) document.getElementById('xslot').innerHTML = `<a class="xlink" href="${esc(s.x)}" target="_blank" rel="noopener" aria-label="Marketware on X">${X_ICON}</a>`;
@@ -110,6 +126,30 @@ const solOdo = (el, lamports, dp = 3) => odo(el, lam(lamports).toFixed(dp).repla
 const pairChip = (c) => `<span class="pchip">${c.quote_icon ? `<img src="${esc(c.quote_icon)}" alt="" loading="lazy">` : ''}<b>${esc(pairName(c))}</b></span>`;
 const coinImg = (c, cls = '') => c.image ? `<img class="${cls}" src="${esc(c.image)}" alt="" loading="lazy">` : `<span class="${cls} ph">${esc((c.symbol || '?')[0])}</span>`;
 
+// Power-on self test, once per visit: the checks are real (they wait on the stats call).
+function boot(statsP) {
+  let seen = false; try { seen = sessionStorage.getItem('mw_boot'); sessionStorage.setItem('mw_boot', '1'); } catch {}
+  if (seen || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const el = document.createElement('div'); el.className = 'bootscr';
+  el.innerHTML = `<div class="boot-in"><div class="boot-logo">${LOGO}</div><pre id="boot-log"></pre><div class="boot-bar"><i id="boot-fill"></i></div><div class="boot-skip">click to skip</div></div>`;
+  document.body.append(el);
+  const log = el.querySelector('#boot-log'), fill = el.querySelector('#boot-fill');
+  let done = false; const close = () => { if (done) return; done = true; el.classList.add('off'); setTimeout(() => el.remove(), 380); };
+  el.onclick = close; addEventListener('keydown', close, { once: true });
+  const line = (t, ms) => new Promise((r) => setTimeout(() => { if (!done) { log.textContent += t + '\n'; fill.style.width = Math.min(100, log.textContent.split('\n').length * 15) + '%'; } r(); }, ms));
+  (async () => {
+    await line('MARKETWARE FIRMWARE  (C) 2026', 120);
+    await line('MEMORY CHECK ........ OK', 220);
+    let s = null; try { s = await statsP; } catch {}
+    await line(`ENGINE .............. ${s ? 'RUNNING' : 'NO REPLY'}`, 200);
+    await line(`NETWORK ............. ${s ? (s.dryRun ? 'SIMULATED' : 'SOLANA MAINNET') : '?'}`, 200);
+    await line(`TREASURY ............ ${s && s.treasury ? short(s.treasury) + '  OK' : 'NOT FOUND'}`, 200);
+    await line(`COINS LIVE .......... ${s ? s.coins : '?'}`, 200);
+    await line('READY_', 260);
+    setTimeout(close, 520);
+  })();
+}
+
 function hidpi(canvas) {
   const r = canvas.getBoundingClientRect();
   const dpr = window.devicePixelRatio || 1;
@@ -142,7 +182,7 @@ function toCandles(ticks, ms) {
   return out;
 }
 
-const COL = { up: '#5fe3b0', down: '#ff5c7a', flat: '#3d5557', fg: '#eef6f4', dim: '#7f9796', grid: '#0b1716', amber: '#5fe3b0' };
+const COL = { up: '#5b8cff', down: '#ff5c7a', flat: '#3a466b', fg: '#e8f1ff', dim: '#7d8bb0', grid: '#0c1428', amber: '#5b8cff' };
 
 // The big chart: candles, beat/drip markers, beat volume bars, time axis, last price tag.
 function drawChart(canvas, ticks, events, ms) {

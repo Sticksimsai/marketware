@@ -185,9 +185,9 @@ function startMainChart() {
       const y = Y(liveC), up = liveC >= last.o, col = up ? COL.up : COL.down;
       ctx.setLineDash([2, 4]); ctx.strokeStyle = col; ctx.beginPath(); ctx.moveTo(0, y + 0.5); ctx.lineTo(w - padR + 4, y + 0.5); ctx.stroke(); ctx.setLineDash([]);
       ctx.fillStyle = col; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(w - padR + 6, y - 9, padR - 8, 18, 5) : ctx.rect(w - padR + 6, y - 9, padR - 8, 18); ctx.fill();
-      ctx.fillStyle = '#020506'; ctx.font = '500 10px JetBrains Mono, monospace'; ctx.fillText('$' + usd(liveC), w - padR + 11, y + 3.5);
+      ctx.fillStyle = '#03060f'; ctx.font = '500 10px JetBrains Mono, monospace'; ctx.fillText('$' + usd(liveC), w - padR + 11, y + 3.5);
     }
-    if (hover >= 0 && v[hover]) { const x = Math.round(X(hover)) + 0.5; ctx.strokeStyle = 'rgba(238,246,244,.25)'; ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, h - padB); ctx.stroke(); }
+    if (hover >= 0 && v[hover]) { const x = Math.round(X(hover)) + 0.5; ctx.strokeStyle = 'rgba(232,241,255,.25)'; ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, h - padB); ctx.stroke(); }
     ctx.fillStyle = COL.flat; ctx.font = '10px JetBrains Mono, monospace'; ctx.textAlign = 'center';
     const ev = Math.max(1, Math.round(90 / slot));
     v.forEach((c, i) => { if ((v.length - 1 - i) % ev || X(i) < 24) return; const d = new Date(c.t); ctx.fillText(`${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`, X(i), h - 5); });
