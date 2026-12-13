@@ -13,7 +13,7 @@ module.exports = {
   HIDDEN_MINTS: (process.env.HIDDEN_MINTS || '').split(',').map((s) => s.trim()).filter(Boolean), // coins not listed on the site
   PUBLIC_URL: process.env.PUBLIC_URL || '', // e.g. https://marketware.xyz (defaults to the request host)
   SITE_NAME: process.env.SITE_NAME || 'Marketware',
-  X_URL: process.env.X_URL || '',
+  X_URL: process.env.X_URL || 'https://x.com/TryMarketWare',
   MAIN_MINT: process.env.MAIN_MINT || '6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx', // token charted on the home page ($STONK until Marketware has its own)
 
   // Treasury: one wallet, topped up from outside, pays for market making on every coin.

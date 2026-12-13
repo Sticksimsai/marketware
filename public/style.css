@@ -879,3 +879,6 @@ body { background: radial-gradient(900px 480px at 85% -10%, rgba(91,140,255,.09)
 @media (max-width: 700px) { .bt-main { grid-template-columns: 1fr; } .bt-side { order: -1; } .bt-logo { display: none; } .bt-keys span:nth-child(-n+3) { display: none; } }
 .bl-r { max-height: none; font-size: 13px; } .bl-r i { height: 70%; max-height: 26px; }
 .bt-side #bt-log { font-size: 13px; } .bt-kv { padding: 5px 10px; }
+.xlink { width: 34px; height: 34px; justify-content: center; margin-left: 10px; background: var(--bg-2); border: 1px solid var(--line-2); color: var(--fg); clip-path: polygon(4px 0, calc(100% - 4px) 0, 100% 4px, 100% calc(100% - 4px), calc(100% - 4px) 100%, 4px 100%, 0 calc(100% - 4px), 0 4px); transition: background .15s, color .15s; }
+.xlink:hover { background: var(--fg); color: #030814; }
+@media (max-width: 600px) { .xlink { width: 30px; height: 30px; margin-left: 4px; } }
