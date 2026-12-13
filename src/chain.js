@@ -385,6 +385,17 @@ async function buildLaunch({ user, name, symbol, uri, quoteMint, devBuyB, buyAft
   return { mint: mint.publicKey.toBase58(), pool: a.pool.toBase58(), txs: [Buffer.from(tx.serialize()).toString('base64')] };
 }
 
+// What StonkFun's platform charges on a launch with this pair token, read from the chain (rates in parts per million).
+async function launchFees(quoteMint) {
+  const pr = await launchPricing(quoteMint);
+  const [pi, ci] = await Promise.all([conn.getAccountInfo(pk(pr.platformId)), pr.configId ? conn.getAccountInfo(pk(pr.configId)) : null]);
+  const out = { platformId: pr.platformId, configId: pr.configId, migrateType: pr.migrateType, cpmmCreatorFeeOn: pr.cpmmCreatorFeeOn, supply: pr.supply, totalSellA: pr.totalSellA, raise: pr.totalFundRaisingB, transferFee: null, vesting: 0 };
+  const num = (v) => (v == null ? null : Number(v.toString()));
+  if (pi) { const d = ray.PlatformConfig.decode(pi.data); Object.assign(out, { platformName: String(d.name || '').replace(/\0/g, '').trim(), platformFeePpm: num(d.feeRate), creatorFeePpm: num(d.creatorFeeRate), lpPlatformPpm: num(d.platformScale), lpCreatorPpm: num(d.creatorScale), lpBurnPpm: num(d.burnScale), platformFeeWallet: d.platformClaimFeeWallet.toBase58() }); }
+  if (ci) { const d = ray.LaunchpadConfig.decode(ci.data); Object.assign(out, { protocolFeePpm: num(d.tradeFeeRate), migrateFee: num(d.migrateFee) }); }
+  return out;
+}
+
 // Send the creator-signed launch transactions in order.
 async function submitSigned(txsB64, expect) {
   const sigs = [];
@@ -458,5 +469,5 @@ async function marketTrades(mint, until, quoteMint) {
 
 module.exports = {
   SOL, solBalance, mintProgram, mintDecimals, tokenBalance, lamportsPerUnit, buildUserSwap,
-  launchPairs, launchPricing, coinPrice, buy, sell, buildLaunch, submitSigned, marketTrades,
+  launchPairs, launchPricing, coinPrice, buy, sell, buildLaunch, submitSigned, marketTrades, launchFees,
 };

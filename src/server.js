@@ -325,6 +325,17 @@ app.get('/api/terminal', async (_req, res) => {
   } catch (e) { console.error('[terminal]', e.message); res.status(500).json({ error: 'terminal data unavailable' }); }
 });
 
+// Read-only pre-launch check: StonkFun's on-chain fee settings for a pair, and what the treasury can fund.
+app.get('/api/preflight', async (req, res) => {
+  try {
+    const quote = String(req.query.quote || 'So11111111111111111111111111111111111111112');
+    const out = { dryRun: cfg.DRY_RUN, rpc: /helius/i.test(cfg.RPC_URL) ? 'helius' : /mainnet-beta\.solana\.com/.test(cfg.RPC_URL) ? 'public' : 'custom', quote };
+    out.fees = chain.launchFees ? await chain.launchFees(quote) : null;
+    out.treasury = await engine.treasuryAddress();
+    res.json(out);
+  } catch (e) { console.error('[preflight]', e.message); res.status(500).json({ error: e.message }); }
+});
+
 app.get('/api/stats', async (_req, res) => {
   const [s] = await db.q("select count(*)::int as coins from projects where status='live' and hidden=false");
   res.json({ ...s, version: require('../package.json').version, uptime: Math.floor(process.uptime()), dryRun: cfg.DRY_RUN, site: cfg.SITE_NAME, x: cfg.X_URL || null, treasury: await engine.treasuryAddress() });
