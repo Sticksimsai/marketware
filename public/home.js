@@ -259,85 +259,129 @@ function startTags() {
   }).catch(() => { document.querySelector('.tagsec').hidden = true; });
 }
 
-// ---- Hero explainer: an 18-second loop that plays like a video. One example coin launches, the
-// treasury drops SOL into its budget, then the three rules trade an example chart. Not live data. ----
+// ---- Hero explainer: an 18-second loop that plays like a video. The example coin $MARKET launches,
+// the treasury drops SOL into its budget, then the three rules trade an example chart. Not live data. ----
 function startExplainer() {
   const cv = document.getElementById('v-cv'); if (!cv) return;
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches, DUR = 18;
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches, DUR = 18, T0 = 5, TL = 9;
   const K = { fg: '#e8f1ff', dim: '#7d8bb0', line: '#1a2644', up: '#5b8cff', cy: '#39d5ff', dn: '#ff4d6d', bg: '#070c1a' };
-  // the example price path, its moving average, and where each rule fires
+  const logo = new Image(); logo.src = '/logo.png';
+  // the example price path, its moving average, candles, and where each rule fires
   const N = 120, px = [], ema = []; let e = 1;
-  for (let i = 0; i < N; i++) { const x = i / (N - 1); const p = 1 - 0.085 * Math.exp(-Math.pow((x - 0.27) / 0.07, 2)) + 0.14 * Math.exp(-Math.pow((x - 0.78) / 0.075, 2)) + Math.sin(i * 1.3) * 0.006 + Math.sin(i * 0.45) * 0.007; px.push(p); e += 0.05 * (p - e); ema.push(e); }
-  const iSup = px.findIndex((p, i) => p < ema[i] * 0.96), iTrim = px.findIndex((p, i) => p > ema[i] * 1.08), iP1 = Math.round(N * 0.5), iP2 = Math.round(N * 0.59);
-  const SC = [[0, 2.2, 'LAUNCH', 'A coin launches on StonkFun, paired with a stock like NVDAX.'], [2.2, 5, 'FUNDING DROP', 'The treasury drops SOL into the coin\'s budget. Creators and holders pay nothing.'],
-    [5, 8.2, 'SUPPORT', 'Price dips 4% under its average: the market maker buys.'], [8.2, 10.6, 'PULSE', 'Chart goes quiet: a small buy every minute.'],
-    [10.6, 14, 'TRIM', 'Price spikes 8% over its average: it sells a fifth of what it holds.'], [14, 18, 'NEXT ROUND', 'Every 15 minutes the treasury drops again, split equally across coins.']];
-  let t = 0, paused = still, last = performance.now(), lastScene = -1;
+  for (let i = 0; i < N; i++) { const x = i / (N - 1); const p = 1 - 0.085 * Math.exp(-Math.pow((x - 0.27) / 0.07, 2)) + 0.14 * Math.exp(-Math.pow((x - 0.78) / 0.075, 2)) + Math.sin(i * 1.3) * 0.007 + Math.sin(i * 0.45) * 0.008 + Math.sin(i * 2.9) * 0.004; px.push(p); e += 0.05 * (p - e); ema.push(e); }
+  const G = 3, NC = N / G; // points per candle
+  const iSup = px.findIndex((p, i) => p < ema[i] * 0.96), iTrim = px.findIndex((p, i) => p > ema[i] * 1.08), iP1 = Math.round(N * 0.5), iP2 = Math.round(N * 0.56), iP3 = Math.round(N * 0.62);
+  const tOf = (i) => T0 + (i / (N - 1)) * TL;
+  const FIRES = [[iSup, 'support', 'SUPPORT BUY'], [iP1, 'pulse', 'PULSE'], [iP2, 'pulse', ''], [iP3, 'pulse', ''], [iTrim, 'trim', 'TRIM SELL']];
+  const SC = [[0, 2.2, 'LAUNCH', '$MARKET launches on StonkFun, paired with a stock like NVDAX.'], [2.2, 5, 'FUNDING DROP', 'The treasury drops SOL into its budget. Creators and holders pay nothing.'],
+    [5, 8.2, 'SUPPORT', 'Price dips 4% under its average: the market maker buys.'], [8.2, 10.9, 'PULSE', 'Chart goes quiet: a small buy every minute.'],
+    [10.9, 14, 'TRIM', 'Price spikes 8% over its average: it sells a fifth of what it holds.'], [14, 18, 'NEXT ROUND', 'Every 15 minutes the treasury drops again, split equally across coins.']];
+  let t = 0, paused = still, last = performance.now(), lastScene = -1, capFull = '', capAt = 0;
   const ease = (k) => 1 - Math.pow(1 - Math.max(0, Math.min(1, k)), 3), cl = (k) => Math.max(0, Math.min(1, k));
+  const back = (k) => { k = cl(k); const c = 2.2; return 1 + (c + 1) * Math.pow(k - 1, 3) + c * Math.pow(k - 1, 2); }; // overshoot
   const rr = (ctx, x, y, w, h, r) => { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); };
-  function draw() {
+  const pix = (ctx, x, y, s, col) => { ctx.fillStyle = col; ctx.fillRect(Math.round(x - s / 2), Math.round(y - s / 2), s, s); };
+  function draw(now) {
     const { ctx, w, h } = hidpi(cv); ctx.clearRect(0, 0, w, h);
-    // state at time t
-    const head = cl((t - 5) / 9) * (N - 1), hi = Math.floor(head);
+    const head = cl((t - T0) / TL) * (N - 1), hi = Math.floor(head), trading = t >= T0;
     const drop1 = cl((t - 2.4) / 2.2), drop2 = cl((t - 14.4) / 2.4);
-    let budget = 0.25 * ease(drop1), held = 0;
-    const fire = (i, f) => { if (t >= 5 && hi >= i) f(); };
-    fire(iSup, () => { const a = budget * 0.15; budget -= a; held += a / px[iSup]; });
-    fire(iP1, () => { const a = budget * 0.03; budget -= a; held += a / px[iP1]; }); fire(iP2, () => { const a = budget * 0.03; budget -= a; held += a / px[iP2]; });
-    fire(iTrim, () => { const q = held * 0.2; held -= q; budget += q * px[iTrim]; });
+    // budget and holdings as of now, with each trade's size remembered for its label
+    let budget = 0.25 * ease(drop1), held = 0; const amt = {};
+    for (const [i, kind] of FIRES) { if (!trading || hi < i) continue;
+      if (kind === 'trim') { const q = held * 0.2; held -= q; budget += q * px[i]; amt[i] = q * px[i]; }
+      else { const a2 = budget * (kind === 'support' ? 0.15 : 0.03); budget -= a2; held += a2 / px[i]; amt[i] = a2; } }
     budget += 0.21 * ease(drop2);
     const cur = px[Math.min(N - 1, hi)], heldSol = held * cur;
-    // top strip: treasury, the coin, its budget and holdings
-    const pad = 10, topH = 46;
-    ctx.font = '10px Silkscreen, JetBrains Mono, monospace'; ctx.textBaseline = 'alphabetic';
-    const box = (x, wd, label, val, col, pop = 1) => { ctx.globalAlpha = pop; ctx.fillStyle = K.bg; ctx.strokeStyle = K.line; ctx.lineWidth = 1; rr(ctx, x, pad, wd, topH, 4); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = K.dim; ctx.font = '9px Silkscreen, JetBrains Mono, monospace'; ctx.textAlign = 'left'; ctx.fillText(label, x + 9, pad + 16);
-      ctx.fillStyle = col; ctx.font = '500 14px JetBrains Mono, monospace'; ctx.fillText(val, x + 9, pad + 35); ctx.globalAlpha = 1; };
-    const bw = (w - pad * 2 - 16) / 3, tre = 1.25 - 0.25 * ease(drop1) - 0.21 * ease(drop2) + 0.02 * Math.floor(t);
-    box(pad, bw, 'TREASURY', tre.toFixed(2) + ' SOL', K.fg);
-    const pop = ease(t / 0.6);
-    box(pad + bw + 8, bw, '$CHIP BUDGET', budget.toFixed(3) + ' SOL', K.cy, pop);
-    box(pad + (bw + 8) * 2, bw, 'HOLDS', heldSol.toFixed(3) + ' SOL', K.fg, pop);
-    // the drop: SOL travelling from the treasury box to the budget box
-    const drops = (k) => { if (k <= 0 || k >= 1) return; for (let d = 0; d < 5; d++) { const q = cl(k * 1.5 - d * 0.1); if (q <= 0 || q >= 1) continue; const x0 = pad + bw - 16, x1 = pad + bw + 30, x = x0 + (x1 - x0) * q, y = pad + topH / 2 - Math.sin(q * Math.PI) * 16 + 4;
-      ctx.fillStyle = K.cy; ctx.fillRect(Math.round(x) - 3, Math.round(y) - 3, 6, 6); ctx.fillStyle = 'rgba(57,213,255,.3)'; ctx.fillRect(Math.round(x) - 9, Math.round(y) - 2, 5, 4); } };
-    drops(drop1); drops(drop2);
-    if ((drop1 > 0 && drop1 < 1) || (drop2 > 0 && drop2 < 1)) { ctx.strokeStyle = K.cy; ctx.lineWidth = 1.5; rr(ctx, pad + bw + 8, pad, bw, topH, 4); ctx.stroke(); }
-    // chart
-    const cx0 = pad, cy0 = pad + topH + 14, cw = w - pad * 2 - 54, chh = h - cy0 - 8, lo = 0.88, hiP = 1.17, X = (i) => cx0 + (i / (N - 1)) * cw, Y = (p) => cy0 + (1 - (p - lo) / (hiP - lo)) * chh;
+    // layout
+    const pad = 10, topH = 48, bw = (w - pad * 2 - 16) / 3, bxs = [pad, pad + bw + 8, pad + (bw + 8) * 2];
+    const cx0 = pad, cy0 = pad + topH + 16, cw = w - pad * 2 - 56, volH = 26, chh = h - cy0 - 8 - volH, lo = 0.88, hiP = 1.17;
+    const X = (i) => cx0 + (i / (N - 1)) * cw, Y = (p) => cy0 + (1 - (p - lo) / (hiP - lo)) * chh;
+    const budC = [bxs[1] + bw / 2, pad + topH / 2];
+    // recent trade, for shakes and flashes
+    let hot = null; for (const [i, kind] of FIRES) { const dt = t - tOf(i); if (trading && dt >= 0 && dt < 0.9) hot = { i, kind, dt }; }
+    const dropping = (drop1 > 0 && drop1 < 1) || (drop2 > 0 && drop2 < 1), dk = drop1 > 0 && drop1 < 1 ? drop1 : drop2;
+    // top strip
+    const box = (n, label, val, col, pop, fill, flash, shake) => { const x = bxs[n] + (shake || 0); ctx.globalAlpha = cl(pop); const sc = 0.9 + 0.1 * back(pop);
+      ctx.save(); ctx.translate(x + bw / 2, pad + topH / 2); ctx.scale(sc, sc); ctx.translate(-bw / 2, -topH / 2);
+      ctx.fillStyle = K.bg; ctx.strokeStyle = flash || K.line; ctx.lineWidth = flash ? 1.5 : 1; rr(ctx, 0, 0, bw, topH, 4); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = K.dim; ctx.font = '9px Silkscreen, JetBrains Mono, monospace'; ctx.textAlign = 'left'; ctx.fillText(label, 9, 16);
+      ctx.fillStyle = col; ctx.font = '500 14px JetBrains Mono, monospace'; ctx.fillText(val, 9, 34);
+      ctx.fillStyle = K.line; ctx.fillRect(9, topH - 8, bw - 18, 3); ctx.fillStyle = col; ctx.fillRect(9, topH - 8, (bw - 18) * cl(fill), 3);
+      ctx.restore(); ctx.globalAlpha = 1; };
+    const tre = 1.25 - 0.25 * ease(drop1) - 0.21 * ease(drop2) + 0.02 * Math.floor(t);
+    box(0, 'TREASURY', tre.toFixed(2) + ' SOL', K.fg, 1, tre / 1.6, dropping ? K.cy : null, dropping ? Math.sin(now / 28) * 1.2 : 0);
+    box(1, '$MARKET BUDGET', budget.toFixed(3) + ' SOL', K.cy, t / 0.5, budget / 0.5, dropping || (hot && hot.dt < 0.5) ? (hot && hot.kind === 'trim' ? K.dn : K.cy) : null, hot && hot.dt < 0.25 ? Math.sin(now / 20) * 1.5 : 0);
+    box(2, 'HOLDS', heldSol.toFixed(3) + ' SOL', K.fg, (t - 0.15) / 0.5, heldSol / 0.08, hot && hot.kind !== 'trim' && hot.dt > 0.35 && hot.dt < 0.8 ? K.up : null);
+    // the drop: a stream of SOL pixels arcing from the treasury into the budget, then a rising total
+    if (dropping) {
+      for (let d = 0; d < 11; d++) { const q = dk * 1.7 - d * 0.07; if (q <= 0 || q >= 1) continue; const x0 = bxs[0] + bw - 22, x1 = bxs[1] + 26, x = x0 + (x1 - x0) * q, y = pad + topH / 2 + 4 - Math.sin(q * Math.PI) * (16 + (d % 3) * 4);
+        pix(ctx, x - 8, y + (q < 0.5 ? 2 : -2), 4, 'rgba(57,213,255,.3)'); pix(ctx, x, y, 6, K.cy); }
+      const lab = drop1 > 0 && drop1 < 1 ? '+0.250 SOL' : '+0.210 SOL'; ctx.globalAlpha = cl(dk * 3) * cl((1 - dk) * 3); ctx.fillStyle = K.cy; ctx.font = '10px Silkscreen, JetBrains Mono, monospace'; ctx.textAlign = 'center'; ctx.fillText(lab, budC[0], pad + topH + 13 - dk * 6); ctx.globalAlpha = 1;
+    }
+    // chart grid, drifting slowly so the screen never sits still
     ctx.strokeStyle = K.line; ctx.lineWidth = 1; for (let g = 0; g <= 3; g++) { const y = Math.round(cy0 + (chh * g) / 3) + 0.5; ctx.beginPath(); ctx.moveTo(cx0, y); ctx.lineTo(cx0 + cw, y); ctx.stroke(); }
-    if (t < 5) { // before trading starts: the launch badge
-      const k = ease(t / 0.7); ctx.globalAlpha = k * (t > 4.4 ? cl((5 - t) / 0.6) : 1);
-      const bx = w / 2 - 110, by = cy0 + chh / 2 - 34 + (1 - k) * 14; ctx.fillStyle = K.bg; ctx.strokeStyle = K.up; ctx.lineWidth = 1.5; rr(ctx, bx, by, 220, 68, 6); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = K.up; ctx.fillRect(bx + 12, by + 12, 44, 44); ctx.fillStyle = '#030814'; ctx.font = '700 22px Sora, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('C', bx + 34, by + 42);
-      ctx.textAlign = 'left'; ctx.fillStyle = K.fg; ctx.font = '600 15px Sora, sans-serif'; ctx.fillText('$CHIP', bx + 68, by + 28);
-      ctx.fillStyle = K.dim; ctx.font = '11px Sora, sans-serif'; ctx.fillText('Paired with NVDAX', bx + 68, by + 46);
-      ctx.fillStyle = K.cy; ctx.font = '9px Silkscreen, JetBrains Mono, monospace'; ctx.fillText(t > 1.1 ? '● LIVE ON STONKFUN' : 'APPROVING…', bx + 68, by + 60); ctx.globalAlpha = 1;
+    const drift = (now / 60) % 48; ctx.strokeStyle = 'rgba(26,38,68,.55)'; for (let x = cx0 + 48 - drift; x < cx0 + cw; x += 48) { ctx.beginPath(); ctx.moveTo(Math.round(x) + 0.5, cy0); ctx.lineTo(Math.round(x) + 0.5, cy0 + chh + volH); ctx.stroke(); }
+    if (!trading) { // the launch card: springs in, signs, goes live, then flies up into the budget box
+      const out = cl((t - 4.3) / 0.7), k = back(t / 0.55), bx = w / 2 - 118, by0 = cy0 + chh / 2 - 30;
+      const sx = 1 - 0.75 * ease(out), ox = (budC[0] - w / 2) * ease(out), oy = (budC[1] - (by0 + 37)) * ease(out);
+      ctx.save(); ctx.globalAlpha = cl(t / 0.25) * (1 - out * out); ctx.translate(w / 2 + ox, by0 + 37 + oy + (1 - k) * 26); ctx.scale(sx * (0.6 + 0.4 * k), sx * (0.6 + 0.4 * k)); ctx.translate(-118, -37);
+      const live = t > 1.25; ctx.fillStyle = K.bg; ctx.strokeStyle = live ? K.cy : K.up; ctx.lineWidth = 1.5; rr(ctx, 0, 0, 236, 74, 6); ctx.fill(); ctx.stroke();
+      if (logo.complete && logo.naturalWidth) ctx.drawImage(logo, 6, 5, 64, 64); else { ctx.fillStyle = K.up; ctx.fillRect(14, 14, 46, 46); }
+      const name = '$MARKET'.slice(0, Math.max(0, Math.floor((t - 0.35) / 0.07)));
+      ctx.textAlign = 'left'; ctx.fillStyle = K.fg; ctx.font = '600 16px Sora, sans-serif'; ctx.fillText(name + (name.length < 7 && Math.floor(now / 120) % 2 ? '_' : ''), 76, 28);
+      ctx.fillStyle = K.dim; ctx.font = '11px Sora, sans-serif'; if (t > 0.9) ctx.fillText('Paired with NVDAX', 76, 46);
+      ctx.font = '9px Silkscreen, JetBrains Mono, monospace';
+      if (live) { ctx.fillStyle = K.cy; ctx.fillText((Math.floor(now / 350) % 2 ? '●' : '○') + ' LIVE ON STONKFUN', 76, 63); }
+      else if (t > 0.9) { ctx.fillStyle = K.dim; ctx.fillText('SIGNING', 76, 63); for (let b = 0; b < 8; b++) { ctx.fillStyle = b < (t - 0.9) / 0.045 ? K.up : K.line; ctx.fillRect(128 + b * 8, 56, 6, 7); } }
+      ctx.restore();
+      if (live && t < 1.9) { const q = (t - 1.25) / 0.65; ctx.strokeStyle = K.cy; ctx.globalAlpha = 1 - q; ctx.lineWidth = 2; ctx.strokeRect(bx - q * 26, by0 - q * 18, 236 + q * 52, 74 + q * 36); ctx.globalAlpha = 1; }
     } else {
-      const dash = (f, col) => { ctx.setLineDash([3, 4]); ctx.strokeStyle = col; ctx.beginPath(); for (let i = 0; i <= hi; i++) ctx[i ? 'lineTo' : 'moveTo'](X(i), Y(f(i))); ctx.stroke(); ctx.setLineDash([]); };
-      dash((i) => ema[i] * 1.08, 'rgba(255,77,109,.55)'); dash((i) => ema[i] * 0.96, 'rgba(91,140,255,.6)');
+      const dash = (f, col) => { ctx.setLineDash([3, 4]); ctx.lineDashOffset = -now / 60; ctx.strokeStyle = col; ctx.lineWidth = 1; ctx.beginPath(); for (let i = 0; i <= hi; i++) ctx[i ? 'lineTo' : 'moveTo'](X(i), Y(f(i))); ctx.stroke(); ctx.setLineDash([]); };
+      dash((i) => ema[i] * 1.08, 'rgba(255,77,109,.6)'); dash((i) => ema[i] * 0.96, 'rgba(91,140,255,.65)');
       ctx.strokeStyle = K.dim; ctx.lineWidth = 1; ctx.beginPath(); for (let i = 0; i <= hi; i++) ctx[i ? 'lineTo' : 'moveTo'](X(i), Y(ema[i])); ctx.stroke();
-      const fx = hi + (head - hi), fy = px[hi] + ((px[Math.min(N - 1, hi + 1)] - px[hi]) * (head - hi));
-      ctx.strokeStyle = K.fg; ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.beginPath(); for (let i = 0; i <= hi; i++) ctx[i ? 'lineTo' : 'moveTo'](X(i), Y(px[i])); ctx.lineTo(X(fx), Y(fy)); ctx.stroke();
-      ctx.fillStyle = K.fg; ctx.fillRect(X(fx) - 3, Y(fy) - 3, 6, 6);
+      // candles, the newest one still forming
+      const slot = cw / NC, cwd = Math.max(3, slot * 0.6), fireAt = new Map(FIRES.map((f) => [Math.floor(f[0] / G), f[1]]));
+      for (let c = 0; c * G <= hi; c++) {
+        const a0 = c * G, a1 = Math.min(hi, a0 + G - 1), seg = px.slice(a0, a1 + 1), o = c ? px[a0 - 1] : px[0], cls = a1 === hi && hi < N - 1 ? px[hi] + (px[hi + 1] - px[hi]) * (head - hi) : px[a1];
+        const hiV = Math.max(o, cls, ...seg) * 1.004, loV = Math.min(o, cls, ...seg) * 0.996, up = cls >= o, col = up ? K.up : K.dn, x = cx0 + c * slot + slot / 2, grow = cl((head - a0) / 1.5 + 0.35);
+        const m = Y((o + cls) / 2), yy = (p) => m + (Y(p) - m) * grow;
+        ctx.strokeStyle = col; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(Math.round(x) + 0.5, yy(hiV)); ctx.lineTo(Math.round(x) + 0.5, yy(loV)); ctx.stroke();
+        ctx.fillStyle = col; ctx.fillRect(x - cwd / 2, Math.min(yy(o), yy(cls)), cwd, Math.max(1.5, Math.abs(yy(o) - yy(cls))));
+        if (a1 === hi && hi < N - 1) { ctx.globalAlpha = 0.25 + 0.2 * Math.sin(now / 110); ctx.fillRect(x - cwd / 2 - 2, Math.min(yy(o), yy(cls)) - 2, cwd + 4, Math.abs(yy(o) - yy(cls)) + 4); ctx.globalAlpha = 1; }
+        // volume: quiet grey bars from the market, tall coloured ones when the market maker trades
+        const mm = fireAt.get(c), vh = mm ? volH * (mm === 'pulse' ? 0.5 : 0.95) : 4 + Math.abs(cls - o) * 260 + (Math.sin(c * 2.3) + 1) * 2.5, vg = back((head - a0) / 3);
+        ctx.fillStyle = mm ? (mm === 'trim' ? K.dn : mm === 'pulse' ? K.cy : K.up) : 'rgba(125,139,176,.35)'; ctx.fillRect(x - cwd / 2, cy0 + chh + volH - Math.min(volH, vh) * cl(vg), cwd, Math.min(volH, vh) * cl(vg));
+      }
+      // playhead
+      const hx = X(head); ctx.strokeStyle = 'rgba(57,213,255,.35)'; ctx.beginPath(); ctx.moveTo(Math.round(hx) + 0.5, cy0); ctx.lineTo(Math.round(hx) + 0.5, cy0 + chh + volH); ctx.stroke();
       ctx.font = '9px Silkscreen, JetBrains Mono, monospace'; ctx.textAlign = 'left';
       ctx.fillStyle = K.dn; ctx.fillText('+8% TRIM', cx0 + cw + 6, Y(ema[hi] * 1.08) + 3); ctx.fillStyle = K.up; ctx.fillText('-4% BUY', cx0 + cw + 6, Y(ema[hi] * 0.96) + 3); ctx.fillStyle = K.dim; ctx.fillText('AVG', cx0 + cw + 6, Y(ema[hi]) + 3);
-      const mark = (i, kind, label) => { if (hi < i) return; const age = (head - i) / 9, x = X(i), y = Y(px[i]), col = kind === 'trim' ? K.dn : kind === 'pulse' ? K.cy : K.up, upw = kind === 'trim';
-        if (age < 1) { ctx.strokeStyle = col; ctx.globalAlpha = 1 - age; ctx.lineWidth = 1.5; ctx.strokeRect(x - 5 - age * 12, y - 5 - age * 12, 10 + age * 24, 10 + age * 24); ctx.globalAlpha = 1; }
-        ctx.fillStyle = col; ctx.beginPath(); if (kind === 'pulse') ctx.rect(x - 3, y + 8, 6, 6); else if (upw) { ctx.moveTo(x, y - 8); ctx.lineTo(x - 6, y - 18); ctx.lineTo(x + 6, y - 18); } else { ctx.moveTo(x, y + 8); ctx.lineTo(x - 6, y + 18); ctx.lineTo(x + 6, y + 18); } ctx.fill();
-        if (label) { ctx.font = '9px Silkscreen, JetBrains Mono, monospace'; ctx.textAlign = 'center'; ctx.fillText(label, Math.max(cx0 + 40, Math.min(cx0 + cw - 40, x)), upw ? y - 24 : y + 32); } };
-      mark(iSup, 'support', 'SUPPORT BUY'); mark(iP1, 'pulse', 'PULSE'); mark(iP2, 'pulse', ''); mark(iTrim, 'trim', 'TRIM SELL');
+      const py = Y(cur); ctx.fillStyle = cur >= ema[hi] ? K.up : K.dn; ctx.fillRect(cx0 + cw + 4, py - 16, 48, 11); ctx.fillStyle = '#030814'; ctx.font = '500 9px JetBrains Mono, monospace'; ctx.fillText(cur.toFixed(3), cx0 + cw + 8, py - 7.5);
+      // trades: SOL flies between the budget box and the chart, the mark stamps, the amount floats off
+      for (const [i, kind, label] of FIRES) { const dt = t - tOf(i); if (dt < 0) continue;
+        const x = X(i), y = Y(px[i]), col = kind === 'trim' ? K.dn : kind === 'pulse' ? K.cy : K.up, upw = kind === 'trim', my = upw ? y - 12 : y + 12;
+        if (dt < 0.55) for (let d = 0; d < (kind === 'pulse' ? 2 : 5); d++) { let q = cl(dt / 0.45 - d * 0.09); if (q <= 0 || q >= 1) continue; if (upw) q = 1 - q; const fx = budC[0] + (x - budC[0]) * q, fy = budC[1] + 18 + (my - budC[1] - 18) * q * q; pix(ctx, fx, fy, 5, col); }
+        const st = cl((dt - (upw ? 0 : 0.35)) / 0.3); if (st <= 0) continue; const sc = 2.2 - 1.2 * ease(st);
+        if (dt < 1.1) { const q = dt / 1.1; ctx.strokeStyle = col; ctx.globalAlpha = (1 - q) * 0.9; ctx.lineWidth = 1.5; ctx.strokeRect(x - 6 - q * 16, my - 6 - q * 16, 12 + q * 32, 12 + q * 32); ctx.globalAlpha = 1; }
+        ctx.save(); ctx.translate(x, my); ctx.scale(sc, sc); ctx.globalAlpha = cl(st * 2); ctx.fillStyle = col; ctx.beginPath();
+        if (kind === 'pulse') ctx.rect(-3, -3, 6, 6); else if (upw) { ctx.moveTo(0, 5); ctx.lineTo(-6, -5); ctx.lineTo(6, -5); } else { ctx.moveTo(0, -5); ctx.lineTo(-6, 5); ctx.lineTo(6, 5); } ctx.fill(); ctx.restore(); ctx.globalAlpha = 1;
+        const lx = Math.max(cx0 + 44, Math.min(cx0 + cw - 44, x)); ctx.font = '9px Silkscreen, JetBrains Mono, monospace'; ctx.textAlign = 'center'; ctx.fillStyle = col;
+        if (label) ctx.fillText(label, lx, upw ? my - 12 : my + 20);
+        if (dt < 1.6 && amt[i] != null) { const q = dt / 1.6; ctx.globalAlpha = cl(q * 5) * (1 - q * q); ctx.font = '500 11px JetBrains Mono, monospace'; ctx.fillStyle = K.fg; ctx.fillText((upw ? '+' : '-') + amt[i].toFixed(3) + ' SOL', lx, (upw ? my - 26 : my + 36) + (upw ? -1 : 1) * q * 12); ctx.globalAlpha = 1; }
+      }
     }
-    // caption, step label, scrubber
+    // caption (typed out), step label, scrubber
     const si = SC.findIndex((sc) => t >= sc[0] && t < sc[1]), sc = SC[Math.max(0, si)];
-    if (si !== lastScene) { lastScene = si; const cap = document.getElementById('v-cap'); cap.textContent = sc[3]; cap.classList.remove('in'); void cap.offsetWidth; cap.classList.add('in'); document.getElementById('v-step').textContent = `${Math.max(0, si) + 1}/${SC.length} · ${sc[2]}`; }
+    if (si !== lastScene) { lastScene = si; capFull = sc[3]; capAt = now; document.getElementById('v-step').textContent = `${Math.max(0, si) + 1}/${SC.length} · ${sc[2]}`; }
+    const shown = still ? capFull.length : Math.floor((now - capAt) / 14), cap = document.getElementById('v-cap');
+    const txt = capFull.slice(0, shown) + (shown < capFull.length ? '▌' : ''); if (cap.textContent !== txt) cap.textContent = txt;
     document.getElementById('v-fill').style.width = (t / DUR) * 100 + '%';
     document.getElementById('v-time').textContent = `0:${String(Math.floor(t)).padStart(2, '0')} / 0:${DUR}`;
   }
-  function frame(now) { const dt = Math.min(0.05, (now - last) / 1000); last = now; if (!paused) { t += dt; if (t >= DUR) t = 0; } const r = cv.getBoundingClientRect(); if (r.bottom > 0 && r.top < innerHeight) draw(); requestAnimationFrame(frame); }
+  function frame(now) { const dt = Math.min(0.05, (now - last) / 1000); last = now; if (!paused) { t += dt; if (t >= DUR) t = 0; } const r = cv.getBoundingClientRect(); if (r.bottom > 0 && r.top < innerHeight) draw(now); requestAnimationFrame(frame); }
   const pp = document.getElementById('v-pp'), setP = (v) => { paused = v; pp.textContent = v ? '▶' : '❚❚'; pp.setAttribute('aria-label', v ? 'Play' : 'Pause'); };
   pp.onclick = () => setP(!paused); cv.onclick = () => setP(!paused);
-  document.getElementById('v-prog').onclick = (ev) => { const r = ev.currentTarget.getBoundingClientRect(); t = cl((ev.clientX - r.left) / r.width) * (DUR - 0.01); lastScene = -1; draw(); };
+  document.getElementById('v-prog').onclick = (ev) => { const r = ev.currentTarget.getBoundingClientRect(); t = cl((ev.clientX - r.left) / r.width) * (DUR - 0.01); lastScene = -1; };
   if (still) { t = 13.6; setP(true); }
   requestAnimationFrame(frame);
 }

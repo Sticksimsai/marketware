@@ -816,7 +816,7 @@ body { background: radial-gradient(900px 480px at 85% -10%, rgba(91,140,255,.09)
 .vid-s { color: var(--cyan); }
 .vid .mc-cv { margin-top: 10px; min-height: 250px; } .vid .mc-cv canvas { cursor: pointer; }
 .vid-cap { min-height: 40px; font-size: 14px; line-height: 1.4; color: var(--fg); padding: 8px 2px 2px; position: relative; z-index: 1; }
-.vid-cap.in { animation: capin .35s steps(4); } @keyframes capin { from { opacity: 0; transform: translateX(-8px); } }
+
 .vid-bar { display: flex; align-items: center; gap: 10px; padding-top: 6px; position: relative; z-index: 1; font: 10px var(--mono); color: var(--dim); }
 .vid-bar button { background: var(--line-2); border: 0; color: var(--fg); width: 26px; height: 22px; font-size: 9px; cursor: pointer; }
 .vid-bar button:hover { background: var(--up); color: #030814; }
