@@ -800,3 +800,11 @@ body { background: radial-gradient(900px 480px at 85% -10%, rgba(91,140,255,.09)
 @media (max-width: 700px) { .fwbar { gap: 14px; } #fw-up, #fw-net { display: none; } }
 
 @media (max-width: 980px) { header nav a:not(.on):nth-child(n+3) { display: none; } }
+
+/* supplied logo: two stills swapped on a timer (M, then the chart) */
+.mwl { position: relative; display: block; width: 40px; height: 40px; margin: -6px -4px -6px -6px; flex: none; }
+.mwl img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.mwl .ch { opacity: 0; animation: mwswap 7s steps(1) infinite; }
+@keyframes mwswap { 0%, 49% { opacity: 0; } 50%, 51% { opacity: .4; } 52%, 94% { opacity: 1; } 95%, 97% { opacity: .4; } 98%, 100% { opacity: 0; } }
+.boot-logo .mwl { width: 110px; height: 110px; margin: 0 0 16px -14px; }
+@media (prefers-reduced-motion: reduce) { .mwl .ch { animation: none; } }
