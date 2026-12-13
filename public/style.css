@@ -941,3 +941,8 @@ body { background: radial-gradient(900px 480px at 85% -10%, rgba(91,140,255,.09)
   .docs .hw-sec { padding: 40px 0; } .docs .hw-txt h2, .docs .hw-faq h2 { font-size: 28px; }
   .dcards, .dcards.two, .dgloss { grid-template-columns: 1fr; }
 }
+
+.fbown { display: flex; align-items: center; gap: 8px; margin-top: 12px; color: var(--dim); font: 12.5px var(--mono); flex-wrap: wrap; }
+.fbown input[type=text] { width: 84px; padding: 8px 10px; text-align: right; font: 13px var(--mono); }
+.fbown .bad { color: var(--down); }
+.seg#devbuy { flex-wrap: wrap; max-width: 100%; }

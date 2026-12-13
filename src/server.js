@@ -61,7 +61,7 @@ function limited(ip, max = 12) {
   return h.length > max;
 }
 
-const DEV_BUYS = [0, 0.1, 0.5, 1];
+const MAX_DEV_BUY = 5; // SOL
 const clean = (s, n) => String(s || '').trim().slice(0, n);
 const url = (s) => { s = clean(s, 200); if (!s) return ''; return /^https?:\/\//i.test(s) ? s : 'https://' + s; };
 
@@ -77,7 +77,7 @@ app.post('/api/launch/prepare', express.json({ limit: '6mb' }), async (req, res)
     const pair = (await chain.launchPairs()).find((t) => t.mint === b.pairMint);
     if (!pair) return res.status(400).json({ error: 'Pick a pair token' });
     const devBuy = Number(b.devBuySol || 0);
-    if (!DEV_BUYS.includes(devBuy)) return res.status(400).json({ error: 'Pick a first buy' });
+    if (!Number.isFinite(devBuy) || devBuy < 0 || (devBuy > 0 && devBuy < 0.01) || devBuy > MAX_DEV_BUY) return res.status(400).json({ error: `First buy must be between 0.01 and ${MAX_DEV_BUY} SOL, or none` });
     const m = /^data:(image\/(png|jpeg|gif|webp));base64,(.+)$/.exec(b.image || '');
     if (!m) return res.status(400).json({ error: 'Add an image (PNG, JPG, GIF or WebP)' });
     if (Buffer.from(m[3], 'base64').length > 4 * 1024 * 1024) return res.status(400).json({ error: 'Image must be 4 MB or smaller' });

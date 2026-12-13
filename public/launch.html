@@ -62,7 +62,10 @@
           <button type="button" data-v="0.1">0.1 SOL</button>
           <button type="button" data-v="0.5">0.5 SOL</button>
           <button type="button" data-v="1">1 SOL</button>
+          <button type="button" data-v="2">2 SOL</button>
+          <button type="button" data-v="5">5 SOL</button>
         </div>
+        <label class="fbown">or your own amount <input type="text" id="devown" inputmode="decimal" placeholder="0.00" maxlength="5" autocomplete="off"> SOL <span class="dim" id="devnote">up to 5</span></label>
       </section>
     </div>
 
@@ -176,8 +179,18 @@ $('tq').oninput = () => {
 document.querySelectorAll('#devbuy button').forEach((b) => (b.onclick = () => {
   devBuy = Number(b.dataset.v);
   document.querySelectorAll('#devbuy button').forEach((x) => x.classList.toggle('on', x === b));
+  $('devown').value = ''; $('devnote').textContent = 'up to 5'; $('devnote').classList.remove('bad');
   showCost(); refreshButton();
 }));
+// A typed amount replaces the preset: 0.01 to 5 SOL.
+$('devown').oninput = () => {
+  const raw = $('devown').value.replace(',', '.').trim(), v = Number(raw);
+  const ok = raw !== '' && Number.isFinite(v) && v >= 0.01 && v <= 5;
+  $('devnote').textContent = raw === '' || ok ? 'up to 5' : v > 5 ? '5 SOL is the most' : 'enter 0.01 to 5'; $('devnote').classList.toggle('bad', raw !== '' && !ok);
+  devBuy = ok ? Math.round(v * 100) / 100 : 0;
+  document.querySelectorAll('#devbuy button').forEach((x) => x.classList.toggle('on', ok ? false : x.dataset.v === '0'));
+  showCost(); refreshButton();
+};
 function refreshFirstBuy() {
   $('fblabel').innerHTML = chosen && chosen.mint !== SOL_MINT ? `First buy <span class="dim">· paid in ${esc(chosen.symbol)}, about this much SOL worth</span>` : 'First buy';
 }
