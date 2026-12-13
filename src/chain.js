@@ -57,12 +57,27 @@ async function tokenBalance(owner, mint, programId) {
 }
 
 // ---------- Jupiter ----------
+// Jupiter's keyless endpoint allows only about one request a second. Calls are spaced out, and a
+// "too many requests" answer is retried a few times before giving up.
+let jupGate = Promise.resolve();
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+function jupSlot() {
+  const gap = cfg.JUP_API_KEY ? 120 : 1100;
+  const turn = jupGate.then(() => sleep(gap));
+  const mine = jupGate; jupGate = turn.catch(() => {});
+  return mine;
+}
 async function jup(path, opts = {}) {
   const headers = { 'Content-Type': 'application/json' };
   if (cfg.JUP_API_KEY) headers['x-api-key'] = cfg.JUP_API_KEY;
-  const r = await fetch(cfg.JUP_BASE + path, { ...opts, headers, signal: AbortSignal.timeout(15_000) });
-  if (!r.ok) throw new Error(`jupiter ${path.split('?')[0]} ${r.status}: ${(await r.text()).slice(0, 160)}`);
-  return r.json();
+  for (let i = 0; ; i++) {
+    await jupSlot();
+    const r = await fetch(cfg.JUP_BASE + path, { ...opts, headers, signal: AbortSignal.timeout(15_000) });
+    if (r.ok) return r.json();
+    if (r.status === 429 && i < 4) { await sleep(1200 * (i + 1)); continue; }
+    if (r.status === 429) throw new Error('The swap service is busy right now. Nothing was spent. Wait a few seconds and press Launch again.');
+    throw new Error(`jupiter ${path.split('?')[0]} ${r.status}: ${(await r.text()).slice(0, 160)}`);
+  }
 }
 const quote = (inputMint, outputMint, amount) =>
   jup(`/quote?inputMint=${inputMint}&outputMint=${outputMint}&amount=${amount}&slippageBps=${cfg.SLIPPAGE_BPS}`);
