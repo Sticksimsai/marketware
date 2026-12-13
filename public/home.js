@@ -33,6 +33,10 @@ function startHome(mount) {
     <div class="scard"><div class="lbl">Volume by Marketware</div><div class="big" id="h-vol">0</div><div class="sub" id="h-vol-sub"></div></div>
     <div class="scard"><div class="lbl">Ready to trade</div><div class="big" id="h-ready">0</div><div class="sub" id="h-ready-sub"></div></div>
   </section>
+  <section class="sec">
+    <div class="sec-h"><h2>Five rules trade every coin</h2><a href="/how">How it works</a></div>
+    <div class="rules">${RULE_CARDS}</div>
+  </section>
   <section class="sec" id="coins">
     <div class="sec-h"><h2>Live coins</h2><a href="/coins">See all</a></div>
     <div class="crow" id="h-coins"></div>
@@ -139,7 +143,7 @@ function startHome(mount) {
   }
   load();
   setInterval(load, 3000);
-  startExplainer(); startTags(); startHeadline();
+  startExplainer(); startTags(); startHeadline(); startRuleMinis();
   setInterval(countdown, 250);
   window.addEventListener('resize', () => { paint(); coinRow(); });
 }

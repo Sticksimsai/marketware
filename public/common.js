@@ -376,3 +376,51 @@ function drawActivity(canvas, events, ms, totalFees) {
   ctx.fillText(fmt(cum[n - 1], 3) + ' SOL', w - rightPad + 8, y(cum[n - 1]) + 4);
   ctx.fillStyle = COL.dim; ctx.fillText('funded', w - rightPad + 8, y(cum[n - 1]) + 17);
 }
+
+// The five rule cards (home and how-it-works share them), and the small replaying chart in each:
+// a fixed price path plays, and the rule stamps its mark where it fires.
+const RULE_CARDS = `
+  <div class="rule"><span class="ri up">▲</span><h3>Support</h3><p>Price falls 2% under its average: buy with 15% of the budget.</p><canvas class="rmini" data-k="support"></canvas></div>
+  <div class="rule"><span class="ri down">▼</span><h3>Trim</h3><p>Price runs 4% over its average: sell a fifth of what is held. The SOL goes back into the budget for the next dip.</p><canvas class="rmini" data-k="trim"></canvas></div>
+  <div class="rule"><span class="ri up">▴</span><h3>Step</h3><p>Price moves down 1% from the last trade: a small buy, 5% of the budget.</p><canvas class="rmini" data-k="step"></canvas></div>
+  <div class="rule"><span class="ri down">▾</span><h3>Return</h3><p>Price moves up 1% from the last trade: a small sell, 5% of what is held.</p><canvas class="rmini" data-k="return"></canvas></div>
+  <div class="rule"><span class="ri">•</span><h3>Pulse</h3><p>Chart is quiet: a small buy every 25 seconds, 3% of the budget.</p><canvas class="rmini" data-k="pulse"></canvas></div>`;
+function startRuleMinis() {
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const C = { up: '#5b8cff', down: '#ff4d6d', fg: '#e8f1ff', dim: '#7d8bb0', line: '#1a2644' };
+  const visible = (cv) => { const r = cv.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; };
+  document.querySelectorAll('.rmini').forEach((cv) => {
+    const k = cv.dataset.k, N = 60;
+    const path = Array.from({ length: N }, (_, i) => {
+      const x = i / (N - 1), n = Math.sin(i * 1.7) * 0.006 + Math.sin(i * 0.6) * 0.008;
+      if (k === 'support') return 1 - 0.075 * Math.exp(-Math.pow((x - 0.5) / 0.13, 2)) + n;
+      if (k === 'trim') return 1 + 0.13 * Math.exp(-Math.pow((x - 0.55) / 0.14, 2)) + n;
+      if (k === 'step') return 1.03 - 0.055 * x + n * 0.35;
+      if (k === 'return') return 0.975 + 0.055 * x + n * 0.35;
+      return 1 + n * 0.7;
+    });
+    const grid = () => { const out = []; let a0 = path[0]; path.forEach((p, i) => { if (Math.abs(p / a0 - 1) >= 0.01) { out.push(i); a0 = p; } }); return out; };
+    const fires = k === 'pulse' ? [12, 28, 44] : k === 'step' || k === 'return' ? grid() : [path.findIndex((p) => (k === 'support' ? p < 0.98 : p > 1.04))];
+    let head = 0;
+    function draw() {
+      if (visible(cv)) {
+        const { ctx, w, h } = hidpi(cv); ctx.clearRect(0, 0, w, h);
+        const lo = 0.9, hi = 1.16, X = (i) => 6 + (i / (N - 1)) * (w - 12), Y = (p) => 6 + (1 - (p - lo) / (hi - lo)) * (h - 12);
+        ctx.strokeStyle = C.line; ctx.setLineDash([3, 4]); ctx.beginPath(); ctx.moveTo(6, Y(1)); ctx.lineTo(w - 6, Y(1)); ctx.stroke();
+        if (k === 'support' || k === 'trim') { const lv = k === 'support' ? 0.98 : 1.04; ctx.strokeStyle = k === 'support' ? 'rgba(91,140,255,.55)' : 'rgba(255,92,122,.55)'; ctx.beginPath(); ctx.moveTo(6, Y(lv)); ctx.lineTo(w - 6, Y(lv)); ctx.stroke(); }
+        ctx.setLineDash([]);
+        const hd = Math.min(N - 1, Math.floor(head));
+        ctx.strokeStyle = C.fg; ctx.lineWidth = 1.8; ctx.lineJoin = 'round'; ctx.beginPath();
+        for (let i = 0; i <= hd; i++) ctx[i ? 'lineTo' : 'moveTo'](X(i), Y(path[i])); ctx.stroke();
+        ctx.fillStyle = C.fg; ctx.beginPath(); ctx.arc(X(hd), Y(path[hd]), 3, 0, 7); ctx.fill();
+        for (const f of fires) { if (f < 0 || hd < f) continue; const sellK = k === 'trim' || k === 'return'; const age = head - f, col = sellK ? C.down : C.up, x = X(f), y = Y(path[f]);
+          if (age < 8) { ctx.strokeStyle = col; ctx.globalAlpha = 1 - age / 8; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y, 4 + age * 2.4, 0, 7); ctx.stroke(); ctx.globalAlpha = 1; }
+          ctx.fillStyle = col; ctx.font = '12px JetBrains Mono, monospace'; ctx.textAlign = 'center'; ctx.fillText(k === 'trim' ? '▼' : k === 'return' ? '▾' : k === 'support' ? '▲' : k === 'step' ? '▴' : '•', x, sellK ? y - 9 : y + 17); }
+      }
+      head += 0.22; if (head > N + 22) head = 0;
+      if (!still) requestAnimationFrame(draw);
+    }
+    if (still) head = N - 1;
+    draw();
+  });
+}

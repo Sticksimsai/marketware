@@ -92,13 +92,7 @@
         <div class="sim-log" id="sim-log"></div>
       </div>
     </div>
-    <div class="rules">
-      <div class="rule"><span class="ri up">▲</span><h3>Support</h3><p>Price falls 2% under its average: buy with 15% of the budget.</p><canvas class="rmini" data-k="support"></canvas></div>
-      <div class="rule"><span class="ri down">▼</span><h3>Trim</h3><p>Price runs 4% over its average: sell a fifth of what is held. The SOL goes back into the budget for the next dip.</p><canvas class="rmini" data-k="trim"></canvas></div>
-      <div class="rule"><span class="ri up">▴</span><h3>Step</h3><p>Price moves down 1% from the last trade: a small buy, 5% of the budget.</p><canvas class="rmini" data-k="step"></canvas></div>
-      <div class="rule"><span class="ri down">▾</span><h3>Return</h3><p>Price moves up 1% from the last trade: a small sell, 5% of what is held.</p><canvas class="rmini" data-k="return"></canvas></div>
-      <div class="rule"><span class="ri">•</span><h3>Pulse</h3><p>Chart is quiet: a small buy every 25 seconds, 3% of the budget.</p><canvas class="rmini" data-k="pulse"></canvas></div>
-    </div>
+    <div class="rules" id="rules-mount"></div>
   </section>
 
   <section class="hw-sec rv">
@@ -139,6 +133,7 @@
   </section>
 </main>
 <script src="/common.js"></script>
+<script>document.getElementById("rules-mount").innerHTML = RULE_CARDS;</script>
 <script src="/how.js"></script>
 <script>chrome('how');</script>
 </body></html>
