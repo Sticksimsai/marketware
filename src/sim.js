@@ -32,7 +32,7 @@ module.exports = {
     if (/^1111/.test(mint)) throw new Error('Could not find this coin on StonkFun. Only coins launched on StonkFun can be plugged in.');
     const q = PAIRS[mint.charCodeAt(0) % PAIRS.length], words = ['Ticker', 'Candle', 'Bull', 'Desk', 'Tape', 'Float'];
     const w = words[mint.charCodeAt(1) % words.length];
-    return { mint, pool: Keypair.generate().publicKey.toBase58(), creator: Keypair.generate().publicKey.toBase58(), graduated: mint.charCodeAt(2) % 4 === 0, status: 0, raisedSol: 2 + (mint.charCodeAt(3) % 40),
+    return { mint, pool: Keypair.generate().publicKey.toBase58(), creator: Keypair.generate().publicKey.toBase58(), graduated: mint.charCodeAt(2) % 4 === 0, status: 0, raisedSol: 2 + (mint.charCodeAt(3) % 40), taxBps: mint.charCodeAt(4) % 3 === 0 ? 100 : 0,
       quote: { mint: q.mint, symbol: q.symbol, icon: q.icon, decimals: q.decimals, program: 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA' }, name: w + ' Coin', symbol: w.toUpperCase(), uri: null, image: null };
   },
   async solBalance(pk) {

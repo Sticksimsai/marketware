@@ -121,6 +121,13 @@ async function beatTick() {
       const anchor = p.anchor;
       if (anchor == null) await db.q('update projects set anchor=$2 where id=$1', [p.id, price]);
 
+      // A coin that taxes transfers delivers a little less than the trade quoted, so after each trade
+      // the record of what is held is reset to what the treasury wallet really holds.
+      const settle = async () => {
+        if (!p.tax_bps || cfg.DRY_RUN || !chain.heldBalance) return;
+        try { await db.q('update projects set held=$2 where id=$1', [p.id, String(await chain.heldBalance(kp.publicKey.toBase58(), p.mint))]); }
+        catch (e) { log('settle', p.symbol, e.message); }
+      };
       const buy = async (kind, want) => {
         // Never more than the coin's budget, and never into the treasury's reserve.
         const bal = B(await chain.solBalance(kp.publicKey.toBase58())) - B(cfg.TREASURY_RESERVE_LAMPORTS);
@@ -134,6 +141,7 @@ async function beatTick() {
           [p.id, String(-t.inAmount), String(t.outAmount)],
         );
         await event(p, kind, { lamports: t.inAmount, tokens: t.outAmount, price, sig: t.sig });
+        await settle();
         return true;
       };
       const sell = async (kind, amt) => {
@@ -141,6 +149,7 @@ async function beatTick() {
         const t = await chain.sell(kp, p, amt);
         await db.q('update projects set bucket=bucket+$2, held=held+$3, anchor=null, last_trade_at=now() where id=$1', [p.id, String(t.outAmount), String(-t.inAmount)]);
         await event(p, kind, { lamports: t.outAmount, tokens: t.inAmount, price, sig: t.sig });
+        await settle();
         return true;
       };
 

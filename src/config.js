@@ -19,6 +19,7 @@ module.exports = {
   ADOPT_PER_DAY: num('ADOPT_PER_DAY', 5), // coins added per UTC day, site-wide
   ADOPT_PER_IP_DAY: num('ADOPT_PER_IP_DAY', 1), // per visitor per UTC day
   ADOPT_MAX_LIVE: num('ADOPT_MAX_LIVE', 20), // plugged-in coins being traded at once
+  ADOPT_MAX_TAX_BPS: num('ADOPT_MAX_TAX_BPS', 300), // highest transfer tax a plugged-in coin may have (300 = 3%); 0 refuses taxed coins
   ADOPT_MIN_RAISED_SOL: num('ADOPT_MIN_RAISED_SOL', 2), // a coin still on its curve must have raised this much
   MAIN_MINT: process.env.MAIN_MINT || '7ZyYXGe5UNdzbGoTb6w1o4YDwYeQEEq7fgswpqG9Rc39', // $MARKET, Marketware's own token, charted on the home page
 

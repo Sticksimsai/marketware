@@ -48,7 +48,7 @@
       <ul class="lwhat" id="rules">
         <li>Launched on StonkFun</li>
         <li id="r-min">Still on its curve: at least 2 SOL raised</li>
-        <li>No transfer tax</li>
+        <li id="r-tax">Transfer tax of 3% or less</li>
         <li>Not already on Marketware</li>
       </ul>
     </aside>
@@ -68,6 +68,7 @@ async function slots() {
   const ms = s.resetsAt - Date.now(), h = Math.floor(ms / 3600000), m = Math.floor((ms % 3600000) / 60000);
   $('sl-reset').textContent = `New slots in ${h}h ${String(m).padStart(2, '0')}m (midnight UTC)`;
   $('r-min').textContent = `Still on its curve: at least ${s.minRaisedSol} SOL raised`;
+  $('r-tax').textContent = s.maxTaxBps > 0 ? `Transfer tax of ${s.maxTaxBps / 100}% or less` : 'No transfer tax';
   $('go').disabled = !s.left; if (!s.left && found) say($('msg2'), s.enabled ? "Today's slots are taken. New slots open at midnight UTC." : 'Plugging in is paused right now.', 'bad');
   return s;
 }
@@ -80,7 +81,7 @@ $('pf').onsubmit = async (e) => {
     if (!r.ok) return say($('msg'), c.error || 'Could not check that coin.', 'bad');
     if (c.already) { say($('msg'), `$${c.symbol} is already on Marketware.`, 'ok'); $('msg').innerHTML += ` <a href="/coin/${esc(c.mint)}">Open its page</a>`; return; }
     found = c; say($('msg'), '');
-    $('coin').innerHTML = `${coinImg(c, 'plimg')}<div class="plinfo"><b>$${esc(c.symbol)}</b><span>${esc(c.name)}</span><div class="plchips">${pairChip({ quote_symbol: c.quote.symbol, quote_icon: c.quote.icon })}<span class="pchip"><b>${c.graduated ? 'Graduated' : 'On its curve'}</b></span>${c.raisedSol != null && !c.graduated ? `<span class="pchip"><b>${c.raisedSol.toFixed(1)} SOL raised</b></span>` : ''}</div><a class="mono dim" href="${stonkUrl(c.mint)}" target="_blank" rel="noopener">${esc(short(c.mint))} · view on StonkFun</a></div>`;
+    $('coin').innerHTML = `${coinImg(c, 'plimg')}<div class="plinfo"><b>$${esc(c.symbol)}</b><span>${esc(c.name)}</span><div class="plchips">${pairChip({ quote_symbol: c.quote.symbol, quote_icon: c.quote.icon })}<span class="pchip"><b>${c.graduated ? 'Graduated' : 'On its curve'}</b></span>${c.raisedSol != null && !c.graduated ? `<span class="pchip"><b>${c.raisedSol.toFixed(1)} SOL raised</b></span>` : ''}${c.taxBps ? `<span class="pchip"><b>${c.taxBps / 100}% transfer tax</b></span>` : ''}</div><a class="mono dim" href="${stonkUrl(c.mint)}" target="_blank" rel="noopener">${esc(short(c.mint))} · view on StonkFun</a></div>`;
     $('found').hidden = false; $('go').hidden = !!c.problem;
     if (c.problem) say($('msg2'), c.problem, 'bad'); else await slots();
     $('found').scrollIntoView({ behavior: 'smooth', block: 'nearest' });

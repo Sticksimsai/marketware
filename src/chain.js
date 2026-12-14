@@ -56,6 +56,14 @@ async function tokenBalance(owner, mint, programId) {
   try { return BigInt((await conn.getTokenAccountBalance(ata)).value.amount); } catch { return 0n; }
 }
 
+// What a wallet really holds of a StonkFun coin. Unlike tokenBalance, a failed lookup throws, so a
+// network blip is never mistaken for an empty wallet.
+async function heldBalance(owner, mint) {
+  const ata = spl.getAssociatedTokenAddressSync(pk(mint), pk(owner), true, T22);
+  const acc = await conn.getAccountInfo(ata);
+  return acc ? spl.unpackAccount(ata, acc, T22).amount : 0n;
+}
+
 // ---------- Jupiter ----------
 // Jupiter's keyless endpoint allows only about one request a second. Calls are spaced out, and a
 // "too many requests" answer is retried a few times before giving up.
@@ -466,11 +474,14 @@ async function findStonkCoin(mint) {
   if (!mintPk) throw new Error('That is not a valid contract address');
   const acc = await conn.getAccountInfo(mintPk);
   if (!acc) throw new Error('No coin found at that address');
-  if (!acc.owner.equals(T22)) throw new Error('That coin was not launched on StonkFun');
+  if (!acc.owner.equals(T22)) throw new Error('That coin was not launched on StonkFun (it uses a different token program)');
   const info = spl.unpackMint(mintPk, acc, T22);
-  if (info.decimals !== COIN_DECIMALS) throw new Error('That coin was not launched on StonkFun');
+  if (info.decimals !== COIN_DECIMALS) throw new Error('That coin was not launched on StonkFun (its decimals do not match)');
+  // Some StonkFun coins tax every transfer. The market maker pays that tax on each trade, so there is a ceiling.
   const fee = spl.getTransferFeeConfig(info);
-  if (fee && (fee.newerTransferFee.transferFeeBasisPoints > 0 || fee.olderTransferFee.transferFeeBasisPoints > 0)) throw new Error('Coins with a transfer tax are not supported yet');
+  let taxBps = 0;
+  if (fee) { const ep = (await conn.getEpochInfo()).epoch; taxBps = Number(BigInt(ep) >= BigInt(fee.newerTransferFee.epoch) ? fee.newerTransferFee.transferFeeBasisPoints : fee.olderTransferFee.transferFeeBasisPoints); }
+  if (taxBps > cfg.ADOPT_MAX_TAX_BPS) throw new Error(cfg.ADOPT_MAX_TAX_BPS > 0 ? `This coin taxes transfers at ${taxBps / 100}%. The most the market maker takes on is ${cfg.ADOPT_MAX_TAX_BPS / 100}%.` : 'Coins with a transfer tax are not supported');
   // Which pair is it launched against? Its pool address is derived from the coin and the pair.
   const pairs = await launchPairs();
   const ids = pairs.map((q) => ray.getPdaLaunchpadPoolId(LAUNCHLAB, mintPk, pk(q.mint)).publicKey);
@@ -482,7 +493,7 @@ async function findStonkCoin(mint) {
   if (!found) throw new Error('Could not find this coin on StonkFun. Only coins launched on StonkFun can be plugged in.');
   const d = ray.LaunchpadPool.decode(found.data);
   const platforms = await stonkPlatforms(found.pair.mint);
-  if (!platforms.has(d.platformId.toBase58())) throw new Error('That coin was not launched on StonkFun');
+  if (!platforms.has(d.platformId.toBase58())) throw new Error('That coin was launched on a different launchpad, not StonkFun');
   const decimals = found.pair.decimals || (await mintDecimals(found.pair.mint));
   let raisedSol = null;
   try { raisedSol = (Number(d.realB.toString()) * (await lamportsPerUnit(found.pair.mint, decimals))) / 1e9; } catch {}
@@ -491,7 +502,7 @@ async function findStonkCoin(mint) {
   const off = md && md.uri ? await safeJson(md.uri) : null;
   const clean = (v, n) => String(v ?? '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, n);
   return {
-    mint, pool: found.pool.toBase58(), creator: d.creator.toBase58(), graduated: d.status >= 2, status: d.status, raisedSol,
+    mint, pool: found.pool.toBase58(), creator: d.creator.toBase58(), graduated: d.status >= 2, status: d.status, raisedSol, taxBps,
     quote: { mint: found.pair.mint, symbol: found.pair.symbol, icon: found.pair.icon, decimals, program: String(await mintProgram(found.pair.mint)) },
     name: clean(md && md.name, 32) || 'Unnamed', symbol: clean(md && md.symbol, 10).replace(/^\$/, '').toUpperCase() || '?',
     uri: md && httpsUrl(md.uri), image: off && httpsUrl(off.image),
@@ -604,5 +615,5 @@ async function marketTrades(mint, until, quoteMint) {
 
 module.exports = {
   SOL, solBalance, mintProgram, mintDecimals, tokenBalance, lamportsPerUnit, buildUserSwap,
-  launchPairs, launchPricing, coinPrice, buy, sell, buildLaunch, submitSigned, marketTrades, launchFees, txLogs, poolFees, findStonkCoin,
+  launchPairs, launchPricing, coinPrice, buy, sell, buildLaunch, submitSigned, marketTrades, launchFees, txLogs, poolFees, findStonkCoin, heldBalance,
 };

@@ -55,6 +55,7 @@ async function init() {
   await pool.query('alter table projects add column if not exists anchor double precision');
   // Coins that already existed on StonkFun and were plugged in, not launched here.
   await pool.query('alter table projects add column if not exists adopted boolean not null default false');
+  await pool.query('alter table projects add column if not exists tax_bps int not null default 0'); // the coin's own transfer tax, if it has one
   // Coin images + metadata, hosted here so they are served the instant a coin is created.
   await pool.query(`create table if not exists media (
       id text primary key, mime text not null, image text not null, meta text not null,

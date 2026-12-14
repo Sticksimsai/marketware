@@ -50,7 +50,7 @@ app.get('/api/tokens', async (req, res) => {
 });
 
 const isKey = (s) => { try { return new PublicKey(s).toBase58() === s; } catch { return false; } };
-const PUBLIC_COLS = `id, mint, uri, adopted, quote_mint, quote_decimals, quote_symbol, quote_icon, pool, name, symbol, image, creator, status, graduated, created_at, live_at,
+const PUBLIC_COLS = `id, mint, uri, adopted, tax_bps, quote_mint, quote_decimals, quote_symbol, quote_icon, pool, name, symbol, image, creator, status, graduated, created_at, live_at,
   funded::text, bucket::text, held::text`;
 
 const hits = new Map();
@@ -158,7 +158,7 @@ async function adoptStatus() {
   const [d] = await db.q('select count(*)::int as n from projects where adopted=true and live_at >= $1', [dayStart().toISOString()]);
   const [t] = await db.q("select count(*)::int as n from projects where adopted=true and status='live' and hidden=false");
   const left = Math.max(0, Math.min(cfg.ADOPT_PER_DAY - d.n, cfg.ADOPT_MAX_LIVE - t.n));
-  return { enabled: cfg.ADOPT_ENABLED, perDay: cfg.ADOPT_PER_DAY, usedToday: d.n, left: cfg.ADOPT_ENABLED ? left : 0, live: t.n, maxLive: cfg.ADOPT_MAX_LIVE, minRaisedSol: cfg.ADOPT_MIN_RAISED_SOL, resetsAt: dayStart().getTime() + 86400_000 };
+  return { enabled: cfg.ADOPT_ENABLED, perDay: cfg.ADOPT_PER_DAY, usedToday: d.n, left: cfg.ADOPT_ENABLED ? left : 0, live: t.n, maxLive: cfg.ADOPT_MAX_LIVE, minRaisedSol: cfg.ADOPT_MIN_RAISED_SOL, maxTaxBps: cfg.ADOPT_MAX_TAX_BPS, resetsAt: dayStart().getTime() + 86400_000 };
 }
 function adoptProblem(c) {
   if (!c.graduated && c.status !== 0) return 'This coin is moving from its curve to a Raydium pool. Try again in a few minutes.';
@@ -193,9 +193,9 @@ app.post('/api/adopt', express.json({ limit: '4kb' }), (req, res) => {
       if (problem) return res.status(400).json({ error: problem });
       await db.q("delete from projects where mint=$1 and status='prepared'", [mint]);
       await db.q(
-        `insert into projects(mint,quote_mint,quote_program,quote_decimals,quote_symbol,quote_icon,pool,name,symbol,image,creator,uri,status,graduated,adopted,live_at)
-         values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,'live',$13,true,now())`,
-        [mint, c.quote.mint, c.quote.program, c.quote.decimals, c.quote.symbol, c.quote.icon, c.pool, c.name, c.symbol, c.image, c.creator, c.uri, c.graduated],
+        `insert into projects(mint,quote_mint,quote_program,quote_decimals,quote_symbol,quote_icon,pool,name,symbol,image,creator,uri,status,graduated,adopted,live_at,tax_bps)
+         values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,'live',$13,true,now(),$14)`,
+        [mint, c.quote.mint, c.quote.program, c.quote.decimals, c.quote.symbol, c.quote.icon, c.pool, c.name, c.symbol, c.image, c.creator, c.uri, c.graduated, c.taxBps || 0],
       );
       const [p] = await db.q('select * from projects where mint=$1', [mint]);
       adoptIp.set(req.ip, { day: today, n: mine && mine.day === today ? mine.n + 1 : 1 });
