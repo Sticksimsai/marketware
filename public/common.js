@@ -137,7 +137,7 @@ function boot(statsP) {
   const el = document.createElement('div'); el.className = 'bootscr';
   const ROWS = 7, lad = (side) => Array.from({ length: ROWS }, (_, i) => `<div class="bl-r ${side}" style="--d:${side === 'ask' ? ROWS - 1 - i : i}"><span class="bl-n"></span><span class="bl-p"></span><i></i></div>`).join('');
   el.innerHTML = `
-    <div class="bt-keys"><span><b>F1</b>HOME</span><span><b>F2</b>COINS</span><span><b>F3</b>LAUNCH</span><span><b>F4</b>HOW</span><span class="on"><b>F5</b>DESK</span><em id="bt-clock"></em></div>
+    <div class="bt-keys"><span><b>F1</b>HOME</span><span><b>F2</b>COINS</span><span><b>F3</b>LAUNCH</span><span><b>F4</b>DOCS</span><span class="on"><b>F5</b>DESK</span><em id="bt-clock"></em></div>
     <div class="bt-cmd"><label>MKTW</label><span id="bt-typed"></span><i class="bt-cur"></i><span class="bt-go" id="bt-go">&lt;GO&gt;</span></div>
     <div class="bt-main">
       <div class="bt-book"><div class="bt-h">DEPTH <span>SELF TEST</span></div>${lad('ask')}<div class="bl-mid"><span>SPREAD</span><b id="bt-spread">—</b></div>${lad('bid')}</div>
