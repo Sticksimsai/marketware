@@ -1597,3 +1597,54 @@ a.wf-row:hover { background: rgba(252,240,221,.03); }
 }
 @media (max-width: 560px) { .hp-roles-g { grid-template-columns: 1fr 1fr; } .sc-pic { width: 64px; height: 64px; } .sc-pic img { width: 42px; height: 42px; } .sc-pair canvas { height: 140px; } .sc-px b { font-size: 20px; } .hp-facts b { font-size: 17px; } }
 @media (prefers-reduced-motion: reduce) { .sc, .sc-write, .sc-toast { opacity: 1; transform: none; transition: none; } .hp-steps button.run i { animation: none; height: 100%; } .sc-route.go i::after, .sc .typing > span::after { animation: none; display: none; } }
+
+/* ==== Pixel pass: the firmware look, site-wide ==== */
+::selection { background: var(--orange); color: #0c0907; }
+body { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Crect width='2' height='2' fill='%23fcf0dd' fill-opacity='.045'/%3E%3C/svg%3E"), radial-gradient(900px 480px at 85% -10%, rgba(255,136,0,.08), transparent 60%); background-color: var(--bg); background-attachment: fixed; }
+/* Pixel frames: a 2px outline with the corner pixel left out, the way an 8-bit window is drawn. */
+.awc, .hp-panel, .hp-stage, .sc-card, .hp-film, .hp-roles-g span, .lsec, .lside, .awpanel:not(.agent), .dcards > div, .dtable, .da, .ss-term, .ss-view, .ss-list, .lz-roles button, .lz-rev, .mcard, .mt-l, .awempty, .hw-faq details, .drop, .pairlock, .fl-art {
+  --pxc: var(--line-2); border: 0 !important; border-radius: 0 !important; box-shadow: 0 -2px 0 0 var(--pxc), 0 2px 0 0 var(--pxc), -2px 0 0 0 var(--pxc), 2px 0 0 0 var(--pxc); }
+.awc:hover, .hp-roles-g a:hover span, .lsec:focus-within, .lz-roles button:hover { --pxc: var(--orange); }
+.lz-roles button.on, .pairlock { --pxc: var(--orange); box-shadow: 0 -2px 0 0 var(--pxc), 0 2px 0 0 var(--pxc), -2px 0 0 0 var(--pxc), 2px 0 0 0 var(--pxc); }
+.lz-run.bad { --pxc: var(--down); } .drop.bad { --pxc: var(--down); } .drop.over { --pxc: var(--orange); }
+.awgrid, .hp-roles-g, .dcards, .lz-roles, .hp-live-g { gap: 18px; }
+/* Buttons: pixel type, a lit top-left edge and a shaded bottom-right one, and they press down. */
+.pbtn, .btn, .wbtn { font-family: var(--px) !important; font-weight: 400 !important; font-size: 11.5px !important; text-transform: uppercase; letter-spacing: 0; line-height: 1.2; transition: transform .06s steps(2), background .15s, border-color .15s; }
+.pbtn.solid, .btn:not(.ghost), .wbtn:not(.on) { box-shadow: inset -3px -3px 0 rgba(12,9,7,.28), inset 3px 3px 0 rgba(255,255,255,.55); border: 0; }
+.pbtn:not(.solid), .btn.ghost { border: 2px solid var(--line-2) !important; background: var(--bg-2); }
+.pbtn:hover, .btn:hover:not(:disabled) { transform: translate(-1px, -1px); box-shadow: inset -3px -3px 0 rgba(12,9,7,.28), inset 3px 3px 0 rgba(255,255,255,.55); }
+.pbtn:not(.solid):hover, .btn.ghost:hover { box-shadow: none; border-color: var(--cream) !important; }
+.pbtn:active, .btn:active:not(:disabled), .wbtn:active { transform: translate(2px, 2px); box-shadow: inset 3px 3px 0 rgba(12,9,7,.3); }
+.pbtn { padding: 13px 18px; } .btn.big { font-size: 12px !important; padding: 15px 16px !important; }
+header nav a { font: 400 11px var(--px) !important; text-transform: uppercase; }
+/* Section titles in the pixel face, with a block in front. */
+.hp-h h2, .awstats-h h2, .hw-txt h2, .hw-faq h2, .lsec-h h2, .lz-run-top h2, .hw-cta h2 { font-family: var(--px) !important; font-weight: 400 !important; letter-spacing: 0 !important; text-transform: uppercase; line-height: 1.25 !important; }
+.hp-h h2, .awstats-h h2 { font-size: 22px !important; } .docs .hw-txt h2, .docs .hw-faq h2, .hw-txt h2 { font-size: 24px !important; } .lsec-h h2 { font-size: 15px !important; } .hw-cta h2 { font-size: 22px !important; }
+.hp-h h2::before, .awstats-h h2::before, .docs .hw-txt h2::before, .docs .hw-faq h2::before { content: ''; display: inline-block; width: .5em; height: .5em; background: var(--orange); margin-right: .55em; vertical-align: .12em; }
+/* The machine's own labels. */
+.hp-kick, .hp-facts-k, .hp-panel-h b, .hp-steps b, .hp-roles-g b, .lz-roles b, .sc-chip, .sc-term-h, .sc label, .sc-btn, .sc-pairtag, .sc-pair-h b, .ss-it em, .awc-st, .awc-role, .dcards b, .dnav a, .lz-rail button b, .rv-k, .hp-film figcaption, .kv span, .hp-link, .hp-facts > a, .hp-panel-h a, .awstats-h a { font-family: var(--px) !important; font-weight: 400 !important; text-transform: uppercase; letter-spacing: 0; }
+.hp-kick { font-size: 10.5px; } .hp-panel-h b, .hp-roles-g b, .lz-roles b, .dcards b { font-size: 12px; } .hp-steps b { font-size: 12.5px; line-height: 1.45; } .sc label { font-size: 9px; } .sc-btn { font-size: 10.5px; } .sc-term-h, .sc-chip, .sc-pairtag { font-size: 9.5px; }
+.sc-pair-h b { font-size: 12px; } .dnav a { font-size: 10.5px; } .hp-link, .hp-facts > a, .hp-panel-h a, .awstats-h a { font-size: 10.5px !important; text-decoration: none !important; color: var(--cyan) !important; } .hp-link:hover, .hp-facts > a:hover, .hp-panel-h a:hover, .awstats-h a:hover { color: var(--cream) !important; }
+.hp-link::after, .hp-facts > a::after, .hp-panel-h a::after { content: ' >'; }
+.hp-facts { border: 0; background: linear-gradient(90deg, var(--line-2) 50%, transparent 50%) 0 0 / 8px 2px repeat-x, linear-gradient(90deg, var(--line-2) 50%, transparent 50%) 0 100% / 8px 2px repeat-x; }
+.hp-facts b { font-family: var(--px); font-size: 17px; font-weight: 400; } .hp-facts div span { font: 10px var(--px); text-transform: uppercase; color: var(--dim); }
+.hp-panel-h { border-bottom: 0; background: linear-gradient(90deg, var(--line-2) 50%, transparent 50%) 0 100% / 8px 2px repeat-x; } .hp-panel-h.sub { border-top: 0; background: linear-gradient(90deg, var(--line-2) 50%, transparent 50%) 0 0 / 8px 2px repeat-x, linear-gradient(90deg, var(--line-2) 50%, transparent 50%) 0 100% / 8px 2px repeat-x; }
+.hp-steps button { border-left-width: 4px; padding-left: 20px; } .hp-steps i { left: -4px; width: 4px; } .hp-steps button.run i { animation-timing-function: steps(18); }
+.sc-in, .lz input[type=text], .lz textarea, input[type=text], textarea { border-width: 2px !important; border-radius: 0 !important; }
+.sc-btn { box-shadow: inset -3px -3px 0 rgba(12,9,7,.28), inset 3px 3px 0 rgba(255,255,255,.55); } .sc-btn.press { transform: translate(2px, 2px); box-shadow: inset 3px 3px 0 rgba(12,9,7,.3); }
+.sc-face, .lz-run-face { border-width: 2px; } .sc-list i { border-width: 2px; }
+
+/* The hero machine: a cream monitor, like the logo, with the agent working on its screen. */
+.rig { position: relative; justify-self: end; width: 100%; max-width: 560px; background: var(--cream); padding: 12px 12px 0; margin: 4px 4px 26px;
+  box-shadow: 0 -4px 0 0 var(--cream), 0 4px 0 0 #d9c9ad, -4px 0 0 0 var(--cream), 4px 0 0 0 #d9c9ad, 12px 14px 0 0 rgba(0,0,0,.45); }
+.rig::after { content: ''; position: absolute; left: 30%; right: 30%; bottom: -18px; height: 10px; background: #a8977b; box-shadow: 0 4px 0 0 #6c5f4b, -18px 8px 0 0 #a8977b, 18px 8px 0 0 #a8977b; }
+.rig-scr { position: relative; background: #0b0806; border: 4px solid #17120c; }
+.rig-scr canvas { display: block; width: 100%; height: auto; aspect-ratio: 200 / 132; image-rendering: pixelated; image-rendering: crisp-edges; }
+.rig-scr::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(0deg, rgba(0,0,0,.16) 0 1px, transparent 1px 3px); }
+.rig-bar { display: flex; align-items: center; gap: 12px; height: 40px; font: 10px var(--px); color: #17120c; text-transform: uppercase; }
+.rig-leds { display: flex; gap: 5px; flex: none; } .rig-leds i { width: 8px; height: 8px; background: var(--cyan); box-shadow: inset -2px -2px 0 rgba(0,0,0,.25); } .rig-leds i:nth-child(2) { background: var(--lime); } .rig-leds i:nth-child(3) { background: var(--red, #fc3e4a); }
+.rig-st { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: #17120c; color: var(--orange); padding: 6px 9px; } .rig-st.ok { color: var(--lime); }
+.rig-st::before { content: '> '; color: var(--cream); } .rig-ex { color: #8a7a61; font-size: 9px; }
+.hp-roles .hp-film { margin: 0 0 20px; } .hp-roles .hp-film video { aspect-ratio: 16 / 5.4; object-position: 50% 22%; }
+@media (max-width: 980px) { .rig { justify-self: stretch; max-width: none; margin-bottom: 30px; } .hp-roles .hp-film video { aspect-ratio: 16 / 8; } }
+@media (max-width: 560px) { .rig { padding: 8px 8px 0; } .rig-ex { display: none; } .hp-h h2, .awstats-h h2 { font-size: 17px !important; } .docs .hw-txt h2, .docs .hw-faq h2, .hw-txt h2 { font-size: 18px !important; } .pbtn { padding: 12px 14px; } }

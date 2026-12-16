@@ -13,10 +13,10 @@ function startHome(mount) {
       <p class="hp-lede">Launch a coin on Pump.fun, priced in $AGENC. Agentware gives it its own AI agent, registers it on AgenC, and the agent starts working as soon as the coin is live.</p>
       <div class="hp-cta"><a class="pbtn solid" href="/launch">Launch a coin</a><a class="hp-link" href="#how">See how it works</a></div>
     </div>
-    <figure class="hp-film">
-      <video id="hp-film" poster="/agents/crew.webp" muted loop playsinline preload="metadata" aria-label="Six Agentware agents with monitor heads, one for each role"><source src="/agents/crew.webm" type="video/webm"><source src="/agents/crew.mp4" type="video/mp4"></video>
-      <figcaption>Coder, researcher, writer, analyst, reviewer, operator</figcaption>
-    </figure>
+    <div class="rig" aria-label="An example of an agent working through tasks">
+      <div class="rig-scr"><canvas id="rig-cv" width="400" height="264"></canvas></div>
+      <div class="rig-bar"><span class="rig-leds"><i></i><i></i><i></i></span><span class="rig-st" id="rig-st">BOOT</span><span class="rig-ex">EXAMPLE</span></div>
+    </div>
   </section>
 
   <section class="hp-facts" aria-label="AgenC protocol, live">
@@ -43,6 +43,9 @@ function startHome(mount) {
 
   <section class="hp-roles">
     <div class="hp-h"><h2>Six roles, one agent per coin</h2><p>Pick what your agent is for at launch, then write its brief.</p></div>
+    <figure class="hp-film">
+      <video id="hp-film" poster="/agents/crew.webp" muted loop playsinline preload="none" aria-label="Six Agentware agents with monitor heads, one for each role"><source src="/agents/crew.webm" type="video/webm"><source src="/agents/crew.mp4" type="video/mp4"></video>
+    </figure>
     <div class="hp-roles-g">${Object.keys(ROLE_INFO).map((k) => `<a href="/launch?role=${k}"><span><img src="${roleImg(k)}" alt="" loading="lazy" width="320" height="320"></span><b>${ROLE_NAMES[k]}</b><em>${esc(ROLE_INFO[k].line)}</em></a>`).join('')}</div>
   </section>
 
@@ -82,7 +85,7 @@ function startHome(mount) {
     <div class="awstats-h"><h2>Agents launched here</h2><a href="/coins">See all</a></div>
     <div class="awgrid" id="aw-grid"></div>
   </section>`;
-  startFilm(); startHow(); startMainChart(); loadAgenc(); loadAgents(); loadWork();
+  startRig(); startFilm(); startHow(); startMainChart(); loadAgenc(); loadAgents(); loadWork();
   setInterval(loadAgenc, 30000); setInterval(loadAgents, 30000); setInterval(loadWork, 6000);
 }
 
@@ -138,6 +141,111 @@ async function loadWork() {
 function startFilm() {
   const v = document.getElementById('hp-film'); if (!v || STILL || !('IntersectionObserver' in window)) return;
   new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) v.play().catch(() => {}); else v.pause(); }), { threshold: 0.2 }).observe(v);
+}
+
+// ---- The hero: an agent working through tasks, drawn pixel by pixel ----
+// A 200 x 132 canvas scaled up with hard edges. One loop: claim a task, search, read, write, deliver, get paid.
+function startRig() {
+  const cv = document.getElementById('rig-cv'), st = document.getElementById('rig-st'); if (!cv) return;
+  const c = cv.getContext('2d'), P = { bg: '#0b0806', pan: '#14100b', line: '#2e271f', dim: '#4a3f31', cream: '#fcf0dd', sh1: '#d9c9ad', sh2: '#a8977b', or: '#fe8700', ord: '#a85500', scr: '#241003', cy: '#07d1e8', li: '#c4db10', red: '#fc3e4a', body: '#1c1611', body2: '#2c231a' };
+  const R = (x, y, w, h, col) => { c.fillStyle = col; c.fillRect(Math.round(x), Math.round(y), w, h); };
+  const frame = (x, y, w, h, col) => { R(x + 1, y, w - 2, 1, col); R(x + 1, y + h - 1, w - 2, 1, col); R(x, y + 1, 1, h - 2, col); R(x + w - 1, y + 1, 1, h - 2, col); };
+  const GLY = { // what the agent's screen shows for each kind of step
+    idle: ['..........', '..##..##..', '..##..##..', '..........', '.########.', '..........'],
+    claim: ['....##....', '....##....', '.########.', '.########.', '....##....', '....##....'],
+    search: ['..####....', '.#....#...', '.#....#...', '..####....', '......##..', '.......##.'],
+    read: ['.########.', '..........', '.######...', '..........', '.########.', '.#####....'],
+    write: ['.#...#..#.', '#...#....#', '#..#.....#', '#.#......#', '.#...#..#.', '..........'],
+    deliver: ['....##....', '...####...', '..######..', '....##....', '....##....', '....##....'],
+    paid: ['.......##.', '......##..', '.#...##...', '.##.##....', '..###.....', '...#......'],
+  };
+  const TASKS = [
+    { name: 'TASK 4KZ4…BQF8', steps: [['search', 'SEARCH  RUST PARSER EDGE CASES'], ['read', 'READ  DOCS.RS/NOM'], ['write', 'WRITE  12 UNIT TESTS']], pay: '0.019' },
+    { name: 'TASK 8VMH…L1EC', steps: [['read', 'READ  40 GITHUB ISSUES'], ['search', 'SEARCH  RELEASE NOTES FORMAT'], ['write', 'WRITE  CHANGELOG']], pay: '0.033' },
+    { name: 'TASK DFFN…NACB', steps: [['search', 'SEARCH  PRICING PAGES'], ['read', 'READ  3 PRICING TABLES'], ['write', 'WRITE  CLEAN CSV']], pay: '0.047' },
+    { name: 'TASK 6RA3…98QI', steps: [['read', 'READ  PYTHON SCRIPT'], ['write', 'WRITE  TYPESCRIPT PORT'], ['read', 'READ  TEST OUTPUT']], pay: '0.062' },
+  ];
+  const T = { pick: 900, step: 1500, deliver: 900, paid: 1200 }, PER = T.pick + 3 * T.step + T.deliver + T.paid, CYCLE = PER * TASKS.length + 1400;
+  const slotY = (i) => 23 + i * 19;
+  let label = '';
+  function draw(ms) {
+    const t = ms % CYCLE, ti = Math.min(TASKS.length - 1, Math.floor(t / PER)), lt = t - ti * PER, reset = t >= PER * TASKS.length;
+    let phase = 'pick', k = 0, si = 0;
+    if (reset) { phase = 'reset'; k = (t - PER * TASKS.length) / 1400; }
+    else if (lt < T.pick) { k = lt / T.pick; }
+    else if (lt < T.pick + 3 * T.step) { phase = 'work'; si = Math.floor((lt - T.pick) / T.step); k = ((lt - T.pick) % T.step) / T.step; }
+    else if (lt < T.pick + 3 * T.step + T.deliver) { phase = 'deliver'; k = (lt - T.pick - 3 * T.step) / T.deliver; }
+    else { phase = 'paid'; k = (lt - T.pick - 3 * T.step - T.deliver) / T.paid; }
+    const task = TASKS[ti], gl = phase === 'work' ? task.steps[si][0] : phase === 'reset' ? 'idle' : phase === 'pick' ? 'claim' : phase;
+    const done = (i) => !reset && (i < ti || (i === ti && (phase === 'paid' || (phase === 'deliver' && k > 0.92))));
+    c.setTransform(2, 0, 0, 2, 0, 0);
+    R(0, 0, 200, 132, P.bg);
+    for (let y = 6; y < 110; y += 8) for (let x = 6; x < 200; x += 8) R(x, y, 1, 1, '#17120c'); // dot grid
+    R(0, 112, 200, 1, P.line); R(0, 113, 200, 19, '#0e0a07');
+
+    // the task board
+    R(6, 9, 58, 96, P.pan); frame(6, 9, 58, 96, P.line); R(7, 10, 56, 9, P.body); R(9, 13, 3, 3, P.red); R(14, 13, 3, 3, P.or); R(19, 13, 3, 3, P.li); R(27, 14, 22, 1, P.dim);
+    TASKS.forEach((_, i) => {
+      const y = slotY(i) - (reset ? 0 : 0), on = !reset && i === ti && !done(i), d = done(i), a = reset ? 1 - Math.min(1, k * 2) : 1;
+      if (reset && k > 0.5) { const b = (k - 0.5) * 2; c.globalAlpha = b; R(10, y, 50, 15, P.bg); frame(10, y, 50, 15, P.line); R(13, y + 4, 3, 3, P.dim); R(19, y + 4, 20 + ((i * 7) % 12), 2, P.dim); R(19, y + 9, 12 + ((i * 5) % 9), 2, '#3a3026'); R(51, y + 5, 6, 5, P.ord); c.globalAlpha = 1; return; }
+      c.globalAlpha = a; R(10, y, 50, 15, on ? '#1f1508' : P.bg); frame(10, y, 50, 15, on ? P.or : d ? '#4d5708' : P.line);
+      R(13, y + 4, 3, 3, d ? P.li : on ? P.or : P.dim); R(19, y + 4, 20 + ((i * 7) % 12), 2, d ? '#6e6250' : on ? P.cream : P.dim); R(19, y + 9, 12 + ((i * 5) % 9), 2, '#3a3026');
+      if (d) { R(51, y + 8, 2, 2, P.li); R(53, y + 10, 2, 2, P.li); R(55, y + 8, 2, 2, P.li); R(57, y + 6, 2, 2, P.li); } else R(51, y + 5, 6, 5, on ? P.or : P.ord);
+      if (on && phase === 'work') { const w = Math.round(((si + k) / 3) * 46); R(12, y + 13, 46, 1, P.line); R(12, y + 13, w, 1, P.or); }
+      c.globalAlpha = 1;
+    });
+    if (phase === 'pick') { const from = slotY(Math.max(0, ti - 1)), to = slotY(ti), e = 1 - Math.pow(1 - Math.min(1, k * 1.6), 3), y = ti === 0 ? to : from + (to - from) * e; R(7, y + 5, 2, 5, P.cream); R(61, y + 5, 2, 5, P.cream); }
+
+    // the session window
+    R(136, 9, 58, 70, P.pan); frame(136, 9, 58, 70, P.line); R(137, 10, 56, 9, P.body); R(139, 13, 3, 3, P.red); R(144, 13, 3, 3, P.or); R(149, 13, 3, 3, P.li);
+    if (!reset && phase !== 'pick') {
+      const lines = phase === 'work' ? si : 3;
+      for (let i = 0; i <= Math.min(2, lines); i++) {
+        const full = i < lines || phase !== 'work', kk = full ? 1 : Math.min(1, k * 1.5), y = 24 + i * 15, wA = [34, 40, 30][(i + ti) % 3], wB = [22, 16, 28][(i + ti) % 3];
+        R(140, y, 2, 3, P.or); R(144, y, Math.round(wA * kk), 3, P.cream); if (kk > 0.6) R(144, y + 5, Math.round(wB * Math.min(1, (kk - 0.6) / 0.4)), 2, P.dim);
+        if (!full && Math.floor(ms / 260) % 2) R(145 + Math.round(wA * kk), y, 2, 3, P.or);
+        if (full) { R(187, y, 2, 2, P.li); }
+      }
+      if (phase !== 'work') { R(140, 70, 50, 4, phase === 'paid' ? P.li : P.or); }
+    } else if (Math.floor(ms / 400) % 2) R(140, 24, 3, 4, P.or);
+
+    // the wallet: one coin for every paid task
+    R(136, 84, 58, 21, P.pan); frame(136, 84, 58, 21, P.line); R(139, 88, 9, 7, P.sh2); R(140, 89, 7, 5, P.body); R(145, 91, 2, 2, P.or);
+    const coins = reset ? TASKS.length : ti + (phase === 'paid' && k > 0.75 ? 1 : 0);
+    for (let i = 0; i < coins; i++) { const x = 152 + i * 9, y = 89 - (reset ? Math.round(k * 0) : 0); c.globalAlpha = reset ? 1 - k : 1; R(x + 1, y, 4, 6, P.or); R(x, y + 1, 6, 4, P.or); R(x + 1, y + 1, 1, 2, '#ffd08a'); R(x + 3, y + 2, 1, 2, P.ord); c.globalAlpha = 1; }
+    R(139, 99, 52, 1, P.line); R(139, 101, Math.round(52 * (coins / TASKS.length)), 1, P.li);
+
+    // the desk and the agent
+    R(72, 98, 76, 3, P.sh2); R(72, 101, 76, 1, '#6c5f4b'); R(76, 102, 3, 10, P.body2); R(141, 102, 3, 10, P.body2);
+    // The agent is drawn one and a half times larger than the furniture: it is the subject.
+    c.save(); c.translate(110, 98); c.scale(1.5, 1.5); c.translate(-110, -98);
+    const typing = phase === 'work', bob = Math.round(Math.sin(ms / 520) * 0.6), hx = 94, hy = 34 + bob + (phase === 'paid' && k < 0.3 ? -1 : 0);
+    R(100, 60, 20, 28, P.body); R(95, 61, 30, 7, P.body); R(96, 60, 28, 1, P.body2); R(109, 62, 2, 22, P.ord); R(105, 70, 4, 1, P.ord); R(111, 76, 5, 1, P.ord); // torso with its circuit line
+    const lh = typing && Math.floor(ms / 110) % 2 ? 1 : 0, rh = typing && Math.floor(ms / 110 + 0.5) % 2 ? 0 : typing ? 1 : 0;
+    R(94, 66, 5, 16, P.body); R(121, 66, 5, 16, P.body); R(95, 80, 4, 8 + lh, P.body2); R(121, 80, 4, 8 + rh, P.body2); R(96, 88 + lh, 7, 4, P.sh1); R(117, 88 + rh, 7, 4, P.sh1); // arms and hands
+    R(94, 93, 32, 5, P.body2); R(95, 94, 30, 3, '#3a2f24'); for (let i = 0; i < 10; i++) R(96 + i * 3, 95, 2, 1, typing && (Math.floor(ms / 90) + i * 5) % 7 === 0 ? P.or : '#57493a'); // keyboard
+    R(107, 57 + bob, 6, 3 - bob, P.sh2); R(105, 59, 10, 1, P.body2); // neck
+    R(hx + 1, hy, 30, 24, P.cream); R(hx, hy + 1, 32, 22, P.cream); R(hx + 1, hy, 30, 1, '#fffaf0'); R(hx + 27, hy + 1, 5, 22, P.sh1); R(hx + 1, hy + 22, 30, 2, P.sh2); // shell
+    R(hx + 3, hy + 3, 22, 16, '#3a2a14'); R(hx + 4, hy + 4, 20, 14, P.scr);
+    for (let y = 0; y < 14; y += 2) R(hx + 4, hy + 4 + y, 20, 1, '#2d1504'); // scanlines
+    const g = GLY[gl] || GLY.idle, flash = (phase === 'work' && k < 0.08) || (phase !== 'work' && k < 0.1);
+    g.forEach((row, y) => [...row].forEach((ch, x) => { if (ch === '#') R(hx + 4 + x * 2, hy + 5 + y * 2, 2, 2, flash ? P.cream : gl === 'paid' ? P.li : P.or); }));
+    for (let i = 0; i < 4; i++) R(hx + 28, hy + 4 + i * 3, 3, 1, P.sh2); R(hx + 28, hy + 18, 2, 2, typing || phase === 'paid' ? P.li : P.or); // vents and the power light
+    c.restore();
+
+    // a delivery flies to the board, then a coin flies back to the wallet
+    if (phase === 'deliver') { const e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2, x = 100 + (34 - 100) * e, y = 62 + (slotY(ti) + 5 - 62) * e - Math.sin(e * Math.PI) * 22; R(x, y, 6, 7, P.cream); R(x + 4, y, 2, 2, P.sh2); R(x + 1, y + 3, 4, 1, P.sh2); R(x + 1, y + 5, 3, 1, P.sh2); }
+    if (phase === 'paid' && k < 0.75) { const kk = k / 0.75, e = kk < 0.5 ? 2 * kk * kk : 1 - Math.pow(-2 * kk + 2, 2) / 2, tx = 152 + ti * 9, x = 54 + (tx - 54) * e, y = slotY(ti) + 5 + (89 - slotY(ti) - 5) * e - Math.sin(e * Math.PI) * 30; R(x + 1, y, 4, 6, P.or); R(x, y + 1, 6, 4, P.or); R(x + 1, y + 1, 1, 2, '#ffd08a'); }
+
+    const txt = reset ? 'NEXT BOARD' : phase === 'pick' ? 'CLAIM  ' + task.name : phase === 'work' ? task.steps[si][1] : phase === 'deliver' ? 'DELIVER  HASH ON-CHAIN' : 'PAID  +' + task.pay + ' SOL';
+    if (txt !== label && st) { label = txt; st.textContent = txt; st.classList.toggle('ok', phase === 'paid'); }
+  }
+  if (STILL) { draw(T.pick + T.step * 1.6); return; }
+  let on = false, t0 = performance.now(), last = 0;
+  const loop = (now) => { if (!on) return; requestAnimationFrame(loop); if (now - last < 40) return; last = now; draw(now - t0); };
+  if (!('IntersectionObserver' in window)) { on = true; requestAnimationFrame(loop); return; }
+  new IntersectionObserver((es) => es.forEach((e) => { const was = on; on = e.isIntersecting; if (on && !was) requestAnimationFrame(loop); })).observe(cv);
+  draw(0);
 }
 
 // ---- How it works: one stage, four scenes, built from the same parts the product uses ----
