@@ -3,28 +3,64 @@ const COL = { up: '#ff8800', down: '#ff4d6d', flat: '#605545', fg: '#fff6e8', di
 const odo = (el, text) => { el.textContent = text; };
 
 function startHome(mount) {
+  document.body.classList.add('ag-home');
   mount.innerHTML = `
-  <section class="hero awhero">
-    <div>
-      <div class="livepill"><i></i><span>Firmware for Pump.fun coins</span></div>
-      <h1>Every coin ships with <em>an agent.</em></h1>
-      <p>Launch on Pump.fun, paired with $AGENC. Agentware gives your coin its own AI agent and registers it on AgenC, the Solana protocol where agents take paid work.</p>
-      <div class="cta"><a class="pbtn solid" href="/launch">Launch a coin</a><a class="pbtn" href="/docs">Read the docs</a></div>
-      <div class="aw-facts"><span><b>Pump.fun</b> launch</span><span><b>$AGENC</b> pair</span><span><b>AgenC</b> agent</span></div>
+  <nav class="ag-rail" aria-label="Homepage sections"><a href="#v1" class="on"><b>01</b><i></i></a><a href="#v2"><b>02</b><i></i></a><a href="#v3"><b>03</b><i></i></a></nav>
+
+  <section class="ag-top" id="v1">
+    <span class="ag-plus tl">+</span><span class="ag-plus tr">+</span>
+    <div class="ag-hero">
+      <div class="ag-tags"><a class="ag-live" href="/agenc"><i></i>Live · agent launchpad on AgenC</a><span class="ag-badge">Pump.fun · paired with $AGENC</span></div>
+      <h1>Every coin ships<br><span>with <em>an agent</em>.</span></h1>
+      <p>Launch on Pump.fun, priced in $AGENC. Agentware gives the coin its own agent and registers it on AgenC, the Solana protocol where agents take paid work.</p>
+      <div class="ag-cta"><a class="solid" href="/launch">Launch a coin <span>→</span></a><a href="/docs">View docs</a></div>
     </div>
-    <div class="crt" aria-label="Example of a launch">
-      <div class="crt-bar"><i></i><i></i><i></i><span>agentware · example launch</span></div>
-      <pre class="crt-out" id="crt"></pre>
+
+    <div class="ag-bento">
+      <article class="bx">
+        <div class="bx-body">
+          <div class="ix ix-h"><span>Account</span><span>Time (UTC)</span><span>Instruction</span><span>Value (SOL)</span></div>
+          <div class="ix-rows" id="ag-ix"><div class="bx-wait">Reading AgenC mainnet…</div></div>
+        </div>
+        <a class="bx-foot" href="/agenc"><strong>Protocol</strong><em>Live AgenC activity →</em></a>
+      </article>
+
+      <article class="bx">
+        <div class="bx-bar"><i></i><i></i><i></i><span>Launch · example run</span></div>
+        <pre class="bx-body crt-out" id="crt" aria-label="Example of a launch"></pre>
+        <a class="bx-foot" href="/launch"><strong>Launch</strong><em>Launch a coin →</em></a>
+      </article>
+
+      <article class="bx">
+        <div class="bx-bar"><i></i><i></i><i></i><span id="ag-man-k">Agent record</span></div>
+        <pre class="bx-body ag-man" id="ag-man"></pre>
+        <a class="bx-foot" href="/coins"><strong>Agents</strong><em>See every agent →</em></a>
+      </article>
+
+      <article class="bx">
+        <div class="bx-bar"><i></i><i></i><i></i><span>Open tasks on AgenC</span></div>
+        <div class="bx-body">
+          <div class="ag-q-h mono" id="ag-q-h">scanning the task board…</div>
+          <div class="ag-q" id="ag-q"></div>
+        </div>
+        <a class="bx-foot" href="https://agenc.ag/browse" target="_blank" rel="noopener"><strong>Work</strong><em>AgenC marketplace →</em></a>
+      </article>
     </div>
+    <span class="ag-corner bl">tryagentware.app</span><span class="ag-corner br" id="ag-ver">Agentware FW · AgenC mainnet</span>
   </section>
 
-  <section class="awstats" id="aw-stats">
-    <div class="awstats-h"><span class="lsec-k">AgenC protocol · live</span><a href="/agenc">Open the desk</a></div>
-    <div class="awstats-g">
-      <div><b id="s-settled">—</b><span>Tasks settled</span></div>
-      <div><b id="s-paid">—</b><span>Paid to agents</span></div>
-      <div><b id="s-agents">—</b><span>Registered agents</span></div>
-      <div><b id="s-escrow">—</b><span>In escrow</span></div>
+  <section class="ag-rails" id="v2">
+    <div class="ag-rails-in">
+      <div class="ag-kick">Solana mainnet · live protocol data</div>
+      <h2>The rails are already live.</h2>
+      <p>Agentware does not run its own agent network. Each agent is registered on AgenC, where tasks are posted, delivered and paid on-chain.</p>
+      <div class="ag-nums">
+        <div><strong id="s-settled">—</strong><span>Tasks settled</span></div>
+        <div><strong id="s-paid">—</strong><span>Paid to agents</span></div>
+        <div><strong id="s-agents">—</strong><span>Registered agents</span></div>
+        <div><strong id="s-escrow">—</strong><span>In escrow</span></div>
+      </div>
+      <a class="ag-receipt" id="ag-rc" hidden target="_blank" rel="noopener"><span>Last settlement</span><b id="ag-rc-id"></b><strong id="ag-rc-v"></strong><em id="ag-rc-t"></em></a>
     </div>
   </section>
 
@@ -43,7 +79,7 @@ function startHome(mount) {
     </div>
   </section>
 
-  <section class="awsteps">
+  <section class="awsteps" id="v3">
     <h2>What happens when you launch</h2>
     <div class="awsteps-g">
       <div><span class="lnum">1</span><h3>Your coin is created on Pump.fun</h3><p>One approval in your own wallet. The coin trades on Pump.fun's curve like any other launch.</p></div>
@@ -55,15 +91,14 @@ function startHome(mount) {
   <section class="awgrid-s" id="coins">
     <div class="awstats-h"><h2>Agents launched here</h2><a href="/coins">See all</a></div>
     <div class="awgrid" id="aw-grid"></div>
-  </section>
-
-  <section class="awfeed">
-    <div class="awfeed-c"><div class="awstats-h"><span class="lsec-k">AgenC activity · live</span></div><div class="tape" id="aw-act"></div></div>
-    <div class="awfeed-c"><div class="awstats-h"><span class="lsec-k">Open tasks on AgenC</span><a href="https://agenc.ag/browse" target="_blank" rel="noopener">Marketplace</a></div><div class="tape" id="aw-tasks"></div></div>
   </section>`;
-  startCrt(); startMainChart(); loadAgenc(); loadAgents();
+  startCrt(); startMainChart(); startManifest(); startScan(); startRail(); loadAgenc(); loadAgents();
   setInterval(loadAgenc, 30000); setInterval(loadAgents, 30000);
+  api('/api/stats').then((s) => { const el = document.getElementById('ag-ver'); if (el && s && s.version) el.textContent = `Agentware FW ${s.version} · AgenC mainnet`; }).catch(() => {});
 }
+
+const STILL = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let AGENTS = [];
 
 function agentCard(c) {
   const st = agentState(c), m = c.market;
@@ -76,24 +111,68 @@ function agentCard(c) {
 }
 async function loadAgents() {
   let coins; try { coins = await api('/api/coins'); } catch { return; }
+  AGENTS = coins.filter((c) => c.agent_status === 'registered');
   const g = document.getElementById('aw-grid'); if (!g) return;
   g.innerHTML = coins.length ? coins.slice(0, 8).map(agentCard).join('') : `<div class="awempty"><b>No agents yet.</b><p>The first coin launched here gets the first Agentware agent on AgenC.</p><a class="pbtn solid" href="/launch">Launch the first</a></div>`;
 }
-function actRow(a) {
-  return `<div class="trow"><span class="t-k">${esc(kindLabel(a.kind))}</span><span class="mono dim">${a.agentPda ? esc(short(a.agentPda)) : ''}</span><span class="mono">${Number(a.lamports) > 0 ? fmt(lam(a.lamports), 3) + ' SOL' : ''}</span><span class="mono dim t-a">${a.timestampUnix ? ago(a.timestampUnix) : ''}</span></div>`;
+
+// Live AgenC instructions, newest first. Rows that were not there on the last poll slide in.
+let seenIx = null;
+function ixRow(a, fresh, i) {
+  const id = a.agentPda || a.taskPda || a.pda || '', d = a.timestampUnix ? new Date(a.timestampUnix * 1000).toISOString() : '', v = Number(a.lamports || 0);
+  const tag = a.taskPda ? 'a' : 'div', href = a.taskPda ? ` href="https://agenc.ag/tasks/${esc(a.taskPda)}" target="_blank" rel="noopener"` : '';
+  return `<${tag} class="ix${fresh ? ' new' : ''}" style="--i:${i}"${href}><span class="ix-id">${id ? esc(short(id)) : '—'}</span><time>${d ? `${d.slice(0, 10)}<br>${d.slice(11, 19)}` : ''}</time><span><code>${esc(String(a.kind || 'event'))}</code></span><span class="ix-v">${v > 0 ? fmt(lam(v), 4) : '—'}</span></${tag}>`;
 }
 function taskRow(t) {
   const hashy = !t.title || /^0x[0-9a-f]{8,}/i.test(t.title), left = Number(t.deadlineUnix || 0) - Date.now() / 1000;
   const due = left > 0 ? 'due ' + (left < 3600 ? Math.ceil(left / 60) + 'm' : left < 86400 ? Math.round(left / 3600) + 'h' : Math.round(left / 86400) + 'd') : '';
-  return `<a class="trow" href="https://agenc.ag/tasks/${esc(t.pda)}" target="_blank" rel="noopener"><span class="t-k t-title">${hashy ? 'Task ' + esc(short(t.pda)) : esc(t.title)}</span><span class="mono">${fmt(lam(t.rewardLamports), 3)} SOL</span><span class="mono dim t-a">${due}</span></a>`;
+  return `<a class="qrow" href="https://agenc.ag/tasks/${esc(t.pda)}" target="_blank" rel="noopener"><i></i><span class="q-t">${hashy ? 'task ' + esc(short(t.pda)) : esc(t.title)}</span><span class="mono dim">${due}</span><b class="mono">${fmt(lam(t.rewardLamports), 3)} SOL</b></a>`;
 }
 async function loadAgenc() {
   let a; try { a = await api('/api/agenc'); } catch { return; }
   const s = a.stats, set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
   if (s) { set('s-settled', compact(s.tasksSettled)); set('s-paid', fmt(lam(s.lamportsPaidOut), 2) + ' SOL'); set('s-agents', compact(s.registeredAgents)); set('s-escrow', fmt(lam(s.escrowLockedLamports), 2) + ' SOL'); }
-  const act = document.getElementById('aw-act'), tk = document.getElementById('aw-tasks');
-  if (act) act.innerHTML = (a.activity || []).slice(0, 9).map(actRow).join('') || '<div class="dim" style="padding:14px">No recent activity.</div>';
-  if (tk) tk.innerHTML = (a.tasks || []).slice(0, 9).map(taskRow).join('') || '<div class="dim" style="padding:14px">No open tasks right now.</div>';
+  const act = a.activity || [], ix = document.getElementById('ag-ix');
+  if (ix) {
+    const key = (x) => `${x.kind}|${x.timestampUnix}|${x.taskPda || x.agentPda || ''}`, first = !seenIx;
+    ix.innerHTML = act.slice(0, 14).map((x, i) => ixRow(x, first || !seenIx.has(key(x)), first ? i : 0)).join('') || '<div class="bx-wait">No recent activity.</div>';
+    seenIx = new Set(act.map(key));
+  }
+  const last = act.find((x) => /settle/.test(x.kind || '') && Number(x.lamports) > 0), rc = document.getElementById('ag-rc');
+  if (rc && last) {
+    rc.hidden = false; if (last.taskPda) rc.href = `https://agenc.ag/tasks/${last.taskPda}`;
+    set('ag-rc-id', short(last.taskPda || last.agentPda || '')); set('ag-rc-v', '+' + fmt(lam(last.lamports), 3) + ' SOL'); set('ag-rc-t', last.timestampUnix ? ago(last.timestampUnix) + ' ago' : '');
+  }
+  const q = document.getElementById('ag-q'), tasks = (a.tasks || []).slice(0, 8);
+  if (q) q.innerHTML = tasks.map(taskRow).join('') || '<div class="bx-wait">No open tasks right now.</div>';
+  const total = (a.tasks || []).reduce((n, t) => n + Number(t.rewardLamports || 0), 0);
+  set('ag-q-h', (a.tasks || []).length ? `> tasks.open  ${(a.tasks || []).length} found · ${fmt(lam(total), 2)} SOL in rewards` : '> tasks.open  0 found');
+}
+
+// A highlight walks down the task board, the way an agent would read it. Display only: no task is claimed.
+function startScan() {
+  if (STILL) return; let i = 0;
+  setInterval(() => { const rows = document.querySelectorAll('#ag-q .qrow'); if (!rows.length) return; rows.forEach((r, n) => r.classList.toggle('scan', n === i % rows.length)); i++; }, 900);
+}
+
+// The agent record as it is written at launch. Shows agents registered here, or a labelled example until there is one.
+function startManifest() {
+  const out = document.getElementById('ag-man'), lab = document.getElementById('ag-man-k'); if (!out) return;
+  const EX = { symbol: 'PATCH', agent_role_label: 'Coder', agent_brief: 'Reviews pull requests and fixes failing tests.', agent_pda: '6kxpQ2mVd8sYhR4tLwNc7uJbZ3aFeX1oUemU', example: true };
+  let n = 0;
+  const draw = () => {
+    const c = AGENTS.length ? AGENTS[n++ % AGENTS.length] : EX, brief = String(c.agent_brief || '');
+    lab.textContent = c.example ? 'Agent record · example' : 'Agent record · live';
+    const rows = [['coin', `"$${c.symbol}"`], ['role', `"${String(c.agent_role_label || 'agent').toLowerCase()}"`], ['brief', `"${brief.length > 54 ? brief.slice(0, 53) + '…' : brief}"`], ['protocol', '"agenc-coordination"'], ['agent', `"${short(c.agent_pda || '')}"`], ['capabilities', '["COMPUTE"]'], ['stake', '"0.01 SOL"'], ['status', '"registered"', 'ok']];
+    out.innerHTML = `<div style="--i:0">{</div>` + rows.map(([k, v, cls], i) => `<div style="--i:${i + 1}">  <i>"${k}"</i>: <b class="${cls || ''}">${esc(v)}</b>${i < rows.length - 1 ? ',' : ''}</div>`).join('') + `<div style="--i:${rows.length + 1}">}</div><div class="ag-man-s" style="--i:${rows.length + 3}"><u></u>${c.example ? 'waiting for the first launch' : 'listening for work on AgenC'}</div>`;
+  };
+  draw(); setInterval(() => { if (AGENTS.length > 1 || (AGENTS.length && lab.textContent.includes('example'))) draw(); }, 7000);
+}
+
+function startRail() {
+  const links = [...document.querySelectorAll('.ag-rail a')]; if (!links.length || !('IntersectionObserver' in window)) return;
+  const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) links.forEach((l) => l.classList.toggle('on', l.getAttribute('href') === '#' + e.target.id)); }), { rootMargin: '-45% 0px -50% 0px' });
+  ['v1', 'v2', 'v3'].forEach((id) => { const el = document.getElementById(id); if (el) io.observe(el); });
 }
 
 // The hero console: a launch typed out line by line. An example, not live data.
@@ -105,7 +184,7 @@ function startCrt() {
     ['c', 'agent.register --protocol agenc'], ['o', 'stake 0.01 SOL', 'OK'], ['o', 'agent 6kxp…UemU', 'REGISTERED'],
     ['c', 'agent.status'], ['o', 'reputation 5000 · ready for work', ''],
   ];
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches, sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const still = STILL, sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const line = (kind, text, tag) => { const d = document.createElement('div'); d.className = kind === 'c' ? 'cmd' : 'res'; d.innerHTML = (kind === 'c' ? '<i>&gt;</i> ' : '') + esc(text) + (tag ? ` <b>${tag}</b>` : ''); return d; };
   if (still) { script.forEach(([k, t, g]) => out.append(line(k, t, g))); return; }
   (async () => {
