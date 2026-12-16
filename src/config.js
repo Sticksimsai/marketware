@@ -11,7 +11,7 @@ module.exports = {
   STONKFUN_API: (process.env.STONKFUN_API_URL || 'https://www.stonkfun.xyz').replace(/\/+$/, ''),
   MASTER_KEY: process.env.MASTER_KEY || '', // 64 hex chars, encrypts the treasury wallet key
   HIDDEN_MINTS: (process.env.HIDDEN_MINTS || '').split(',').map((s) => s.trim()).filter(Boolean), // coins not listed on the site
-  PUBLIC_URL: process.env.PUBLIC_URL || '', // e.g. https://marketware.xyz (defaults to the request host)
+  PUBLIC_URL: process.env.PUBLIC_URL || '', // e.g. https://tryagentware.app (defaults to the request host)
   SITE_NAME: process.env.SITE_NAME || 'Agentware',
   X_URL: process.env.X_URL || '',
   // Plug in: coins that already exist on StonkFun can be added to the market maker.

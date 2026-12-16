@@ -158,7 +158,7 @@ async function registerAgent(id) {
   try {
     const [p] = await db.q("select * from projects where id=$1 and status='live' and venue='pump'", [id]);
     if (!p || p.agent_status === 'registered' || !p.agent_key) return;
-    const base = (cfg.PUBLIC_URL || 'https://agentware.app').replace(/\/$/, '');
+    const base = (cfg.PUBLIC_URL || 'https://tryagentware.app').replace(/\/$/, '');
     try {
       let r;
       if (cfg.DRY_RUN) { await new Promise((ok) => setTimeout(ok, 2500)); r = { pda: Keypair.generate().publicKey.toBase58(), sig: 'demo' + crypto.randomBytes(20).toString('hex') }; }
