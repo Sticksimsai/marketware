@@ -27,7 +27,7 @@
   <form id="f" class="lwrap" novalidate>
     <div class="lmain">
       <section class="lsec lz-step" data-step="0">
-        <div class="lsec-h"><span class="lnum">1</span><div><h2>Your coin</h2><p>Name, picture and links. These show on Pump.fun and on trading terminals.</p></div></div>
+        <div class="lsec-h"><span class="lnum">1</span><div><h2>Your coin</h2><p>Name, picture and X link. These show on Pump.fun and on trading terminals.</p></div></div>
         <div class="lgrid">
           <div>
             <label class="drop" id="drop" for="file">
@@ -44,10 +44,8 @@
             </div>
             <label for="desc">Description <span class="dim">(optional)</span></label>
             <textarea id="desc" maxlength="1000" rows="3" placeholder="What's the coin about?"></textarea>
-            <div class="two eq">
-              <div><label for="x">X <span class="dim">(optional)</span></label><input type="text" id="x" placeholder="x.com/yourcoin" autocomplete="off"></div>
-              <div><label for="tg">Telegram <span class="dim">(optional)</span></label><input type="text" id="tg" placeholder="t.me/yourcoin" autocomplete="off"></div>
-            </div>
+            <label for="x">X <span class="dim">(optional)</span></label><input type="text" id="x" placeholder="x.com/yourcoin" autocomplete="off">
+            <p class="dnote" style="margin-top:10px;font-size:12.5px">The coin's website link is set to its Pump.fun page and cannot be changed.</p>
           </div>
         </div>
         <div class="lz-nav"><span></span><button type="button" class="btn" data-next>Next: its agent <span>→</span></button></div>
@@ -273,7 +271,7 @@ $('f').onsubmit = async (e) => {
   try {
     step(i);
     const r = await fetch('/api/launch/prepare', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({
-      user: wallet, name: $('name').value, symbol: $('symbol').value, description: $('desc').value, twitter: $('x').value, telegram: $('tg').value,
+      user: wallet, name: $('name').value, symbol: $('symbol').value, description: $('desc').value, twitter: $('x').value,
       role, brief: $('brief').value, firstBuySol: devBuy, image: imageData,
     }) });
     const prep = await r.json();

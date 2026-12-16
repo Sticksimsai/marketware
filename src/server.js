@@ -82,16 +82,16 @@ app.post('/api/launch/prepare', express.json({ limit: '6mb' }), async (req, res)
     const firstBuy = Number(b.firstBuySol || 0);
     if (!Number.isFinite(firstBuy) || firstBuy < 0 || (firstBuy > 0 && firstBuy < 0.01) || firstBuy > cfg.MAX_FIRST_BUY_SOL) return res.status(400).json({ error: `First buy must be between 0.01 and ${cfg.MAX_FIRST_BUY_SOL} SOL, or none` });
 
-    // The coin's address and its agent's wallet are chosen now, so the coin's website can point at its own page.
+    // The coin's address is chosen now, so the website in its metadata can be locked to its own Pump.fun page.
     const mintKp = Keypair.generate(), agentKp = Keypair.generate(), agentId = crypto.randomBytes(32).toString('hex');
-    const base = baseUrl(req), mint = mintKp.publicKey.toBase58(), website = `${base}/coin/${mint}`;
+    const base = baseUrl(req), mint = mintKp.publicKey.toBase58(), website = `https://pump.fun/coin/${mint}`;
     const id = crypto.randomBytes(9).toString('base64url');
     let mime = m[1], ext = m[2] === 'jpeg' ? 'jpg' : m[2], b64 = m[3];
     try { b64 = (await shrinkImage(Buffer.from(m[3], 'base64'))).toString('base64'); mime = 'image/webp'; ext = 'webp'; }
     catch (err) { console.warn('[prepare] could not shrink image:', err.message); }
     const imageUrl = `${base}/m/${id}.${ext}`, uri = `${base}/m/${id}.json`;
-    const twitter = url(b.twitter), telegram = url(b.telegram), description = clean(b.description, 1000);
-    const meta = { name, symbol, description, image: imageUrl, ...(twitter ? { twitter } : {}), ...(telegram ? { telegram } : {}), website };
+    const twitter = url(b.twitter), description = clean(b.description, 1000);
+    const meta = { name, symbol, description, image: imageUrl, ...(twitter ? { twitter } : {}), website };
     await db.q('insert into media(id,mime,image,meta) values($1,$2,$3,$4)', [id, mime, b64, JSON.stringify(meta)]);
     mediaCache.set(id, Promise.resolve({ mime, meta: JSON.stringify(meta), buf: Buffer.from(b64, 'base64') }));
 
