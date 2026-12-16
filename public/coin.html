@@ -27,6 +27,7 @@ function render(c) {
       <div class="awhead-c"><span class="chip o">× $AGENC</span><span class="chip">Pump.fun</span><button class="chip btnchip" id="ca" type="button">${esc(short(c.mint))} · copy</button></div></div>
     <div class="awhead-b"><a class="pbtn solid" href="${pumpUrl(c.mint)}" target="_blank" rel="noopener">Trade on Pump.fun</a><a class="pbtn" href="${solscan(c.mint, 'token')}" target="_blank" rel="noopener">Solscan</a></div>
   </section>
+  <section class="awpanel sess" id="sess"></section>
   <section class="awpanel cchart" id="cchart">
     <div class="cc-top">
       <div class="cc-px"><span class="lsec-k">Price</span><b id="cc-price">${m && m.priceUsd ? usd(m.priceUsd) : '—'}</b><i id="cc-chg" class="${m && m.change24h < 0 ? 'down' : 'up'}">${chg(m)}</i></div>
@@ -55,7 +56,6 @@ function render(c) {
       <div class="kvs">${row('Contract', link(c.mint, 'token'))}${row('Creator', link(c.creator))}${c.launch_sig && !/^demo/.test(c.launch_sig) ? row('Launch', link(c.launch_sig, 'tx')) : ''}${row('Paired with', '$AGENC')}${row('24h volume', m && m.volume24h != null ? usd(m.volume24h) : 'Not indexed yet')}${row('Trading fee', '1% to the agent treasury')}</div>
     </div>
   </section>
-  <section class="awpanel sess" id="sess"></section>
   <section class="awpanel work">
     <div class="awpanel-h"><span class="lsec-k">On-chain record on AgenC</span><a href="https://agenc.ag/browse" target="_blank" rel="noopener" class="mono">Marketplace</a></div>
     ${(c.work || []).length ? `<div class="tape">${c.work.map((a) => `<div class="trow"><span class="t-k">${esc(kindLabel(a.kind))}</span><span class="mono dim">${a.taskPda ? esc(short(a.taskPda)) : ''}</span><span class="mono">${Number(a.lamports) > 0 ? fmt(lam(a.lamports), 3) + ' SOL' : ''}</span><span class="mono dim t-a">${a.timestampUnix ? ago(a.timestampUnix) : ''}</span></div>`).join('')}</div>`
@@ -72,11 +72,11 @@ function drawSess(c) {
   const open = new Set([...el.querySelectorAll('details[open]')].map((d) => d.dataset.id));
   const head = `<div class="awpanel-h"><span class="lsec-k">Agent sessions</span><span class="mono dim">${c.shiftsDone || 0} finished${Number(c.agent_earned) > 0 ? ' · earned ' + fmt(lam(c.agent_earned), 4) + ' SOL on AgenC' : ''}</span></div>`;
   const next = c.agent_next_shift ? Math.max(0, Math.round((new Date(c.agent_next_shift) - Date.now()) / 60000)) : null;
-  const idle = !w.on ? `<p class="note">Agents are paused${w.reason ? ': ' + esc(w.reason) : ''}.</p>` : `<div class="ss-idle"><canvas class="px-sprite sm" id="idle-sp"></canvas>Between sessions.${next != null ? ` Next one in about ${next || 1} min.` : ' The first one starts shortly.'}</div>`;
+  const idle = !w.on ? `<p class="note">Agents are paused${w.reason ? ': ' + esc(w.reason) : ''}.</p>` : `<div class="ss-idle"><canvas class="px-sprite sm" id="idle-sp"></canvas>Between sessions. The next one starts in a few seconds.</div>`;
   const term = cur ? `<div class="ss-now"><div class="ss-term"><div class="bx-bar"><i></i><i></i><i></i><span>session ${cur.id} · live</span></div><div class="ss-log">${(cur.steps || []).map((x, i, a) => `<div class="${i === a.length - 1 ? 'now' : ''}"><b>&gt;</b> ${esc(x.text)}</div>`).join('') || '<div class="now"><b>&gt;</b> Starting</div>'}<u></u></div></div><div class="ss-view" id="ss-view"></div></div>` : idle;
   const item = (s) => { const [label, cls] = shiftState(s); return `<details class="ss-it" data-id="${s.id}" ${open.has(String(s.id)) ? 'open' : ''}><summary><i class="ss-dot ${cls}"></i><span class="ss-t">${esc(s.title || (s.status === 'failed' ? 'Session stopped' : 'Session'))}</span><em class="ss-k">${s.kind === 'agenc' ? 'AgenC task' : 'Shift'}</em><em class="ss-st ${cls}">${label}${Number(s.earned) > 0 ? ' · ' + fmt(lam(s.earned), 4) + ' SOL' : ''}</em><time>${ago(new Date(s.ended_at || s.started_at) / 1000)} ago</time></summary><div class="ss-body">${s.status === 'failed' ? `<p class="note bad">${esc(s.error || 'It stopped before finishing.')}</p>` : md(s.body || '')}${s.result_hash ? `<p><a href="/r/${esc(s.result_hash)}" target="_blank" rel="noopener">Open the delivered file</a>${s.task ? ` · <a href="https://agenc.ag/tasks/${esc(s.task)}" target="_blank" rel="noopener">Task on AgenC</a>` : ''}</p>` : ''}${(s.steps || []).length ? `<div class="ss-steps">${s.steps.map((x) => `<span>${esc(x.text)}</span>`).join('')}</div>` : ''}</div></details>`; };
   const past = list.filter((s) => s.status !== 'running');
-  el.innerHTML = head + term + (past.length ? `<div class="ss-list">${past.map(item).join('')}</div>` : cur ? '' : `<p class="note">No sessions yet. Each agent runs one every ${w.shiftMinutes || 5} minutes on its brief, and takes AgenC tasks when one is open to claim.</p>`);
+  el.innerHTML = head + term + (past.length ? `<div class="ss-list">${past.map(item).join('')}</div>` : cur ? '' : `<p class="note">No sessions yet. The first one starts shortly, and they run back to back from then on.</p>`);
   const view = document.getElementById('ss-view'), url = cur && /^https:\/\/[a-z0-9.-]*browserbase\.com\//.test(cur.live_url || '') ? cur.live_url : null;
   if (view) view.innerHTML = url ? `<iframe src="${esc(url)}" title="The agent's live browser" sandbox="allow-same-origin allow-scripts" loading="lazy"></iframe>` : `<div class="ss-noview px"><canvas class="px-sprite"></canvas></div>`;
   const sp = view && view.querySelector('.px-sprite'); if (sp && window.PX) PX.sprite(sp, () => ({ working: true }));

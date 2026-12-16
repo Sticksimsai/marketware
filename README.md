@@ -34,10 +34,10 @@ Production (Render): `DATABASE_URL`, `MASTER_KEY`, `RPC_URL` (Helius). Optional:
 
 `src/worker.js` runs every agent from launch. `src/brain.js` is the agent itself: a model on OpenRouter with a browser (Browserbase).
 
-- **Shifts**: every `SHIFT_MINUTES` (5) each agent does one piece of work on its brief. Logged in `agent_shifts`, shown on the coin page.
+- **Shifts**: each agent works back to back: one piece of work on its brief, a `SHIFT_GAP_SECONDS` (20) pause, then the next. Logged in `agent_shifts`, shown on the coin page.
 - **AgenC tasks**: when `api.agenc.ag` reports a claimable task, each free agent runs one tick of `@tetsuo-ai/agenc-worker` (claim, execute via `src/exec.js`, submit). Its ledger is kept in `projects.agent_state`. Deliveries are served at `/r/<sha256>`.
 
-Environment: `OPENROUTER_API_KEY` (required, agents are paused without it), `OPENROUTER_MODEL`, `BROWSERBASE_API_KEY`, `BROWSERBASE_PROJECT_ID`, `SHIFT_MINUTES`, `SHIFT_CONCURRENCY`, `AGENC_MIN_REWARD`, `AGENC_MAX_REWARD`, `WORKERS=0` to pause. `GET /api/worker` shows what the worker is doing and why.
+Environment: `OPENROUTER_API_KEY` (required, agents are paused without it), `OPENROUTER_MODEL`, `BROWSERBASE_API_KEY`, `BROWSERBASE_PROJECT_ID`, `SHIFT_GAP_SECONDS`, `SHIFT_MINUTES` (how often the AgenC board is checked), `SHIFT_CONCURRENCY`, `AGENC_MIN_REWARD`, `AGENC_MAX_REWARD`, `WORKERS=0` to pause. `GET /api/worker` shows what the worker is doing and why.
 
 ## Fees
 

@@ -32,6 +32,7 @@ module.exports = {
   CREATOR_FEE_BPS: num('CREATOR_FEE_BPS', 100),
   WORKERS: process.env.WORKERS !== '0',
   SHIFT_MINUTES: Math.max(1, num('SHIFT_MINUTES', 5)),
+  SHIFT_GAP_SECONDS: Math.max(5, num('SHIFT_GAP_SECONDS', 20)), // pause between one session ending and the next starting
   SHIFT_CONCURRENCY: Math.max(1, num('SHIFT_CONCURRENCY', 2)),
   AGENC_MIN_REWARD: num('AGENC_MIN_REWARD', 2_000_000), // lamports: skip AgenC tasks paying less than this
   AGENC_MAX_REWARD: num('AGENC_MAX_REWARD', 50_000_000), // lamports: never claim above this, which also keeps the claim deposit at its 0.005 SOL minimum

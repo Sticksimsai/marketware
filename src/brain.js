@@ -112,10 +112,14 @@ async function runAgent({ mode, role, brief, symbol, prompt, history = [], onSte
   try {
     for (let i = 0; i < rounds; i++) {
       const last = i === rounds - 1;
-      const m = await chat(messages, { tools: last ? undefined : TOOLS, maxTokens: mode === 'task' ? 4000 : 900 });
+      const m = await chat(messages, { tools: last ? undefined : TOOLS, maxTokens: mode === 'task' ? 4000 : 2400 });
       const calls = m.tool_calls || [];
       if (!calls.length) {
-        const text = String(m.content || '').trim();
+        let text = String(m.content || '').trim();
+        if (!text) { // some models spend the whole reply thinking: ask once more, plainly, with no tools
+          messages.push({ role: 'user', content: 'Write your final answer now, in the shape asked for, using what you have read so far. Reply with the write-up only.' });
+          text = String((await chat(messages, { maxTokens: 4000 })).content || '').trim();
+        }
         if (!text) throw new Error('the AI model returned nothing');
         onStep({ text: 'Wrote it up' });
         return { text, declined: /^DECLINED:/i.test(text), opened, browser: browser ? browser.kind : 'none' };

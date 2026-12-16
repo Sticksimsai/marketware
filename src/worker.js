@@ -18,7 +18,7 @@ function why() {
   if (!brain.ready()) return 'waiting for OPENROUTER_API_KEY';
   return null;
 }
-const status = () => ({ on: !why(), reason: why(), model: process.env.OPENROUTER_MODEL || 'openrouter/auto', browser: cfg.DRY_RUN ? 'demo' : brain.hasBrowser() ? 'browserbase' : 'plain fetch (no Browserbase keys)', shiftMinutes: cfg.SHIFT_MINUTES, concurrency: cfg.SHIFT_CONCURRENCY, busy: busy.size, ...state });
+const status = () => ({ on: !why(), reason: why(), model: process.env.OPENROUTER_MODEL || 'openrouter/auto', browser: cfg.DRY_RUN ? 'demo' : brain.hasBrowser() ? 'browserbase' : 'plain fetch (no Browserbase keys)', shiftMinutes: cfg.SHIFT_MINUTES, gapSeconds: cfg.SHIFT_GAP_SECONDS, concurrency: cfg.SHIFT_CONCURRENCY, busy: busy.size, ...state });
 
 // ---------- shifts ----------
 const DEMO = [
@@ -51,7 +51,9 @@ async function runShift(p) {
     const { title, body } = split(r.text);
     await db.q("update agent_shifts set status=$2, title=$3, body=$4, live_url=null, ended_at=now() where id=$1", [id, r.declined ? 'declined' : 'done', r.declined ? 'Declined this shift' : title, r.declined ? r.text.slice(0, 400) : body]);
     state.shiftsRun++;
+    await db.q('update projects set agent_next_shift = $2 where id=$1', [p.id, new Date(Date.now() + cfg.SHIFT_GAP_SECONDS * 1000)]).catch(() => {});
   } catch (e) {
+    await db.q('update projects set agent_next_shift = $2 where id=$1', [p.id, new Date(Date.now() + 60_000)]).catch(() => {}); // a failed session waits a minute before the next try
     state.lastError = { at: new Date().toISOString(), mint: p.mint, message: String(e.message).slice(0, 300) };
     console.error('[shift]', p.symbol, e.message);
     await db.q("update agent_shifts set status='failed', error=$2, live_url=null, ended_at=now() where id=$1", [id, String(e.message).slice(0, 300)]).catch(() => {});
@@ -66,7 +68,7 @@ async function sweep() {
     for (const p of due) {
       if (busy.has(p.mint)) continue;
       busy.add(p.mint);
-      await db.q('update projects set agent_next_shift = $2 where id=$1', [p.id, new Date(Date.now() + cfg.SHIFT_MINUTES * 60_000)]);
+      await db.q('update projects set agent_next_shift = $2 where id=$1', [p.id, new Date(Date.now() + 10 * 60_000)]);
       runShift(p).finally(() => busy.delete(p.mint));
     }
   } catch (e) { state.lastError = { at: new Date().toISOString(), message: String(e.message).slice(0, 300) }; console.error('[shift sweep]', e.message); }
@@ -149,7 +151,7 @@ async function agencSweep() {
 
 function start() {
   state.startedAt = new Date().toISOString();
-  console.log('[worker]', why() ? 'idle: ' + why() : `on: a shift every ${cfg.SHIFT_MINUTES} min per agent, ${cfg.SHIFT_CONCURRENCY} at a time`);
+  console.log('[worker]', why() ? 'idle: ' + why() : `on: sessions back to back (${cfg.SHIFT_GAP_SECONDS}s apart) per agent, ${cfg.SHIFT_CONCURRENCY} at a time`);
   // A shift cut off by a restart is closed out so it does not show as running for ever.
   db.q("update agent_shifts set status='failed', error='interrupted by a restart', live_url=null, ended_at=now() where status='running'").catch(() => {});
   setInterval(sweep, cfg.DRY_RUN ? 4000 : 20_000); setTimeout(sweep, 5000);

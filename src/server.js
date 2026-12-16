@@ -267,7 +267,7 @@ app.get('/api/coin/:mint', async (req, res) => {
     if (p.agent_pda) { try { work = (await agenc.activity(200)).filter((a) => a.agentPda === p.agent_pda).slice(0, 20); } catch {} }
     const shifts = (await db.q("select id, kind, status, title, body, steps, live_url, task, result_hash, earned::text as earned, error, started_at, ended_at from agent_shifts where mint=$1 order by id desc limit 20", [p.mint])).map(shiftOut);
     const [cnt] = await db.q("select count(*)::int as n from agent_shifts where mint=$1 and status in ('done','delivered','paid')", [p.mint]);
-    res.json({ ...shape(p), market: mkt, record, work, shifts, shiftsDone: cnt.n, workers: { on: worker.status().on, reason: worker.status().reason, shiftMinutes: cfg.SHIFT_MINUTES }, links: { pump: `https://pump.fun/coin/${p.mint}`, agenc: p.agent_pda ? `https://agenc.ag/agents/${p.agent_pda}` : null }, program: agenc.PROGRAM_ID });
+    res.json({ ...shape(p), market: mkt, record, work, shifts, shiftsDone: cnt.n, workers: { on: worker.status().on, reason: worker.status().reason, shiftMinutes: cfg.SHIFT_MINUTES, gapSeconds: cfg.SHIFT_GAP_SECONDS }, links: { pump: `https://pump.fun/coin/${p.mint}`, agenc: p.agent_pda ? `https://agenc.ag/agents/${p.agent_pda}` : null }, program: agenc.PROGRAM_ID });
   } catch (e) { console.error('[coin]', e.message); res.status(500).json({ error: 'unavailable' }); }
 });
 
