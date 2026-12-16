@@ -198,7 +198,8 @@ $('f').onsubmit = async (e) => {
     if (!s.ok) throw new Error(sub.error);
     step(++i);
     W().refreshBalance && W().refreshBalance();
-    setTimeout(() => { location.href = '/coin/' + prep.mint; }, 1600);
+    if (sub.warning) $('steps').insertAdjacentHTML('beforeend', `<div class="err">${esc(sub.warning)}</div>`);
+    setTimeout(() => { location.href = '/coin/' + prep.mint; }, sub.warning ? 5000 : 1600);
   } catch (x) {
     step(i, x.message || 'Something went wrong');
     $('go').disabled = false;

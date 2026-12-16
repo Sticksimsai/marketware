@@ -127,11 +127,22 @@ app.post('/api/launch/submit', express.json({ limit: '64kb' }), async (req, res)
     const [p] = await db.q("select * from projects where mint=$1 and status='prepared'", [mint]);
     if (!p) return res.status(404).json({ error: 'Launch not found or already sent' });
     if (!Array.isArray(txs) || txs.length < 1 || txs.length > 3) return res.status(400).json({ error: 'Expected the signed launch' });
-    const sigs = cfg.DRY_RUN ? ['demo' + crypto.randomBytes(20).toString('hex')] : await chain.submitSigned(txs, { user: p.creator, mint });
-    await db.q("update projects set status='live', live_at=now(), launch_sig=$2 where id=$1", [p.id, sigs.at(-1)]);
+    let sigs = [], warning = null;
+    if (cfg.DRY_RUN) sigs = ['demo' + crypto.randomBytes(20).toString('hex')];
+    else {
+      try { sigs = await chain.submitSigned(txs, { user: p.creator, mint }); }
+      catch (e) {
+        // A later step can fail after the coin itself was created. If the coin exists, the launch happened.
+        const exists = await pump.conn.getAccountInfo(new PublicKey(mint)).catch(() => null);
+        if (!exists) throw e;
+        console.error('[submit] coin created, a later step failed:', e.message);
+        warning = 'Your coin is live, but the first buy did not go through. You can buy it on Pump.fun.';
+      }
+    }
+    await db.q("update projects set status='live', live_at=now(), launch_sig=$2 where id=$1", [p.id, sigs.at(-1) || null]);
     console.log('[launch]', p.symbol, mint);
     registerSoon(p.id, 1500);
-    res.json({ ok: true, mint, sig: sigs.at(-1) });
+    res.json({ ok: true, mint, sig: sigs.at(-1) || null, warning });
   } catch (e) {
     console.error('[submit]', e.message);
     res.status(400).json({ error: e.message });
