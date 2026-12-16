@@ -388,6 +388,39 @@ app.get('/api/stats', async (_req, res) => {
   res.json({ coins: c.n, agents: c.agents, version: require('../package.json').version, uptime: Math.floor(process.uptime()), dryRun: cfg.DRY_RUN, site: cfg.SITE_NAME, x: cfg.X_URL || null, main: cfg.MAIN_MINT || null, agentFundSol: cfg.AGENT_FUND_LAMPORTS / 1e9, creatorFeePct: cfg.FEE_WALLET ? cfg.CREATOR_FEE_BPS / 100 : 0, feeWallet: cfg.FEE_WALLET || null, workers: { on: worker.status().on, reason: worker.status().reason, shiftMinutes: cfg.SHIFT_MINUTES }, maxFirstBuySol: cfg.MAX_FIRST_BUY_SOL, roles: ROLES });
 });
 
+// ---------- On-chain note ----------
+// A tiny SOL transfer with a public memo, built here and signed in the sender's own wallet.
+const MEMO_PROGRAM = 'MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr';
+app.post('/api/memo/prepare', express.json({ limit: '8kb' }), async (req, res) => {
+  try {
+    const { SystemProgram, TransactionInstruction, TransactionMessage, VersionedTransaction, ComputeBudgetProgram } = require('@solana/web3.js');
+    const text = String((req.body || {}).text || '').trim();
+    if (!text || Buffer.byteLength(text) > 400) return res.status(400).json({ error: 'Write a message of up to 400 characters.' });
+    let from, to; try { from = new PublicKey(req.body.from); to = new PublicKey(req.body.to); } catch { return res.status(400).json({ error: 'That is not a valid Solana address.' }); }
+    if (cfg.DRY_RUN) return res.json({ tx: 'demo', lamports: 1000 });
+    const [bal, mine] = await Promise.all([pump.conn.getBalance(to), pump.conn.getBalance(from)]);
+    const lamports = bal > 0 ? 1000 : 900_000; // an empty wallet needs enough to exist on-chain
+    if (mine < lamports + 20_000) return res.status(400).json({ error: 'Not enough SOL in your wallet for this.' });
+    const { blockhash } = await pump.conn.getLatestBlockhash('confirmed');
+    const instructions = [ComputeBudgetProgram.setComputeUnitLimit({ units: 60_000 }), ComputeBudgetProgram.setComputeUnitPrice({ microLamports: 20_000 }),
+      SystemProgram.transfer({ fromPubkey: from, toPubkey: to, lamports }),
+      new TransactionInstruction({ programId: new PublicKey(MEMO_PROGRAM), keys: [{ pubkey: from, isSigner: true, isWritable: false }], data: Buffer.from(text, 'utf8') })];
+    const tx = new VersionedTransaction(new TransactionMessage({ payerKey: from, recentBlockhash: blockhash, instructions }).compileToV0Message());
+    const sim = await pump.conn.simulateTransaction(tx, { sigVerify: false, replaceRecentBlockhash: true });
+    if (sim.value.err) return res.status(400).json({ error: 'The network would not accept this. Nothing was sent.' });
+    res.json({ tx: Buffer.from(tx.serialize()).toString('base64'), lamports });
+  } catch (e) { console.error('[memo]', e.message); res.status(500).json({ error: 'Could not build that right now.' }); }
+});
+app.post('/api/memo/submit', express.json({ limit: '8kb' }), async (req, res) => {
+  try {
+    if (cfg.DRY_RUN) return res.json({ sig: 'demo' });
+    const raw = Buffer.from(String((req.body || {}).tx || ''), 'base64');
+    const sig = await pump.conn.sendRawTransaction(raw, { skipPreflight: false, maxRetries: 5 });
+    res.json({ sig });
+  } catch (e) { console.error('[memo send]', e.message); res.status(400).json({ error: 'The network refused it: ' + String(e.message).slice(0, 140) }); }
+});
+app.get('/memo', (_req, res) => res.set('Cache-Control', 'no-cache, must-revalidate').sendFile(path.join(pub, 'memo.html')));
+
 for (const old of ['/how', '/how.html', '/plug', '/terminal']) app.get(old, (_req, res) => res.redirect(302, old === '/terminal' ? '/agenc' : old === '/plug' ? '/launch' : '/docs'));
 app.get('/docs/:section', (_req, res) => res.set('Cache-Control', 'no-cache, must-revalidate').sendFile(path.join(pub, 'docs.html')));
 app.get('/agenc', (_req, res) => res.set('Cache-Control', 'no-cache, must-revalidate').sendFile(path.join(pub, 'agenc.html')));

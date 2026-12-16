@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>On-chain note · Agentware</title><meta name="robots" content="noindex">
+<link rel="stylesheet" href="/style.css"><link rel="icon" type="image/png" href="/favicon.png">
+<style>
+.memo { max-width: 620px; margin: 40px auto; } .memo h1 { font: 400 30px var(--px, var(--mono)); margin-bottom: 10px; } .memo p.lead { color: var(--dim); margin-bottom: 22px; line-height: 1.5; }
+.memo label { display: block; font: 11px var(--px, var(--mono)); color: var(--dim); text-transform: uppercase; letter-spacing: .08em; margin: 18px 0 8px; }
+.memo input, .memo textarea { width: 100%; background: #0b0806; border: 2px solid var(--line-2); color: var(--fg); font: 14px var(--mono); padding: 12px; }
+.memo textarea { resize: vertical; min-height: 84px; } .memo .row { display: flex; gap: 12px; align-items: center; margin-top: 22px; flex-wrap: wrap; }
+.memo .out { margin-top: 18px; font: 13px var(--mono); line-height: 1.6; word-break: break-all; } .memo .out.bad { color: #fc3e4a; } .memo .out a { color: var(--orange); }
+</style>
+</head><body>
+<main class="page"><section class="awpanel memo">
+  <h1>Leave a note on Solana</h1>
+  <p class="lead">Sends a dust amount of SOL to a wallet with your message attached. The message is public and permanent, and it shows your wallet as the sender.</p>
+  <label for="to">To</label><input id="to" autocomplete="off" spellcheck="false">
+  <label for="text">Message</label><textarea id="text" maxlength="400"></textarea>
+  <div class="row"><button class="pbtn solid" id="go" type="button">Sign and send</button><span class="mono dim" id="who"></span></div>
+  <div class="out" id="out"></div>
+</section></main>
+<script src="/vendor/web3.js"></script>
+<script src="/pixel.js"></script><script src="/common.js"></script>
+<script>
+chrome('');
+const $ = (id) => document.getElementById(id), q = new URLSearchParams(location.search), out = $('out');
+$('to').value = q.get('to') || ''; $('text').value = q.get('text') || '';
+const say = (html, bad) => { out.className = 'out' + (bad ? ' bad' : ''); out.innerHTML = html; };
+setInterval(() => { const w = window.MarketWallet; $('who').textContent = w && w.address ? 'from ' + short(w.address) : 'connect a wallet first'; }, 500);
+$('go').onclick = async () => {
+  const w = window.MarketWallet; if (!w || !w.address) { if (w) w.connect(); return; }
+  $('go').disabled = true; say('Building…');
+  try {
+    const r = await fetch('/api/memo/prepare', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ from: w.address, to: $('to').value.trim(), text: $('text').value }) });
+    const p = await r.json(); if (!r.ok) throw new Error(p.error);
+    say(`Approve it in your wallet. It sends ${p.lamports / 1e9} SOL plus the network fee.`);
+    const tx = solanaWeb3.VersionedTransaction.deserialize(Uint8Array.from(atob(p.tx), (c) => c.charCodeAt(0)));
+    const signed = await w.provider.signTransaction(tx);
+    const s = await fetch('/api/memo/submit', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ tx: btoa(String.fromCharCode(...signed.serialize())) }) });
+    const d = await s.json(); if (!s.ok) throw new Error(d.error);
+    say(`Sent. <a href="https://solscan.io/tx/${esc(d.sig)}" target="_blank" rel="noopener">See it on Solscan</a>`);
+  } catch (e) { say(esc(e.message || 'Cancelled'), true); }
+  $('go').disabled = false;
+};
+</script>
+</body></html>
