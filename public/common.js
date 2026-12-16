@@ -77,14 +77,12 @@ function chrome(active) {
         <a href="/docs" class="${active === 'docs' ? 'on' : ''}">Docs</a>
       </nav>
       <div class="top-r">
-        <button class="pill capill" id="capill" type="button" title="Copy the AgenC contract address"><span class="dim full">$AGENC</span><b>${short(AGENC_MINT)}</b></button>
         <span id="xslot"></span>
         <span id="walletslot"></span>
       </div>
     </header>`;
   document.body.prepend(top);
   if (window.PX) PX.logo(document.getElementById('navlogo'));
-  document.getElementById('capill').onclick = (e) => copyText(AGENC_MINT, e.currentTarget.querySelector('b'));
   if (!window.MarketWallet) { const s = document.createElement('script'); s.src = '/wallet.js'; document.head.append(s); }
   const fw = document.createElement('div');
   fw.className = 'fwbar';
