@@ -82,9 +82,9 @@ app.post('/api/launch/prepare', express.json({ limit: '6mb' }), async (req, res)
     const firstBuy = Number(b.firstBuySol || 0);
     if (!Number.isFinite(firstBuy) || firstBuy < 0 || (firstBuy > 0 && firstBuy < 0.01) || firstBuy > cfg.MAX_FIRST_BUY_SOL) return res.status(400).json({ error: `First buy must be between 0.01 and ${cfg.MAX_FIRST_BUY_SOL} SOL, or none` });
 
-    // The coin's address is chosen now, so the website in its metadata can be locked to its own Pump.fun page.
+    // The coin's address is chosen now, so the website in its metadata can be locked to the coin's own agent page here.
     const mintKp = Keypair.generate(), agentKp = Keypair.generate(), agentId = crypto.randomBytes(32).toString('hex');
-    const base = baseUrl(req), mint = mintKp.publicKey.toBase58(), website = `https://pump.fun/coin/${mint}`;
+    const base = baseUrl(req), mint = mintKp.publicKey.toBase58(), website = `${base}/coin/${mint}`;
     const id = crypto.randomBytes(9).toString('base64url');
     let mime = m[1], ext = m[2] === 'jpeg' ? 'jpg' : m[2], b64 = m[3];
     try { b64 = (await shrinkImage(Buffer.from(m[3], 'base64'))).toString('base64'); mime = 'image/webp'; ext = 'webp'; }
