@@ -191,10 +191,12 @@ app.get('/api/agent/:file', async (req, res) => {
 const COLS = `id, mint, uri, pool, name, symbol, image, description, creator, status, created_at, live_at, launch_sig,
   agent_pub, agent_pda, agent_status, agent_role, agent_brief, agent_sig, agent_caps::text as agent_caps, agent_earned::text as agent_earned, agent_next_shift, case when agent_status='registered' then null else agent_error end as agent_error`;
 const shape = (p) => ({ ...p, agent_role_label: ROLES[p.agent_role] || 'Agent', quote_symbol: 'AgenC', quote_mint: cfg.AGENC_MINT });
-// Market data for a coin, from DexScreener (which indexes Pump.fun curves and pools).
-const mk = new Map();
-async function market(mint) {
-  if (cfg.DRY_RUN) { const s = mint.charCodeAt(0) + mint.charCodeAt(1); return { priceUsd: 0.000004 + (s % 40) / 1e7, mcap: 4000 + (s % 90) * 310, volume24h: (s % 50) * 120, change24h: (s % 60) - 22, liquidityUsd: 2000 + (s % 30) * 150, pairUrl: null }; }
+// Market data for a coin. Price and market cap come from the coin's own Pump.fun curve (AgenC per coin,
+// turned into dollars with AgenC's live price), sampled every 20 s; the samples are the coin's chart.
+// DexScreener adds 24h volume once it indexes the coin, and takes over after the curve completes.
+const mk = new Map(), curveMk = new Map(), TICK = 60_000;
+const demoMk = (mint) => { const s = mint.charCodeAt(0) + mint.charCodeAt(1); return { priceUsd: 0.000004 + (s % 40) / 1e7, mcap: 4000 + (s % 90) * 310, volume24h: (s % 50) * 120, change24h: (s % 60) - 22, liquidityUsd: 2000 + (s % 30) * 150, pairUrl: null, filled: (s % 70) / 100, quote: 'AgenC' }; };
+async function dex(mint) {
   const hit = mk.get(mint);
   if (hit && Date.now() - hit.at < 20_000) return hit.v;
   let v = hit ? hit.v : null;
@@ -207,6 +209,48 @@ async function market(mint) {
   if (mk.size > 400) mk.delete(mk.keys().next().value);
   return v;
 }
+async function market(mint) {
+  if (cfg.DRY_RUN) return demoMk(mint);
+  const d = await dex(mint).catch(() => null), c = curveMk.get(mint);
+  if (!c || (c.complete && d && d.priceUsd)) return d;
+  return { priceUsd: c.priceUsd, mcap: c.mcap, priceAgenc: c.price, volume24h: d ? d.volume24h : null, change24h: c.change24h, liquidityUsd: d ? d.liquidityUsd : null, pairUrl: d ? d.pairUrl : null, quote: 'AgenC', filled: c.filled };
+}
+// Sample every live coin's curve. One RPC call covers them all.
+async function sampleCurves() {
+  if (cfg.DRY_RUN) return;
+  try {
+    const rows = await db.q("select id, mint from projects where status='live' and venue='pump' and hidden=false order by live_at desc limit 90");
+    if (!rows.length) return;
+    const [cs, m] = await Promise.all([pump.curves(rows.map((r) => r.mint)), mainToken().catch(() => null)]);
+    const agencUsd = m && m.price > 0 ? m.price : null, now = Date.now();
+    for (const r of rows) {
+      const c = cs[r.mint]; if (!c || c.complete || !agencUsd) continue;
+      const priceUsd = c.price * agencUsd, prev = curveMk.get(r.mint) || {};
+      let { dayAt = 0, dayPrice = null } = prev;
+      if (now - dayAt > 5 * 60_000) { // the price 24 hours ago, or the first one recorded
+        const [o] = await db.q('select price from ticks where project_id=$1 and at >= $2 order by at asc limit 1', [r.id, String(now - 86400_000)]).catch(() => []);
+        dayAt = now; dayPrice = o ? Number(o.price) : priceUsd;
+      }
+      curveMk.set(r.mint, { ...c, priceUsd, mcap: priceUsd * c.supply, change24h: dayPrice > 0 ? (priceUsd / dayPrice - 1) * 100 : null, dayAt, dayPrice, at: now });
+      db.q('insert into ticks(project_id, at, price) values($1,$2,$3)', [r.id, String(now), priceUsd]).catch(() => {});
+    }
+    for (const r of rows) { const c = cs[r.mint]; if (c && c.complete) curveMk.set(r.mint, { ...(curveMk.get(r.mint) || {}), complete: true }); }
+  } catch (e) { console.error('[curves]', e.message); }
+}
+// One-minute candles for a coin, in dollars, built from the samples.
+app.get('/api/coin/:mint/candles', async (req, res) => {
+  try {
+    const [p] = await db.q("select id, mint from projects where mint=$1 and status='live' and venue='pump'", [req.params.mint]);
+    if (!p) return res.status(404).json({ error: 'Coin not found' });
+    let ticks;
+    if (cfg.DRY_RUN) { let v = demoMk(p.mint).priceUsd * 0.7; ticks = Array.from({ length: 900 }, (_, i) => { if (i % 7 === 0) v *= 1 + (Math.sin(i * 1.7 + p.mint.charCodeAt(2)) * 0.5 + 0.08) * 0.03; return [Date.now() - (900 - i) * 20_000, v]; }); }
+    else ticks = (await db.q('select at::text, price from ticks where project_id=$1 and at >= $2 order by at asc limit 9000', [p.id, String(Date.now() - 86400_000)])).map((r) => [Number(r.at), Number(r.price)]);
+    const out = [];
+    for (const [t, price] of ticks) { const b = Math.floor(t / TICK) * TICK, l = out.at(-1);
+      if (l && l[0] === b) { l[2] = Math.max(l[2], price); l[3] = Math.min(l[3], price); l[4] = price; } else out.push([b, l ? l[4] : price, Math.max(price, l ? l[4] : price), Math.min(price, l ? l[4] : price), price]); }
+    res.json({ candles: out, market: await market(p.mint).catch(() => null) });
+  } catch (e) { console.error('[candles]', e.message); res.status(500).json({ error: 'unavailable' }); }
+});
 app.get('/api/coins', async (_req, res) => {
   try {
     const rows = await db.q(`select ${COLS} from projects where status='live' and venue='pump' and hidden=false order by live_at desc limit 120`);
@@ -356,6 +400,8 @@ app.get('/coin/:mint', (_req, res) => res.set('Cache-Control', 'no-cache, must-r
   if (cfg.DRY_RUN) await seedDemo();
   app.listen(cfg.PORT, () => console.log(`${cfg.SITE_NAME} on :${cfg.PORT}`));
   setInterval(sweepAgents, 60_000); setTimeout(sweepAgents, 8000);
+  setInterval(sampleCurves, 20_000); setTimeout(sampleCurves, 3000);
+  setInterval(() => db.q('delete from ticks where at < $1', [String(Date.now() - 3 * 86400_000)]).catch(() => {}), 3600_000);
   worker.start();
 })().catch((e) => { console.error(e); process.exit(1); });
 

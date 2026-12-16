@@ -121,4 +121,23 @@ async function preflight(payer = 'DK2SxM5KcjMZWVLXcedXJ8sXbnL3nwX4jAgtP7VSqbgu')
   return out;
 }
 
-module.exports = { conn, COIN_DECIMALS, buildLaunch, preflight, solBalance, agencBalance, quote };
+// Bonding-curve state for many coins in one RPC call. Price is in the quote coin (AgenC) per coin.
+async function curves(mints) {
+  if (!mints.length) return {};
+  const { p, offline } = await sdk();
+  const { global, resolved } = await quote();
+  const infos = await conn.getMultipleAccountsInfo(mints.map((m) => p.bondingCurvePda(pk(m))));
+  const qDec = Number(resolved.quoteDecimals ?? resolved.decimals ?? 6), out = {};
+  infos.forEach((info, i) => {
+    if (!info) return;
+    let c; try { c = offline.decodeBondingCurveNullable(info) || offline.decodeBondingCurve(info); } catch { return; }
+    if (!c || c.virtualTokenReserves.isZero()) return;
+    const price = (Number(c.virtualQuoteReserves.toString()) / 10 ** qDec) / (Number(c.virtualTokenReserves.toString()) / 10 ** COIN_DECIMALS);
+    const supply = Number(c.tokenTotalSupply.toString()) / 10 ** COIN_DECIMALS;
+    const init = Number(global.initialRealTokenReserves.toString()), left = Number(c.realTokenReserves.toString());
+    out[mints[i]] = { price, supply, complete: !!c.complete, filled: init > 0 ? Math.max(0, Math.min(1, 1 - left / init)) : null };
+  });
+  return out;
+}
+
+module.exports = { conn, COIN_DECIMALS, buildLaunch, preflight, solBalance, agencBalance, quote, curves };

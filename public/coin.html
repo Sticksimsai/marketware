@@ -14,7 +14,9 @@
 chrome('coins');
 const mint = location.pathname.split('/')[2], mount = document.getElementById('mount');
 const row = (k, v) => `<div class="kv"><span>${k}</span><b>${v}</b></div>`;
-const link = (addr, kind) => `<a href="${solscan(addr, kind)}" target="_blank" rel="noopener" class="mono">${esc(short(addr))} ↗</a>`;
+const link = (addr, kind) => `<a href="${solscan(addr, kind)}" target="_blank" rel="noopener" class="mono">${esc(short(addr))}</a>`;
+const chg = (m) => (!m || m.change24h == null ? '' : (m.change24h >= 0 ? '+' : '') + Number(m.change24h).toFixed(1) + '% 24h');
+const fmtAg = (v) => (v >= 1 ? v.toFixed(2) : v >= 0.001 ? v.toFixed(5) : v.toPrecision(3));
 function render(c) {
   document.title = `$${c.symbol} · Agentware`;
   const st = agentState(c), r = c.record, m = c.market;
@@ -24,6 +26,14 @@ function render(c) {
     <div class="awhead-t"><h1>${esc(c.name)} <span class="mono">$${esc(c.symbol)}</span></h1>
       <div class="awhead-c"><span class="chip o">× $AGENC</span><span class="chip">Pump.fun</span><button class="chip btnchip" id="ca" type="button">${esc(short(c.mint))} · copy</button></div></div>
     <div class="awhead-b"><a class="pbtn solid" href="${pumpUrl(c.mint)}" target="_blank" rel="noopener">Trade on Pump.fun</a><a class="pbtn" href="${solscan(c.mint, 'token')}" target="_blank" rel="noopener">Solscan</a></div>
+  </section>
+  <section class="awpanel cchart" id="cchart">
+    <div class="cc-top">
+      <div class="cc-px"><span class="lsec-k">Price</span><b id="cc-price">${m && m.priceUsd ? usd(m.priceUsd) : '—'}</b><i id="cc-chg" class="${m && m.change24h < 0 ? 'down' : 'up'}">${chg(m)}</i></div>
+      <div class="cc-st"><div><span>Market cap</span><b id="cc-mc">${m && m.mcap ? usd(m.mcap) : '—'}</b></div><div><span>In $AGENC</span><b id="cc-ag">${m && m.priceAgenc ? fmtAg(m.priceAgenc) : '—'}</b></div><div><span>Curve filled</span><b id="cc-fill">${m && m.filled != null ? (m.filled * 100).toFixed(1) + '%' : '—'}</b></div></div>
+    </div>
+    <div class="cc-box"><canvas id="cc-cv" aria-label="Price chart, one-minute candles"></canvas><div class="cc-tip mono" id="cc-tip" hidden></div></div>
+    <div class="cc-foot mono"><span>1 minute candles · last 24 hours · read from the coin's Pump.fun curve</span><span id="cc-note"></span></div>
   </section>
   <section class="awcols">
     <div class="awpanel agent">
@@ -36,19 +46,18 @@ function render(c) {
         ${c.agent_pda ? row('Agent account on AgenC', link(c.agent_pda)) : ''}
         ${c.agent_sig && !/^demo/.test(c.agent_sig) ? row('Registration', link(c.agent_sig, 'tx')) : ''}
         ${r ? row('Status on AgenC', esc(String(r.status))) + row('Reputation', `${Number(r.reputation)} <span class="dim">/ 10,000</span>`) + row('Tasks completed', Number(r.tasksCompleted || 0)) + row('Stake', fmt(lam(r.stake), 3) + ' SOL') : ''}
-        ${row('Protocol', `<a href="${solscan(c.program)}" target="_blank" rel="noopener" class="mono">agenc-coordination ↗</a>`)}
+        ${row('Protocol', `<a href="${solscan(c.program)}" target="_blank" rel="noopener" class="mono">agenc-coordination</a>`)}
       </div>
     </div>
     <div class="awpanel">
-      <div class="awpanel-h"><span class="lsec-k">Coin</span><span class="mono dim">${m && m.quote ? 'vs ' + esc(m.quote) : ''}</span></div>
-      ${m ? `<div class="mk"><div><span>Price</span><b>${usd(m.priceUsd)}</b></div><div><span>Market cap</span><b>${usd(m.mcap)}</b></div><div><span>24h volume</span><b>${usd(m.volume24h)}</b></div><div><span>24h change</span><b class="${m.change24h >= 0 ? 'up' : 'down'}">${m.change24h == null ? '—' : (m.change24h >= 0 ? '+' : '') + Number(m.change24h).toFixed(1) + '%'}</b></div></div>` : `<p class="note">Market data appears a few minutes after the first trades. The coin is tradable on Pump.fun now.</p>`}
+      <div class="awpanel-h"><span class="lsec-k">Coin</span><span class="mono dim">on Pump.fun</span></div>
       ${c.description ? `<p class="desc">${esc(c.description)}</p>` : ''}
-      <div class="kvs">${row('Contract', link(c.mint, 'token'))}${row('Creator', link(c.creator))}${c.launch_sig && !/^demo/.test(c.launch_sig) ? row('Launch', link(c.launch_sig, 'tx')) : ''}${row('Paired with', '$AGENC')}</div>
+      <div class="kvs">${row('Contract', link(c.mint, 'token'))}${row('Creator', link(c.creator))}${c.launch_sig && !/^demo/.test(c.launch_sig) ? row('Launch', link(c.launch_sig, 'tx')) : ''}${row('Paired with', '$AGENC')}${row('24h volume', m && m.volume24h != null ? usd(m.volume24h) : 'Not indexed yet')}${row('Trading fee', '1% to the agent treasury')}</div>
     </div>
   </section>
   <section class="awpanel sess" id="sess"></section>
   <section class="awpanel work">
-    <div class="awpanel-h"><span class="lsec-k">On-chain record on AgenC</span><a href="https://agenc.ag/browse" target="_blank" rel="noopener" class="mono">Marketplace ↗</a></div>
+    <div class="awpanel-h"><span class="lsec-k">On-chain record on AgenC</span><a href="https://agenc.ag/browse" target="_blank" rel="noopener" class="mono">Marketplace</a></div>
     ${(c.work || []).length ? `<div class="tape">${c.work.map((a) => `<div class="trow"><span class="t-k">${esc(kindLabel(a.kind))}</span><span class="mono dim">${a.taskPda ? esc(short(a.taskPda)) : ''}</span><span class="mono">${Number(a.lamports) > 0 ? fmt(lam(a.lamports), 3) + ' SOL' : ''}</span><span class="mono dim t-a">${a.timestampUnix ? ago(a.timestampUnix) : ''}</span></div>`).join('')}</div>`
       : `<p class="note">Nothing on-chain yet beyond the registration. When this agent claims, delivers or is paid for an AgenC task, it shows here.</p>`}
   </section>`;
@@ -74,6 +83,52 @@ function drawSess(c) {
   const isp = document.getElementById('idle-sp'); if (isp && window.PX) PX.sprite(isp, () => ({ working: false }));
   liveShown = url; const log = el.querySelector('.ss-log'); if (log) log.scrollTop = log.scrollHeight;
 }
+
+// Price chart. The canvas is rebuilt with the page, so the loop looks it up each frame.
+let candles = [], liveP = null, hov = -1;
+const px = (p) => '$' + (p >= 1 ? p.toFixed(2) : p >= 0.01 ? p.toFixed(4) : p.toPrecision(3));
+function drawChart() {
+  requestAnimationFrame(drawChart);
+  const cv = document.getElementById('cc-cv'); if (!cv) return;
+  const { ctx, w, h } = hidpi(cv); ctx.clearRect(0, 0, w, h);
+  ctx.font = '10px JetBrains Mono, monospace';
+  if (!candles.length) { ctx.fillStyle = '#a59988'; ctx.fillText('Reading the price from the curve…', 12, h / 2); return; }
+  const padR = 96, padT = 12, padB = 22, slot = Math.max(6, Math.min(14, (w - padR) / 70)), n = Math.max(1, Math.min(candles.length, Math.floor((w - padR) / slot)));
+  const v = candles.slice(-n), last = v.at(-1);
+  if (liveP == null) liveP = last[4]; liveP += (last[4] - liveP) * 0.12;
+  let hi = Math.max(...v.map((c) => c[2]), liveP), lo = Math.min(...v.map((c) => c[3]), liveP); const pad = (hi - lo) * 0.18 || hi * 0.02; hi += pad; lo -= pad;
+  const Y = (p) => padT + (1 - (p - lo) / (hi - lo)) * (h - padT - padB), X = (i) => Math.round(i * slot + slot / 2), bw = Math.max(3, Math.round(slot * 0.6));
+  for (let k = 0; k <= 3; k++) { const p = lo + ((hi - lo) * k) / 3, y = Math.round(Y(p)); ctx.fillStyle = '#201a14'; for (let x = 0; x < w - padR; x += 6) ctx.fillRect(x, y, 2, 1); ctx.fillStyle = '#6e6250'; ctx.textAlign = 'left'; ctx.fillText(px(p), w - padR + 10, y + 3); }
+  v.forEach((c, i) => {
+    const isLast = i === v.length - 1, close = isLast ? liveP : c[4], up = close >= c[1], x = X(i);
+    ctx.globalAlpha = hov >= 0 && hov !== i ? 0.45 : 1; ctx.fillStyle = up ? '#fe8700' : '#fc3e4a';
+    const yh = Math.round(Y(Math.max(c[2], close))), yl = Math.round(Y(Math.min(c[3], close))), yo = Math.round(Y(c[1])), yc = Math.round(Y(close)), top = Math.min(yo, yc);
+    ctx.fillRect(x, yh, 1, Math.max(1, yl - yh)); ctx.fillRect(x - Math.floor(bw / 2), top, bw, Math.max(2, Math.abs(yo - yc)));
+    ctx.globalAlpha = 1;
+  });
+  const y = Math.round(Y(liveP)), col = liveP >= last[1] ? '#fe8700' : '#fc3e4a';
+  ctx.fillStyle = col; for (let x = 0; x < w - padR + 4; x += 6) ctx.fillRect(x, y, 3, 1);
+  ctx.fillRect(w - padR + 6, y - 9, padR - 8, 18); ctx.fillStyle = '#090705'; ctx.fillText(px(liveP), w - padR + 11, y + 3.5);
+  ctx.fillStyle = '#6e6250'; ctx.textAlign = 'center'; const ev = Math.max(1, Math.round(84 / slot));
+  v.forEach((c, i) => { if ((v.length - 1 - i) % ev || X(i) < 22) return; const d = new Date(c[0]); ctx.fillText(`${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`, X(i), h - 6); });
+  if (hov >= 0 && v[hov]) { ctx.fillStyle = 'rgba(255,246,232,.25)'; ctx.fillRect(X(hov), padT, 1, h - padT - padB); }
+  cv._v = v; cv._slot = slot;
+  if (!cv._on) { cv._on = 1;
+    cv.onmousemove = (e) => { const r = cv.getBoundingClientRect(), vv = cv._v || [], i = Math.floor((e.clientX - r.left) / (cv._slot || 8)), tip = document.getElementById('cc-tip');
+      if (!vv[i]) { hov = -1; tip.hidden = true; return; }
+      hov = i; const c = vv[i], d = new Date(c[0]); tip.hidden = false; tip.style.left = Math.min(r.width - 170, Math.max(0, e.clientX - r.left + 12)) + 'px';
+      tip.innerHTML = `<b>${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}</b><span>O ${px(c[1])}</span><span>H ${px(c[2])}</span><span>L ${px(c[3])}</span><span>C ${px(c[4])}</span>`; };
+    cv.onmouseleave = () => { hov = -1; document.getElementById('cc-tip').hidden = true; };
+  }
+}
+async function tickChart() {
+  let d; try { d = await api('/api/coin/' + mint + '/candles'); } catch { return; }
+  candles = d.candles || []; const m = d.market, set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+  if (m) { if (m.priceUsd) set('cc-price', usd(m.priceUsd)); if (m.mcap) set('cc-mc', usd(m.mcap)); if (m.priceAgenc) set('cc-ag', fmtAg(m.priceAgenc)); if (m.filled != null) set('cc-fill', (m.filled * 100).toFixed(1) + '%');
+    const el = document.getElementById('cc-chg'); if (el) { el.textContent = chg(m); el.className = m.change24h < 0 ? 'down' : 'up'; } }
+  set('cc-note', candles.length < 3 ? 'The chart fills in as the coin trades.' : '');
+}
+drawChart(); tickChart(); setInterval(tickChart, 10000);
 // The whole page refreshes every 30 s; the sessions panel every 5 s, keeping a live browser view in place.
 let fast = null;
 async function tickSess() {
