@@ -7,7 +7,8 @@ const BB = 'https://api.browserbase.com/v1';
 const env = (k, d = '') => process.env[k] || d;
 const keys = () => ({ or: env('OPENROUTER_API_KEY'), model: env('OPENROUTER_MODEL', 'openrouter/auto'), bb: env('BROWSERBASE_API_KEY'), bbProject: env('BROWSERBASE_PROJECT_ID') });
 const ready = () => !!keys().or;
-const hasBrowser = () => !!(keys().bb && keys().bbProject);
+// The project ID is optional: Browserbase works out the project from the API key when none is sent.
+const hasBrowser = () => !!keys().bb;
 
 // Only ordinary public web addresses are ever opened.
 function publicUrl(raw) {
@@ -23,7 +24,7 @@ function publicUrl(raw) {
 async function openBrowser(onStep) {
   const k = keys();
   if (!hasBrowser()) return plainBrowser();
-  const r = await fetch(`${BB}/sessions`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-bb-api-key': k.bb }, body: JSON.stringify({ projectId: k.bbProject, timeout: 600 }), signal: AbortSignal.timeout(20_000) });
+  const r = await fetch(`${BB}/sessions`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-bb-api-key': k.bb }, body: JSON.stringify({ ...(k.bbProject ? { projectId: k.bbProject } : {}), timeout: 600 }), signal: AbortSignal.timeout(20_000) });
   if (!r.ok) throw new Error(`Browserbase would not start a session (${r.status}): ${(await r.text()).slice(0, 160)}`);
   const session = await r.json();
   const { chromium } = require('playwright-core');
@@ -52,7 +53,7 @@ async function openBrowser(onStep) {
     },
     async close() {
       try { await browser.close(); } catch {}
-      try { await fetch(`${BB}/sessions/${session.id}`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-bb-api-key': k.bb }, body: JSON.stringify({ projectId: k.bbProject, status: 'REQUEST_RELEASE' }), signal: AbortSignal.timeout(10_000) }); } catch {}
+      try { await fetch(`${BB}/sessions/${session.id}`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-bb-api-key': k.bb }, body: JSON.stringify({ ...(k.bbProject ? { projectId: k.bbProject } : {}), status: 'REQUEST_RELEASE' }), signal: AbortSignal.timeout(10_000) }); } catch {}
     },
   };
 }
