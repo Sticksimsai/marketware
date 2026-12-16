@@ -44,38 +44,39 @@ async function buildLaunch({ user, name, symbol, uri, mintSecret, agentPub, firs
   const creator = pk(user), mintKp = Keypair.fromSecretKey(Uint8Array.from(mintSecret)), mint = mintKp.publicKey;
   const pumpQuote = resolved.pumpQuote ? resolved.pumpQuote.accounts : undefined;
   const common = { mint, name, symbol, uri, creator, user: creator, mayhemMode: false, quoteMint: AGENC(), quoteTokenProgram: resolved.quoteTokenProgram, pumpQuote };
-  const make = async (buy) => {
-    let ixs;
-    if (buy > 0n) {
-      const quoteAmount = new BN(buy.toString());
-      const amount = p.getBuyTokenAmountFromSolAmount({ global, feeConfig, mintSupply: null, bondingCurve: null, amount: quoteAmount, quoteMint: AGENC(), pumpQuote: resolved.pumpQuote && resolved.pumpQuote.curve });
-      ixs = await offline.createV2AndBuyV2Instructions({ ...common, global, amount, quoteAmount, slippage: 8 });
-    } else ixs = [await offline.createV2Instruction(common)];
-    const pre = [ComputeBudgetProgram.setComputeUnitLimit({ units: buy > 0n ? 900_000 : 500_000 }), ComputeBudgetProgram.setComputeUnitPrice({ microLamports: cfg.LAUNCH_PRIORITY_MICROLAMPORTS })];
-    const post = agentPub ? [SystemProgram.transfer({ fromPubkey: creator, toPubkey: pk(agentPub), lamports: cfg.AGENT_FUND_LAMPORTS })] : [];
-    const { blockhash } = await conn.getLatestBlockhash('confirmed');
-    const tx = new VersionedTransaction(new TransactionMessage({ payerKey: creator, recentBlockhash: blockhash, instructions: [...pre, ...ixs, ...post] }).compileToV0Message());
-    tx.sign([mintKp]);
-    return tx;
-  };
+  const budget = (units) => [ComputeBudgetProgram.setComputeUnitLimit({ units }), ComputeBudgetProgram.setComputeUnitPrice({ microLamports: cfg.LAUNCH_PRIORITY_MICROLAMPORTS })];
+  const fund = agentPub ? [SystemProgram.transfer({ fromPubkey: creator, toPubkey: pk(agentPub), lamports: cfg.AGENT_FUND_LAMPORTS })] : [];
+  const { blockhash } = await conn.getLatestBlockhash('confirmed');
+  const wrap = (instructions, signers) => { const tx = new VersionedTransaction(new TransactionMessage({ payerKey: creator, recentBlockhash: blockhash, instructions }).compileToV0Message()); if (signers.length) tx.sign(signers); return tx; };
+  // A coin quoted in AgenC needs many accounts, so creating it fills one transaction. A first buy
+  // therefore goes in its own transaction, sent straight after the create in the same approval.
+  let createIx, buyIxs = [];
+  if (firstBuyAgenc > 0n) {
+    const quoteAmount = new BN(firstBuyAgenc.toString());
+    const amount = p.getBuyTokenAmountFromSolAmount({ global, feeConfig, mintSupply: null, bondingCurve: null, amount: quoteAmount, quoteMint: AGENC(), pumpQuote: resolved.pumpQuote && resolved.pumpQuote.curve });
+    const ixs = await offline.createV2AndBuyV2Instructions({ ...common, global, amount, quoteAmount, slippage: 8 });
+    createIx = ixs[0]; buyIxs = ixs.slice(1);
+  } else createIx = await offline.createV2Instruction(common);
+  const createTx = wrap([...budget(500_000), createIx, ...fund], [mintKp]);
   // Dry-run the create on the real chain first, so a launch Pump.fun would refuse never reaches the wallet.
-  const probe = await make(0n);
-  const sim = await conn.simulateTransaction(probe, { sigVerify: false, replaceRecentBlockhash: true });
+  const sim = await conn.simulateTransaction(createTx, { sigVerify: false, replaceRecentBlockhash: true });
   if (sim.value.err) {
+    const all = (sim.value.logs || []).join(' ');
     const logs = (sim.value.logs || []).filter((l) => /Error|failed|insufficient|custom program/i.test(l)).slice(-3).join(' | ');
     console.error('[launch sim] failed', JSON.stringify(sim.value.err), logs);
-    if (/insufficient lamports|insufficient funds/i.test((sim.value.logs || []).join(' '))) throw new Error('Not enough SOL in your wallet to launch. Add a little SOL and try again.');
+    if (sim.value.err === 'AccountNotFound' || sim.value.err === 'InvalidAccountForFee' || /insufficient lamports|insufficient funds/i.test(all)) throw new Error('Not enough SOL in your wallet to launch. Add a little SOL and try again.');
     throw new Error('Pump.fun would not accept this launch right now. Nothing was spent. ' + logs.slice(0, 180));
   }
-  console.log(`[launch sim] ok, ${sim.value.unitsConsumed} CU, ${probe.serialize().length} bytes`);
-  const tx = firstBuyAgenc > 0n ? await make(firstBuyAgenc) : probe;
-  if (tx.serialize().length > 1232) throw new Error('This launch is too large for one transaction. Try without a first buy.');
+  console.log(`[launch sim] ok, ${sim.value.unitsConsumed} CU, ${createTx.serialize().length} bytes${buyIxs.length ? ', first buy follows' : ''}`);
+  const txs = [createTx];
+  if (buyIxs.length) txs.push(wrap([...budget(500_000), ...buyIxs], []));
+  for (const t of txs) if (t.serialize().length > 1232) throw new Error('This launch does not fit in a transaction right now. Try again without a first buy.');
   const curve = p.bondingCurvePda ? p.bondingCurvePda(mint).toBase58() : null;
-  return { mint: mint.toBase58(), pool: curve, tx: Buffer.from(tx.serialize()).toString('base64') };
+  return { mint: mint.toBase58(), pool: curve, txs: txs.map((t) => Buffer.from(t.serialize()).toString('base64')) };
 }
 
 // Read-only check used before going live: can a coin be launched against AgenC today?
-async function preflight() {
+async function preflight(payer = 'DK2SxM5KcjMZWVLXcedXJ8sXbnL3nwX4jAgtP7VSqbgu') {
   const { p } = await sdk();
   const { global, resolved } = await quote();
   const out = {
@@ -83,15 +84,22 @@ async function preflight() {
     depth: resolved.pumpQuote ? resolved.pumpQuote.depth : null, maxCurveDepth: global.maxCurveDepth ?? null, createV2Enabled: global.createV2Enabled ?? null,
   };
   try {
-    const probeUser = Keypair.generate(), mintKp = Keypair.generate();
+    const probeUser = { publicKey: pk(payer) }, mintKp = Keypair.generate();
     const { offline } = await sdk();
     const ix = await offline.createV2Instruction({ mint: mintKp.publicKey, name: 'Preflight', symbol: 'PRE', uri: 'https://example.com/x.json', creator: probeUser.publicKey, user: probeUser.publicKey, mayhemMode: false, quoteMint: AGENC(), quoteTokenProgram: resolved.quoteTokenProgram, pumpQuote: resolved.pumpQuote ? resolved.pumpQuote.accounts : undefined });
     out.createAccounts = ix.keys.length;
     const { blockhash } = await conn.getLatestBlockhash('confirmed');
-    const tx = new VersionedTransaction(new TransactionMessage({ payerKey: probeUser.publicKey, recentBlockhash: blockhash, instructions: [ComputeBudgetProgram.setComputeUnitLimit({ units: 500_000 }), ix] }).compileToV0Message());
+    const tx = new VersionedTransaction(new TransactionMessage({ payerKey: probeUser.publicKey, recentBlockhash: blockhash, instructions: [ComputeBudgetProgram.setComputeUnitLimit({ units: 500_000 }), ComputeBudgetProgram.setComputeUnitPrice({ microLamports: cfg.LAUNCH_PRIORITY_MICROLAMPORTS }), ix, SystemProgram.transfer({ fromPubkey: probeUser.publicKey, toPubkey: Keypair.generate().publicKey, lamports: cfg.AGENT_FUND_LAMPORTS })] }).compileToV0Message());
     out.bytes = tx.serialize().length;
     const sim = await conn.simulateTransaction(tx, { sigVerify: false, replaceRecentBlockhash: true });
-    out.simErr = sim.value.err; out.simUnits = sim.value.unitsConsumed; out.simLogs = (sim.value.logs || []).slice(-6);
+    out.payer = payer; out.simErr = sim.value.err; out.simUnits = sim.value.unitsConsumed; out.simLogs = (sim.value.logs || []).slice(-6);
+    try {
+      const { feeConfig } = await quote(); const quoteAmount = new BN('1000000000');
+      const amount = p.getBuyTokenAmountFromSolAmount({ global, feeConfig, mintSupply: null, bondingCurve: null, amount: quoteAmount, quoteMint: AGENC(), pumpQuote: resolved.pumpQuote && resolved.pumpQuote.curve });
+      const ixs = await offline.createV2AndBuyV2Instructions({ global, mint: mintKp.publicKey, name: 'Preflight', symbol: 'PRE', uri: 'https://example.com/x.json', creator: probeUser.publicKey, user: probeUser.publicKey, mayhemMode: false, quoteMint: AGENC(), quoteTokenProgram: resolved.quoteTokenProgram, pumpQuote: resolved.pumpQuote ? resolved.pumpQuote.accounts : undefined, amount, quoteAmount, slippage: 8 });
+      const bt = new VersionedTransaction(new TransactionMessage({ payerKey: probeUser.publicKey, recentBlockhash: blockhash, instructions: [ComputeBudgetProgram.setComputeUnitLimit({ units: 500_000 }), ComputeBudgetProgram.setComputeUnitPrice({ microLamports: 1 }), ...ixs.slice(1)] }).compileToV0Message());
+      out.firstBuy = { instructions: ixs.length, buyBytes: bt.serialize().length, tokensPerAgenc1000: amount.toString() };
+    } catch (e) { out.firstBuyError = e.message; }
   } catch (e) { out.buildError = e.message; }
   void p;
   return out;

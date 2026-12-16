@@ -106,7 +106,7 @@ app.post('/api/launch/prepare', express.json({ limit: '6mb' }), async (req, res)
         if (have < buyAgenc) { swapTx = sw.tx; swapsFirst = true; }
       }
       const built = await pump.buildLaunch({ user: b.user, name, symbol, uri, mintSecret: mintKp.secretKey, agentPub: agentKp.publicKey.toBase58(), firstBuyAgenc: buyAgenc });
-      pool = built.pool; txs = swapTx ? [swapTx, built.tx] : [built.tx];
+      pool = built.pool; txs = swapTx ? [swapTx, ...built.txs] : built.txs;
     }
     await db.q(
       `insert into projects(mint,quote_mint,quote_program,quote_decimals,quote_symbol,pool,name,symbol,image,creator,uri,status,venue,description,agent_pub,agent_key,agent_id,agent_status,agent_role,agent_brief)
@@ -126,7 +126,7 @@ app.post('/api/launch/submit', express.json({ limit: '64kb' }), async (req, res)
     const { mint, txs } = req.body || {};
     const [p] = await db.q("select * from projects where mint=$1 and status='prepared'", [mint]);
     if (!p) return res.status(404).json({ error: 'Launch not found or already sent' });
-    if (!Array.isArray(txs) || txs.length < 1 || txs.length > 2) return res.status(400).json({ error: 'Expected the signed launch' });
+    if (!Array.isArray(txs) || txs.length < 1 || txs.length > 3) return res.status(400).json({ error: 'Expected the signed launch' });
     const sigs = cfg.DRY_RUN ? ['demo' + crypto.randomBytes(20).toString('hex')] : await chain.submitSigned(txs, { user: p.creator, mint });
     await db.q("update projects set status='live', live_at=now(), launch_sig=$2 where id=$1", [p.id, sigs.at(-1)]);
     console.log('[launch]', p.symbol, mint);
@@ -295,7 +295,7 @@ app.get('/api/main', async (_req, res) => { try { res.json(await mainToken()); }
 app.get('/api/preflight', async (_req, res) => {
   try {
     if (cfg.DRY_RUN) return res.json({ dryRun: true });
-    const out = { dryRun: false, rpc: /helius/i.test(cfg.RPC_URL) ? 'helius' : 'other', launch: await pump.preflight() };
+    const out = { dryRun: false, rpc: /helius/i.test(cfg.RPC_URL) ? 'helius' : 'other', launch: await pump.preflight(isKey(_req.query.payer) ? _req.query.payer : undefined) };
     out.agentStake = (await agenc.minStake(pump.conn)).toString(); out.agentFund = cfg.AGENT_FUND_LAMPORTS;
     res.json(out);
   } catch (e) { console.error('[preflight]', e.message); res.status(500).json({ error: e.message }); }
