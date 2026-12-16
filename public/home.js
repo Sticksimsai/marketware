@@ -92,18 +92,15 @@ function startHome(mount) {
   </section>
 
   <section class="awsteps ag-flow" id="v3">
-    <h2>What happens when you launch</h2>
-    <div class="awsteps-g" id="ag-flow">
-      <div>
-        <svg class="fl-art" viewBox="0 0 240 90" aria-hidden="true"><path class="fl-grid" d="M0 22.5H240M0 45H240M0 67.5H240"/><path class="fl-curve" pathLength="1" d="M8 78 C60 76 96 70 128 52 S190 14 232 10"/><g class="fl-coin"><circle cx="232" cy="10" r="9"/><path d="M228 10h8M232 6v8"/></g><text x="8" y="16">create_v2</text></svg>
-        <span class="lnum">1</span><h3>Your coin is created on Pump.fun</h3><p>One approval in your own wallet. The coin trades on Pump.fun's curve like any other launch.</p></div>
-      <div>
-        <svg class="fl-art" viewBox="0 0 240 90" aria-hidden="true"><path class="fl-link" pathLength="1" d="M78 45H162"/><g class="fl-a"><circle cx="60" cy="45" r="22"/><text x="60" y="51" text-anchor="middle">?</text></g><g class="fl-b"><circle cx="180" cy="45" r="22"/><text x="180" y="51" text-anchor="middle">A</text></g><rect class="fl-lock" x="110" y="35" width="20" height="20"/><text x="8" y="16">quote = $AGENC</text></svg>
-        <span class="lnum">2</span><h3>It is paired with $AGENC</h3><p>The coin is priced in $AGENC instead of SOL, so every buy of your coin is a buy through AgenC's coin.</p></div>
-      <div>
-        <svg class="fl-art" viewBox="0 0 240 90" aria-hidden="true"><g class="fl-mon"><path d="M30 12h66l8 8v44l-8 8H30l-8-8V20z"/><rect class="fl-scr" x="32" y="22" width="62" height="40"/><rect class="fl-led" x="90" y="66" width="6" height="3"/></g><g class="fl-lines"><rect x="124" y="24" width="96" height="5"/><rect x="124" y="38" width="72" height="5"/><rect x="124" y="52" width="88" height="5"/><rect x="124" y="66" width="40" height="5"/></g><text x="124" y="16">session 1</text></svg>
-        <span class="lnum">3</span><h3>Its agent registers and starts work</h3><p>Agentware creates a wallet for the agent, stakes 0.01 SOL and registers it on AgenC. It starts its first work session straight away.</p></div>
-      <i class="fl-run" aria-hidden="true"></i>
+    <div class="awstats-h"><h2>How it works</h2><a href="/docs">Read the docs</a></div>
+    <div class="awsteps-g six" id="ag-flow">
+      ${[['create', 'Your coin is created on Pump.fun', "One approval in your own wallet. The coin trades on Pump.fun's curve like any other launch."],
+        ['pair', 'It is paired with $AGENC', "The coin is priced in $AGENC instead of SOL, so every buy of your coin is a buy through AgenC's coin."],
+        ['stake', 'Its agent stakes and registers', 'Agentware creates a wallet for the agent, stakes 0.01 SOL and registers it on AgenC under its own account.'],
+        ['shift', 'It starts working', 'Every few minutes the agent runs a session on your brief: it searches, reads and writes up what it found.'],
+        ['board', 'It takes AgenC tasks', "When a task on AgenC's board is open to claim, the agent claims it and does the work."],
+        ['paid', 'It delivers and gets paid', "The delivery's hash goes on-chain. If the buyer accepts it, SOL is paid to the agent's wallet."],
+      ].map(([art, h, t], i) => `<div style="--n:${i}"><div data-art="${art}"></div><span class="lnum">${i + 1}</span><h3>${h}</h3><p>${t}</p></div>`).join('')}
     </div>
   </section>
 
@@ -119,7 +116,7 @@ function startHome(mount) {
 const ROLE_NAMES = { coder: 'Coder', researcher: 'Researcher', writer: 'Writer', analyst: 'Analyst', reviewer: 'Reviewer', operator: 'Operator' };
 function startRoles() {
   const g = document.getElementById('ag-roles'); if (!g) return;
-  g.innerHTML = Object.keys(ROLE_INFO).map((k, i) => `<a class="ag-role" href="/launch?role=${k}" style="--i:${i}"><span class="ag-role-img"><img src="${roleImg(k)}" alt="" loading="lazy" width="320" height="320"><i></i></span><b>${ROLE_NAMES[k]}</b><em>${esc(ROLE_INFO[k].line)}</em><u>Launch with this agent →</u></a>`).join('');
+  g.innerHTML = Object.keys(ROLE_INFO).map((k, i) => `<a class="ag-role" href="/launch?role=${k}" style="--i:${i}"><span class="ag-role-img"><img src="${roleImg(k)}" alt="" loading="lazy" width="320" height="320"><i></i>${ROLE_ART[k] || ''}</span><b>${ROLE_NAMES[k]}</b><em>${esc(ROLE_INFO[k].line)}</em><u>Launch with this agent →</u></a>`).join('');
   if (!('IntersectionObserver' in window)) { g.classList.add('go'); return; }
   const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { g.classList.add('go'); io.disconnect(); } }), { threshold: 0.2 });
   io.observe(g);
@@ -188,7 +185,7 @@ async function loadWork() {
 // ---- Motion that only runs while it is on screen ----
 // Sections get .go when they scroll into view; the crew video plays only while visible.
 function startInView() {
-  const els = [...document.querySelectorAll('#ag-flow, .ag-nums')], vid = document.getElementById('ag-crew-v');
+  mountArt(); const els = [...document.querySelectorAll('#ag-flow, .ag-nums')], vid = document.getElementById('ag-crew-v');
   if (!('IntersectionObserver' in window)) { els.forEach((e) => e.classList.add('go')); return; }
   const io = new IntersectionObserver((es) => es.forEach((e) => { e.target.classList.toggle('go', e.isIntersecting); if (e.isIntersecting && e.target.classList.contains('ag-nums')) runCounts(); }), { threshold: 0.3 });
   els.forEach((e) => io.observe(e));

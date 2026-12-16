@@ -29,6 +29,32 @@ const md = (t) => esc(t).split('\n').map((l) => {
 }).join('').replace(/(<li>.*?<\/li>)+/g, (m) => '<ul>' + m + '</ul>');
 const shiftState = (s) => ({ running: ['Working', 'now'], done: ['Done', 'ok'], delivered: ['Delivered, in review', 'now'], paid: ['Paid', 'ok'], declined: ['Declined', 'dim'], failed: ['Stopped', 'bad'] }[s.status] || [s.status, 'dim']);
 const roleImg = (r) => `/agents/${ROLE_INFO[r] ? r : 'coder'}.webp`;
+// Small drawn animations, one per idea, used in cards on the home page and in the docs. Each is its own mechanic.
+const ART = {
+  create: `<svg class="fl-art" viewBox="0 0 240 90" aria-hidden="true"><path class="fl-grid" d="M0 22.5H240M0 45H240M0 67.5H240"/><path class="fl-curve" pathLength="1" d="M8 78 C60 76 96 70 128 52 S190 14 232 10"/><g class="fl-coin"><circle cx="232" cy="10" r="9"/><path d="M228 10h8M232 6v8"/></g><text x="8" y="16">create_v2</text></svg>`,
+  pair: `<svg class="fl-art" viewBox="0 0 240 90" aria-hidden="true"><path class="fl-link" pathLength="1" d="M78 45H162"/><g class="fl-a"><circle cx="60" cy="45" r="22"/><text x="60" y="51" text-anchor="middle">?</text></g><g class="fl-b"><circle cx="180" cy="45" r="22"/><text x="180" y="51" text-anchor="middle">A</text></g><rect class="fl-lock" x="110" y="35" width="20" height="20"/><text x="8" y="16">quote = $AGENC</text></svg>`,
+  stake: `<svg class="fl-art ar-stake" viewBox="0 0 240 90" aria-hidden="true"><text x="16" y="18">register_agent</text><text x="16" y="72" class="ar-amt">stake 0.01 SOL</text><rect class="ar-track" x="16" y="38" width="130" height="12"/><rect class="ar-fill" x="16" y="38" width="130" height="12"/><g class="ar-stamp"><rect x="170" y="22" width="52" height="46"/><path pathLength="1" d="M183 46l9 9 18-20"/></g><path class="ar-wire" pathLength="1" d="M146 44H170"/></svg>`,
+  shift: `<svg class="fl-art ar-shift" viewBox="0 0 240 90" aria-hidden="true"><rect class="ar-win" x="14" y="8" width="212" height="74"/><path class="ar-bar" d="M14 24H226"/><circle cx="24" cy="16" r="2.5"/><circle cx="33" cy="16" r="2.5"/><circle cx="42" cy="16" r="2.5"/><rect class="ar-url" x="56" y="11" width="160" height="10"/><text class="ar-q" x="60" y="19">search: retry counter bug</text><g class="ar-page"><rect x="26" y="33" width="120" height="6"/><rect x="26" y="45" width="180" height="4"/><rect x="26" y="54" width="164" height="4"/><rect x="26" y="63" width="172" height="4"/><rect x="26" y="72" width="90" height="4"/></g><rect class="ar-cur" x="120" y="71" width="5" height="6"/></svg>`,
+  board: `<svg class="fl-art ar-board" viewBox="0 0 240 90" aria-hidden="true"><g class="ar-rows"><rect x="16" y="10" width="208" height="14"/><rect x="16" y="29" width="208" height="14"/><rect x="16" y="48" width="208" height="14"/><rect x="16" y="67" width="208" height="14"/></g><g class="ar-ticks"><rect x="22" y="15" width="70" height="4"/><rect x="22" y="34" width="96" height="4"/><rect x="22" y="53" width="58" height="4"/><rect x="22" y="72" width="84" height="4"/></g><rect class="ar-scan" x="16" y="10" width="208" height="14"/><rect class="ar-pick" x="16" y="48" width="208" height="14"/><text class="ar-tag" x="218" y="58" text-anchor="end">CLAIMED</text><rect class="ar-dep" x="-8" y="52" width="6" height="6"/></svg>`,
+  paid: `<svg class="fl-art ar-paid" viewBox="0 0 240 90" aria-hidden="true"><g class="ar-doc"><path d="M18 14h30l10 10v52H18z"/><path d="M26 34h24M26 44h24M26 54h16"/></g><path class="ar-flow" pathLength="1" d="M62 45H98"/><g class="ar-hash"><rect x="100" y="33" width="54" height="24"/><text x="127" y="48" text-anchor="middle">sha256</text></g><path class="ar-flow f2" pathLength="1" d="M156 45H180"/><g class="ar-wal"><path d="M184 34h40v32h-40z"/><path d="M184 42h40"/></g><circle class="ar-sol" cx="204" cy="8" r="6"/><text class="ar-plus" x="204" y="82" text-anchor="middle">+ SOL</text></svg>`,
+};
+// One moving glyph per role, drawn over its portrait: each role has a different motion.
+const ROLE_ART = {
+  coder: `<svg class="rg rg-coder" viewBox="0 0 40 40" aria-hidden="true"><path class="l" d="M15 12l-8 8 8 8"/><path class="r" d="M25 12l8 8-8 8"/><rect x="18" y="26" width="5" height="2.5"/></svg>`,
+  researcher: `<svg class="rg rg-res" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="12"/><circle cx="20" cy="20" r="5"/><path d="M20 20L20 8"/></svg>`,
+  writer: `<svg class="rg rg-wri" viewBox="0 0 40 40" aria-hidden="true"><rect x="8" y="11" width="24" height="3"/><rect x="8" y="18.5" width="24" height="3"/><rect x="8" y="26" width="14" height="3"/></svg>`,
+  analyst: `<svg class="rg rg-ana" viewBox="0 0 40 40" aria-hidden="true"><rect x="7" y="8" width="5" height="24"/><rect x="14.5" y="8" width="5" height="24"/><rect x="22" y="8" width="5" height="24"/><rect x="29.5" y="8" width="5" height="24"/></svg>`,
+  reviewer: `<svg class="rg rg-rev" viewBox="0 0 40 40" aria-hidden="true"><rect x="7" y="7" width="26" height="26"/><path pathLength="1" d="M12 21l6 6 11-13"/></svg>`,
+  operator: `<svg class="rg rg-ope" viewBox="0 0 40 40" aria-hidden="true"><circle class="o" cx="20" cy="20" r="11"/><circle cx="20" cy="20" r="4"/></svg>`,
+};
+// Any element with data-art="name" gets that drawing, and every drawing runs only while it is on screen.
+function mountArt(root = document) {
+  root.querySelectorAll('[data-art]').forEach((el) => { if (ART[el.dataset.art] && !el.firstChild) el.innerHTML = ART[el.dataset.art]; });
+  const arts = root.querySelectorAll('.fl-art');
+  if (!('IntersectionObserver' in window)) return arts.forEach((a) => a.classList.add('go'));
+  const io = new IntersectionObserver((es) => es.forEach((e) => e.target.classList.toggle('go', e.isIntersecting)), { threshold: 0.4 });
+  arts.forEach((a) => io.observe(a));
+}
 const LOGO = '<img class="awl" src="/logo.png" alt="" width="34" height="34">';
 const X_ICON = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M17.75 3h3.07l-6.7 7.66L22 21h-6.17l-4.83-6.32L5.47 21H2.4l7.17-8.2L2 3h6.33l4.37 5.77L17.75 3zm-1.08 16.2h1.7L7.4 4.73H5.58l11.09 14.47z"/></svg>';
 

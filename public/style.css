@@ -1443,3 +1443,72 @@ a.wf-row:hover { background: rgba(252,240,221,.03); }
   .ag-tape-in, .fl-run, .ag-flow .go > div, .fl-art *, .ag-role-img img { animation: none !important; }
   .fl-curve, .fl-link { stroke-dashoffset: 0; } .fl-lines rect { transform: none; } .fl-scr { fill: var(--orange); } .fl-led { fill: var(--lime); } .fl-lock { fill: var(--orange); }
 }
+
+/* ---- Drawn card animations: six different mechanics, plus one moving glyph per role ---- */
+.fl-art.go * { animation-play-state: running; }
+.awsteps-g.six { grid-template-columns: repeat(3, 1fr); } .awsteps-g.six > div { position: relative; }
+.ag-flow .awsteps-g.six.go > div { animation: flcard6 15s steps(1) infinite; animation-delay: calc(var(--n) * 2.5s); }
+@keyframes flcard6 { 0% { border-color: var(--orange); } 16.6%, 100% { border-color: var(--line); } }
+.dcards [data-art] { margin: -6px -8px 14px; } .dcards .fl-art { margin-bottom: 0; }
+
+/* stake: a bar fills, a wire carries it across, the on-chain stamp turns over */
+.ar-stake text { font: 8px var(--mono); fill: var(--dimmer); } .ar-stake .ar-amt { fill: var(--cream); }
+.ar-track { fill: #17120c; stroke: var(--line-2); } .ar-fill { fill: var(--orange); transform-box: fill-box; transform-origin: left center; transform: scaleX(0); animation: arfill 7s cubic-bezier(.4,0,.2,1) infinite; }
+@keyframes arfill { 0% { transform: scaleX(0); } 30%, 88% { transform: scaleX(1); } 96%, 100% { transform: scaleX(0); } }
+.ar-wire { fill: none; stroke: var(--orange); stroke-width: 2; stroke-dasharray: 1; stroke-dashoffset: 1; animation: arwire 7s infinite; }
+@keyframes arwire { 0%, 30% { stroke-dashoffset: 1; } 40%, 88% { stroke-dashoffset: 0; } 96%, 100% { stroke-dashoffset: 1; } }
+.ar-stamp { transform-box: fill-box; transform-origin: center; animation: arstamp 7s cubic-bezier(.3,1.6,.5,1) infinite; } .ar-stamp rect { fill: #0b0806; stroke: var(--line-2); stroke-width: 1.5; animation: arstampc 7s steps(1) infinite; }
+.ar-stamp path { fill: none; stroke: #0c0907; stroke-width: 4; stroke-dasharray: 1; stroke-dashoffset: 1; animation: archeck 7s infinite; }
+@keyframes arstamp { 0%, 40% { transform: scale(1) rotate(0); } 44% { transform: scale(1.25) rotate(-6deg); } 50%, 100% { transform: scale(1) rotate(0); } }
+@keyframes arstampc { 0%, 43% { fill: #0b0806; stroke: var(--line-2); } 44%, 88% { fill: var(--lime); stroke: var(--lime); } 89%, 100% { fill: #0b0806; stroke: var(--line-2); } }
+@keyframes archeck { 0%, 46% { stroke-dashoffset: 1; } 56%, 88% { stroke-dashoffset: 0; } 90%, 100% { stroke-dashoffset: 1; } }
+
+/* shift: a browser types a search, the page loads line by line, the write-up cursor blinks */
+.ar-win { fill: #0b0806; stroke: var(--line-2); } .ar-bar { stroke: var(--line-2); } .ar-shift circle { fill: var(--line-2); } .ar-shift circle:nth-of-type(1) { fill: #fc3e4a; } .ar-shift circle:nth-of-type(2) { fill: var(--orange); } .ar-shift circle:nth-of-type(3) { fill: var(--lime); }
+.ar-url { fill: #050403; stroke: var(--line); } .ar-q { font: 7px var(--mono); fill: var(--cream); clip-path: inset(0 100% 0 0); animation: artype 8s steps(22) infinite; }
+@keyframes artype { 0% { clip-path: inset(0 100% 0 0); } 24%, 92% { clip-path: inset(0 0 0 0); } 100% { clip-path: inset(0 100% 0 0); } }
+.ar-page rect { fill: var(--line-2); opacity: 0; animation: arload 8s infinite; } .ar-page rect:first-child { fill: var(--orange); }
+.ar-page rect:nth-child(1) { animation-delay: 2.2s; } .ar-page rect:nth-child(2) { animation-delay: 2.6s; } .ar-page rect:nth-child(3) { animation-delay: 3s; } .ar-page rect:nth-child(4) { animation-delay: 3.4s; } .ar-page rect:nth-child(5) { animation-delay: 3.8s; }
+@keyframes arload { 0% { opacity: 0; transform: translateX(-6px); } 5%, 62% { opacity: 1; transform: none; } 68%, 100% { opacity: 0; } }
+.ar-cur { fill: var(--orange); opacity: 0; animation: arcur 8s steps(1) infinite; }
+@keyframes arcur { 0%, 52% { opacity: 0; } 53%, 58%, 64%, 70%, 76% { opacity: 1; } 56%, 61%, 67%, 73% { opacity: 0; } 80%, 100% { opacity: 0; } }
+
+/* board: a scan walks the task rows, stops on one, a deposit slides in and it is claimed */
+.ar-rows rect { fill: #0b0806; stroke: var(--line); } .ar-ticks rect { fill: var(--line-2); }
+.ar-scan { fill: rgba(254,135,0,.16); stroke: var(--orange); animation: arscan 8s steps(1) infinite; }
+@keyframes arscan { 0% { transform: translateY(0); opacity: 1; } 12% { transform: translateY(19px); } 24% { transform: translateY(57px); } 36% { transform: translateY(19px); } 48% { transform: translateY(38px); } 60%, 100% { transform: translateY(38px); opacity: 0; } }
+.ar-pick { fill: var(--orange); opacity: 0; animation: arpick 8s steps(1) infinite; } @keyframes arpick { 0%, 59% { opacity: 0; } 60%, 92% { opacity: 1; } 93%, 100% { opacity: 0; } }
+.ar-tag { font: 700 7px var(--mono); fill: #0c0907; opacity: 0; animation: arpick 8s steps(1) infinite; }
+.ar-dep { fill: var(--lime); animation: ardep 8s cubic-bezier(.3,.8,.3,1) infinite; } @keyframes ardep { 0%, 48% { transform: translateX(0); opacity: 0; } 49% { opacity: 1; transform: translateX(0); } 59% { transform: translateX(150px); opacity: 1; } 60%, 100% { transform: translateX(150px); opacity: 0; } }
+
+/* paid: the delivery becomes a hash, the hash is accepted, a coin drops into the wallet */
+.ar-doc path { fill: #0b0806; stroke: var(--cream); stroke-width: 1.5; } .ar-doc path + path { stroke: var(--line-2); fill: none; }
+.ar-flow { fill: none; stroke: var(--orange); stroke-width: 2; stroke-dasharray: .12 .1; stroke-dashoffset: 1; opacity: 0; animation: arflow 9s linear infinite; } .ar-flow.f2 { animation-delay: 2.4s; }
+@keyframes arflow { 0% { opacity: 0; stroke-dashoffset: 1; } 4% { opacity: 1; } 26% { opacity: 1; stroke-dashoffset: 0; } 30%, 100% { opacity: 0; stroke-dashoffset: 0; } }
+.ar-hash rect { fill: #0b0806; stroke: var(--line-2); animation: arhash 9s steps(1) infinite; } .ar-hash text { font: 8px var(--mono); fill: var(--dim); animation: arhasht 9s steps(1) infinite; }
+@keyframes arhash { 0%, 24% { fill: #0b0806; stroke: var(--line-2); } 25%, 90% { fill: var(--lime); stroke: var(--lime); } 91%, 100% { fill: #0b0806; stroke: var(--line-2); } }
+@keyframes arhasht { 0%, 24% { fill: var(--dim); } 25%, 90% { fill: #0c0907; } 91%, 100% { fill: var(--dim); } }
+.ar-wal path { fill: #0b0806; stroke: var(--cream); stroke-width: 1.5; } .ar-wal path + path { fill: none; stroke: var(--line-2); }
+.ar-sol { fill: var(--orange); opacity: 0; animation: ardrop 9s cubic-bezier(.5,0,.8,.4) infinite; }
+@keyframes ardrop { 0%, 52% { transform: translateY(0); opacity: 0; } 53% { opacity: 1; } 64% { transform: translateY(46px); opacity: 1; } 68%, 100% { transform: translateY(46px); opacity: 0; } }
+.ar-plus { font: 700 8px var(--mono); fill: var(--lime); opacity: 0; animation: arplus 9s infinite; }
+@keyframes arplus { 0%, 64% { opacity: 0; transform: translateY(4px); } 68%, 88% { opacity: 1; transform: none; } 94%, 100% { opacity: 0; } }
+
+/* role glyphs */
+.rg { position: absolute; right: 8px; top: 8px; width: 34px; height: 34px; background: rgba(5,4,3,.78); border: 1px solid var(--line-2); padding: 3px; z-index: 1; }
+.rg * { fill: none; stroke: var(--orange); stroke-width: 2.5; }
+.rg-coder .l { animation: rgl 1.6s ease-in-out infinite; } .rg-coder .r { animation: rgr 1.6s ease-in-out infinite; } .rg-coder rect { fill: var(--cream); stroke: none; animation: blink 1s steps(2, jump-none) infinite; }
+@keyframes rgl { 50% { transform: translateX(-3px); } } @keyframes rgr { 50% { transform: translateX(3px); } }
+.rg-res circle { stroke: var(--line-2); stroke-width: 1.5; } .rg-res circle + circle { stroke: var(--orange); } .rg-res path { transform-origin: 20px 20px; animation: rgspin 2.4s linear infinite; } @keyframes rgspin { to { transform: rotate(360deg); } }
+.rg-wri rect { fill: var(--orange); stroke: none; transform-box: fill-box; transform-origin: left center; animation: rgw 3s cubic-bezier(.3,.7,.3,1) infinite; } .rg-wri rect:nth-child(2) { animation-delay: .35s; } .rg-wri rect:nth-child(3) { animation-delay: .7s; fill: var(--cream); }
+@keyframes rgw { 0% { transform: scaleX(0); } 25%, 80% { transform: scaleX(1); } 90%, 100% { transform: scaleX(0); } }
+.rg-ana rect { fill: var(--orange); stroke: none; transform-box: fill-box; transform-origin: center bottom; animation: rgbar 1.8s ease-in-out infinite; } .rg-ana rect:nth-child(2) { animation-delay: -.5s; } .rg-ana rect:nth-child(3) { animation-delay: -1.1s; } .rg-ana rect:nth-child(4) { animation-delay: -.8s; fill: var(--cream); }
+@keyframes rgbar { 0%, 100% { transform: scaleY(.3); } 50% { transform: scaleY(1); } }
+.rg-rev rect { stroke: var(--line-2); stroke-width: 1.5; } .rg-rev path { stroke: var(--lime); stroke-width: 3.5; stroke-dasharray: 1; stroke-dashoffset: 1; animation: rgchk 2.6s ease-in-out infinite; } @keyframes rgchk { 0% { stroke-dashoffset: 1; } 35%, 80% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: 1; } }
+.rg-ope .o { stroke-width: 5; stroke-dasharray: 5 3.64; transform-origin: 20px 20px; animation: rgspin 6s linear infinite; }
+@media (max-width: 1000px) { .awsteps-g.six { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 600px) { .awsteps-g.six { grid-template-columns: 1fr; } .rg { width: 28px; height: 28px; } }
+@media (prefers-reduced-motion: reduce) {
+  .ag-flow .awsteps-g.six.go > div, .rg * { animation: none !important; }
+  .ar-fill { transform: none; } .ar-wire, .ar-stamp path, .rg-rev path { stroke-dashoffset: 0; } .ar-stamp rect { fill: var(--lime); } .ar-q { clip-path: none; } .ar-page rect { opacity: 1; } .ar-scan, .ar-dep, .ar-flow, .ar-sol { display: none; } .ar-pick, .ar-tag, .ar-plus { opacity: 1; } .ar-hash rect { fill: var(--lime); } .ar-hash text { fill: #0c0907; }
+}
