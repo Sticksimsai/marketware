@@ -1648,3 +1648,31 @@ header nav a { font: 400 11px var(--px) !important; text-transform: uppercase; }
 .hp-roles .hp-film { margin: 0 0 20px; } .hp-roles .hp-film video { aspect-ratio: 16 / 5.4; object-position: 50% 22%; }
 @media (max-width: 980px) { .rig { justify-self: stretch; max-width: none; margin-bottom: 30px; } .hp-roles .hp-film video { aspect-ratio: 16 / 8; } }
 @media (max-width: 560px) { .rig { padding: 8px 8px 0; } .rig-ex { display: none; } .hp-h h2, .awstats-h h2 { font-size: 17px !important; } .docs .hw-txt h2, .docs .hw-faq h2, .hw-txt h2 { font-size: 18px !important; } .pbtn { padding: 12px 14px; } }
+
+/* ==== Nav: logo left, links in a centred pixel bar, wallet right. The logo's screen is drawn live. ==== */
+header.top { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px; padding: 12px 28px; border-bottom: 0; background: rgba(9,7,5,.86);
+  background-image: linear-gradient(90deg, var(--line-2) 50%, transparent 50%); background-size: 8px 2px; background-repeat: repeat-x; background-position: 0 100%; }
+header.top .logo { display: inline-flex; align-items: center; gap: 12px; justify-self: start; font: 400 15px var(--px); text-transform: uppercase; color: var(--fg); letter-spacing: 0; }
+canvas.awl { width: 40px; height: 40px; image-rendering: pixelated; image-rendering: crisp-edges; filter: drop-shadow(0 0 10px rgba(254,135,0,.35)); }
+header.top nav { justify-self: center; display: flex; gap: 2px; padding: 4px; background: #110e0a; box-shadow: 0 -2px 0 0 var(--line-2), 0 2px 0 0 var(--line-2), -2px 0 0 0 var(--line-2), 2px 0 0 0 var(--line-2); }
+header.top nav a { padding: 9px 16px !important; color: var(--dim); clip-path: none !important; background: none; transition: none; position: relative; }
+header.top nav a:hover { color: var(--fg); background: var(--line); } header.top nav a.on { background: var(--cream); color: #0c0907; box-shadow: inset -2px -2px 0 rgba(12,9,7,.25); }
+header.top nav a:not(.on):hover::before { content: '>'; position: absolute; left: 5px; color: var(--orange); }
+.top-r { display: flex; align-items: center; gap: 10px; justify-self: end; min-width: 0; } .top-r .capill { margin-left: 0 !important; }
+@media (max-width: 980px) { header.top { grid-template-columns: auto 1fr auto; padding: 10px 14px; gap: 10px; } header.top nav { justify-self: start; } header.top nav a { padding: 8px 10px !important; } header.top nav a:not(.on):nth-child(n+3) { display: none; } .top-r .capill { display: none; } #sitename { display: none; } }
+@media (max-width: 600px) { header.top nav a:nth-child(n+3) { display: none !important; } canvas.awl { width: 36px; height: 36px; } }
+
+/* The explainer machine: chapter markers in the bar, the caption underneath. */
+.rig { padding-bottom: 0; } .rig-segs { display: flex; gap: 4px; flex: none; }
+.rig-segs button { width: 22px; height: 12px; padding: 0; border: 0; background: #17120c; cursor: pointer; position: relative; overflow: hidden; } .rig-segs button i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--orange); }
+.rig-segs button.past i { background: #8a7a61; } .rig-segs button:hover { outline: 2px solid #17120c; } .rig-segs button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+.rig-cap { margin: 0 -12px; padding: 14px 16px 16px; background: #110e0a; min-height: 86px; box-shadow: inset 0 4px 0 0 #17120c; }
+.rig-cap b { display: block; font: 400 12px var(--px); text-transform: uppercase; color: var(--orange); margin-bottom: 7px; } .rig-cap span { display: block; font: 14.5px/1.5 var(--sans); color: #cfc3ae; }
+.rig::after { bottom: -18px; } .hp-hero .rig, .hw-hero .rig { margin-bottom: 30px; }
+.hw-hero .rig { justify-self: end; }
+/* Smaller pixel scenes. */
+.px-crew { display: block; width: 100%; max-width: 720px; aspect-ratio: 480 / 150; image-rendering: pixelated; image-rendering: crisp-edges; margin: 4px 0 22px; }
+.px-build { display: block; width: 100%; aspect-ratio: 400 / 190; image-rendering: pixelated; image-rendering: crisp-edges; margin: 0 0 16px; background: #050403; box-shadow: 0 -2px 0 0 var(--line-2), 0 2px 0 0 var(--line-2), -2px 0 0 0 var(--line-2), 2px 0 0 0 var(--line-2); }
+.px-sprite { width: 160px; height: 180px; image-rendering: pixelated; image-rendering: crisp-edges; } .px-sprite.sm { width: 48px; height: 54px; flex: none; }
+.ss-noview.px { display: grid; place-items: center; background: #0b0806; } .ss-noview.px::after { display: none; } .ss-idle { gap: 14px; padding: 2px 0 14px; }
+@media (max-width: 560px) { .rig-cap { margin: 0 -8px; padding: 12px; } .rig-segs button { width: 16px; } }

@@ -9,9 +9,11 @@
 </head><body>
 <main class="page awpage">
   <div class="lhead"><div class="livepill"><i></i><span id="n">Agents</span></div><h1>Agents</h1><p class="lede">Every coin launched here, each with its own agent on AgenC.</p></div>
+  <canvas class="px-crew" id="crew" aria-hidden="true"></canvas>
   <div class="awbar"><input type="text" id="q" placeholder="Search by name, ticker or role" autocomplete="off"><a class="pbtn solid" href="/launch">Launch a coin</a></div>
   <div class="awgrid" id="g"></div>
 </main>
+<script src="/pixel.js"></script>
 <script src="/common.js"></script>
 <script src="/home.js"></script>
 <script>
@@ -21,5 +23,6 @@ const draw = () => { const q = document.getElementById('q').value.trim().toLower
   document.getElementById('g').innerHTML = list.length ? list.map(agentCard).join('') : `<div class="awempty"><b>${all.length ? 'Nothing matches.' : 'No agents yet.'}</b><p>${all.length ? 'Try a different search.' : 'The first coin launched here gets the first Agentware agent on AgenC.'}</p>${all.length ? '' : '<a class="pbtn solid" href="/launch">Launch the first</a>'}</div>`; };
 const load = async () => { try { all = await api('/api/coins'); document.getElementById('n').textContent = `${all.length} coin${all.length === 1 ? '' : 's'} · ${all.filter((c) => c.agent_status === 'registered').length} registered on AgenC`; draw(); } catch {} };
 document.getElementById('q').oninput = draw; load(); setInterval(load, 30000);
+if (window.PX) PX.crew(document.getElementById('crew'));
 </script>
 </body></html>

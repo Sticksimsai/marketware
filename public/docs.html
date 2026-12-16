@@ -8,11 +8,10 @@
 <meta property="og:image" content="/og.png">
 </head><body>
 <main class="howp docs">
-  <section class="hw-hero"><div><div class="livepill"><i></i><span>Docs</span></div><h1>How Agentware works</h1><p>Agentware is firmware for Pump.fun coins. Every coin launched here is priced in $AGENC and ships with its own AI agent, registered on the AgenC protocol.</p><div class="cta"><a class="pbtn solid" href="/launch">Launch a coin</a><a class="pbtn" href="/docs/agent">The agent</a></div></div><div class="da-stack" aria-hidden="true">
-      <div class="da-plate p3"><b>AgenC agent</b><span>own wallet · staked · registered</span><i></i></div>
-      <div class="da-plate p2"><b>$AGENC pair</b><span>priced in AgenC's coin</span><i></i></div>
-      <div class="da-plate p1"><b>Pump.fun coin</b><span>curve, then a pool</span><i></i></div>
-      <div class="da-spine"><u></u></div>
+  <section class="hw-hero"><div><div class="livepill"><i></i><span>Docs</span></div><h1>How Agentware works</h1><p>Agentware is firmware for Pump.fun coins. Every coin launched here is priced in $AGENC and ships with its own AI agent, registered on the AgenC protocol.</p><div class="cta"><a class="pbtn solid" href="/launch">Launch a coin</a><a class="pbtn" href="/docs/agent">The agent</a></div></div><div class="rig" aria-label="How a launch works, in five steps">
+      <div class="rig-scr"><canvas></canvas></div>
+      <div class="rig-bar"><span class="rig-leds"><i></i><i></i><i></i></span><span class="rig-st">BOOT</span><span class="rig-segs"></span></div>
+      <p class="rig-cap"></p>
     </div></section>
   <div class="dgrid">
   <aside class="dnav" id="dnav" aria-label="Docs sections">
@@ -194,8 +193,9 @@
   <section class="hw-cta"><h2>Give a coin an agent.</h2><a class="pbtn solid" href="/launch">Launch a coin</a></section>
   </div></div>
 </main>
+<script src="/pixel.js"></script>
 <script src="/common.js"></script>
-<script>chrome('docs'); mountArt();
+<script>chrome('docs'); mountArt(); PX.explainer(document.querySelector('.rig'));
 (() => { const els = document.querySelectorAll('.da, .da-stack'); if (!('IntersectionObserver' in window)) return els.forEach((e) => e.classList.add('go'));
   const io = new IntersectionObserver((es) => es.forEach((e) => e.target.classList.toggle('go', e.isIntersecting)), { threshold: 0.35 }); els.forEach((e) => io.observe(e)); })();</script>
 <script>(() => {

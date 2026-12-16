@@ -98,13 +98,7 @@
 
     <aside class="lside">
       <div class="lsec-k">What you are building</div>
-      <div class="lz-rig" id="rig" aria-hidden="true">
-        <div class="rg-n" id="rg-coin"><span id="rg-coin-i">?</span><b>Coin</b></div>
-        <div class="rg-w" id="rg-w1"></div>
-        <div class="rg-n on" id="rg-pair"><span>$</span><b>AGENC</b></div>
-        <div class="rg-w" id="rg-w2"></div>
-        <div class="rg-n" id="rg-agent"><span><img id="rg-agent-i" alt=""></span><b>Agent</b></div>
-      </div>
+      <canvas class="px-build" id="build" aria-hidden="true"></canvas>
       <div class="awc pv">
         <div class="awc-t"><span class="awc-img noimg" id="pv-img">?</span><div><b id="pv-sym">$TICKER</b><span id="pv-name">Your coin's name</span></div><i class="awc-st">New</i></div>
         <div class="awc-role" id="pv-role">Coder agent</div>
@@ -122,6 +116,7 @@
   </form>
 </main>
 <script src="/vendor/web3.js"></script>
+<script src="/pixel.js"></script>
 <script src="/common.js"></script>
 <script>
 const statsP = chrome('launch');
@@ -179,8 +174,6 @@ function rail() {
   document.querySelectorAll('#rail button').forEach((b, k) => { b.classList.toggle('now', k === cur); b.classList.toggle('done', k < cur || (k !== cur && k < 2 && stepOk(k) && k < cur)); b.setAttribute('aria-current', k === cur ? 'step' : 'false'); });
   $('rail').style.setProperty('--p', Math.max(0, cur) / 3);
   // the build diagram: each part lights once its step is filled in
-  const c = stepOk(0), a = stepOk(1);
-  $('rg-coin').classList.toggle('on', c); $('rg-w1').classList.toggle('on', c); $('rg-agent').classList.toggle('on', a); $('rg-w2').classList.toggle('on', c && a);
 }
 document.querySelectorAll('#rail button').forEach((b) => (b.onclick = () => show(Number(b.dataset.go))));
 document.querySelectorAll('[data-next]').forEach((b) => (b.onclick = () => { const bad = RULES[cur](); if (bad.length) return showErrs(bad); show(cur + 1); }));
@@ -213,11 +206,9 @@ function pv() {
   $('pv-sym').textContent = '$' + (sym || 'TICKER');
   $('pv-name').textContent = $('name').value || "Your coin's name";
   if ($('pv-img').tagName !== 'IMG') $('pv-img').textContent = (sym || '?')[0];
-  if (!imageData) $('rg-coin-i').textContent = (sym || '?')[0];
   $('pv-role').textContent = (ROLES[role] || 'Agent') + ' agent';
   $('pv-brief').textContent = $('brief').value.trim() || "The agent's brief shows here.";
   $('briefn').textContent = $('brief').value.length + ' / 600';
-  const ai = $('rg-agent-i'); if (!ai.src.endsWith(roleImg(role))) { ai.src = roleImg(role); ai.classList.remove('swap'); void ai.offsetWidth; ai.classList.add('swap'); }
   rail();
 }
 ['name', 'symbol', 'brief'].forEach((id) => $(id).addEventListener('input', () => { clearErr(id); pv(); refreshButton(); }));
@@ -226,7 +217,7 @@ function takeFile(f) {
   if (!/^image\/(png|jpeg|gif|webp)$/.test(f.type)) { showErrs([['file', 'Use a PNG, JPG, GIF or WebP image']]); return; }
   if (f.size > 4 * 1024 * 1024) { showErrs([['file', 'Image must be 4 MB or smaller']]); return; }
   const r = new FileReader();
-  r.onload = () => { imageData = r.result; $('preview').src = imageData; $('preview').hidden = false; $('dropmsg').hidden = true; $('pv-img').outerHTML = `<img class="awc-img" id="pv-img" src="${imageData}" alt="">`; $('rg-coin-i').innerHTML = `<img src="${imageData}" alt="">`; clearErr('file'); $('drop').classList.add('got'); pv(); };
+  r.onload = () => { imageData = r.result; $('preview').src = imageData; $('preview').hidden = false; $('dropmsg').hidden = true; $('pv-img').outerHTML = `<img class="awc-img" id="pv-img" src="${imageData}" alt="">`; clearErr('file'); $('drop').classList.add('got'); pv(); };
   r.readAsDataURL(f);
 }
 $('file').onchange = () => takeFile($('file').files[0]);
@@ -254,6 +245,7 @@ function showCost() {
   $('cost').innerHTML = (devBuy ? line('First buy', devBuy + ' SOL') : '') + line('Agent funding', AGENT_FUND + ' SOL', 'stake, rent, fees') + line('Pump.fun and network', '≈ ' + NET + ' SOL', 'estimate') + line('Agentware fee', 'none') + `<div class="tot"><span>You pay about</span><b>${fmt(totalCost(), 3)} SOL</b></div>`;
 }
 showCost(); pv(); rail();
+if (window.PX) PX.builder($('build'), () => ({ coin: stepOk(0), agent: stepOk(1), role }));
 
 // ---- launch sequence ----
 const STEPS = ['Publishing image and details', 'Approve in your wallet', 'Creating the coin on Pump.fun', 'Registering its agent on AgenC'];

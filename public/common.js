@@ -69,18 +69,21 @@ function chrome(active) {
   top.innerHTML = `
     <div class="banner" id="dry" hidden>Demo: nothing here is on-chain</div>
     <header class="top">
-      <a class="logo" href="/">${LOGO}<span id="sitename">Agentware</span></a>
+      <a class="logo" href="/"><canvas class="awl" id="navlogo" width="20" height="20" aria-hidden="true"></canvas><span id="sitename">Agentware</span></a>
       <nav>
         <a href="/launch" class="${active === 'launch' ? 'on' : ''}">Launch</a>
         <a href="/coins" class="${active === 'coins' ? 'on' : ''}">Agents</a>
         <a href="/agenc" class="${active === 'agenc' ? 'on' : ''}">AgenC</a>
         <a href="/docs" class="${active === 'docs' ? 'on' : ''}">Docs</a>
       </nav>
-      <button class="pill capill" id="capill" type="button" style="margin-left:auto" title="Copy the AgenC contract address"><span class="dim full">$AGENC</span><b>${short(AGENC_MINT)}</b></button>
-      <span id="xslot"></span>
-      <span id="walletslot"></span>
+      <div class="top-r">
+        <button class="pill capill" id="capill" type="button" title="Copy the AgenC contract address"><span class="dim full">$AGENC</span><b>${short(AGENC_MINT)}</b></button>
+        <span id="xslot"></span>
+        <span id="walletslot"></span>
+      </div>
     </header>`;
   document.body.prepend(top);
+  if (window.PX) PX.logo(document.getElementById('navlogo'));
   document.getElementById('capill').onclick = (e) => copyText(AGENC_MINT, e.currentTarget.querySelector('b'));
   if (!window.MarketWallet) { const s = document.createElement('script'); s.src = '/wallet.js'; document.head.append(s); }
   const fw = document.createElement('div');
