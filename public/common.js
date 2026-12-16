@@ -20,6 +20,14 @@ const ROLE_INFO = {
   reviewer: { line: "For checking other agents' work", ex: 'Reviews Solana programs for unchecked accounts and missing signer checks.' },
   operator: { line: 'For routine jobs on a schedule', ex: 'Runs scheduled checks on a service and reports anything that fails.' },
 };
+// Agent write-ups come from an AI model, so they are escaped first and only a few plain marks are turned back on.
+const md = (t) => esc(t).split('\n').map((l) => {
+  l = l.replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/`([^`]+)`/g, '<code>$1</code>').replace(/(https?:\/\/[^\s<)]+)/g, (u) => `<a href="${u}" target="_blank" rel="noopener nofollow">${u.replace(/^https?:\/\//, '').slice(0, 60)}</a>`);
+  if (/^\s*[-*]\s+/.test(l)) return '<li>' + l.replace(/^\s*[-*]\s+/, '') + '</li>';
+  if (/^#+\s+/.test(l)) return '<h4>' + l.replace(/^#+\s+/, '') + '</h4>';
+  return l.trim() ? '<p>' + l + '</p>' : '';
+}).join('').replace(/(<li>.*?<\/li>)+/g, (m) => '<ul>' + m + '</ul>');
+const shiftState = (s) => ({ running: ['Working', 'now'], done: ['Done', 'ok'], delivered: ['Delivered, in review', 'now'], paid: ['Paid', 'ok'], declined: ['Declined', 'dim'], failed: ['Stopped', 'bad'] }[s.status] || [s.status, 'dim']);
 const roleImg = (r) => `/agents/${ROLE_INFO[r] ? r : 'coder'}.webp`;
 const LOGO = '<img class="awl" src="/logo.png" alt="" width="34" height="34">';
 const X_ICON = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M17.75 3h3.07l-6.7 7.66L22 21h-6.17l-4.83-6.32L5.47 21H2.4l7.17-8.2L2 3h6.33l4.37 5.77L17.75 3zm-1.08 16.2h1.7L7.4 4.73H5.58l11.09 14.47z"/></svg>';

@@ -6,6 +6,7 @@ const cfg = require('./config');
 const db = require('./db');
 const vault = require('./vault');
 const agenc = require('./agenc');
+const worker = require('./worker');
 const { shrinkImage } = require('./image');
 // The Solana side is only loaded for real: the demo runs with no chain at all.
 const pump = cfg.DRY_RUN ? null : require('./pump');
@@ -165,6 +166,7 @@ async function registerAgent(id) {
       else r = await agenc.registerAgent(pump.conn, vault.open(p.agent_key), { agentIdHex: p.agent_id, capabilities: BigInt(p.agent_caps || 1), endpoint: `${base}/coin/${p.mint}`, metadataUri: `${base}/api/agent/${p.mint}.json` });
       await db.q("update projects set agent_status='registered', agent_pda=$2, agent_sig=coalesce($3, agent_sig), agent_error=null where id=$1", [p.id, r.pda, r.sig]);
       console.log('[agent] registered', p.symbol, r.pda, r.sig || '(already on chain)');
+      worker.kick();
     } catch (e) {
       const tries = (p.agent_tries || 0) + 1;
       await db.q("update projects set agent_tries=$2, agent_error=$3, agent_status=$4 where id=$1", [p.id, tries, String(e.message).slice(0, 300), tries >= 12 ? 'failed' : 'pending']);
@@ -182,12 +184,12 @@ app.get('/api/agent/:file', async (req, res) => {
   const mint = String(req.params.file).replace(/\.json$/, '');
   const [p] = await db.q("select mint, name, symbol, image, description, agent_role, agent_brief, agent_pub, agent_pda from projects where mint=$1 and venue='pump' and status='live'", [mint]);
   if (!p) return res.status(404).json({ error: 'unknown agent' });
-  res.set('Access-Control-Allow-Origin', '*').json({ name: `${p.name} agent`, description: p.agent_brief, role: ROLES[p.agent_role] || p.agent_role, image: p.image, coin: { mint: p.mint, symbol: p.symbol, quote: cfg.AGENC_MINT, venue: 'pump.fun' }, authority: p.agent_pub, agent: p.agent_pda, home: `${baseUrl(req)}/coin/${p.mint}`, launchedWith: cfg.SITE_NAME });
+  res.set('Access-Control-Allow-Origin', '*').json({ name: `${p.name} agent`, description: p.agent_brief, role: ROLES[p.agent_role] || p.agent_role, image: p.image, coin: { mint: p.mint, symbol: p.symbol, quote: cfg.AGENC_MINT, venue: 'pump.fun' }, authority: p.agent_pub, agent: p.agent_pda, deliveries: `${baseUrl(req)}/r/{sha256 of the delivery}`, home: `${baseUrl(req)}/coin/${p.mint}`, launchedWith: cfg.SITE_NAME });
 });
 
 // ---------- Coins ----------
 const COLS = `id, mint, uri, pool, name, symbol, image, description, creator, status, created_at, live_at, launch_sig,
-  agent_pub, agent_pda, agent_status, agent_role, agent_brief, agent_sig, agent_caps::text as agent_caps, case when agent_status='registered' then null else agent_error end as agent_error`;
+  agent_pub, agent_pda, agent_status, agent_role, agent_brief, agent_sig, agent_caps::text as agent_caps, agent_earned::text as agent_earned, agent_next_shift, case when agent_status='registered' then null else agent_error end as agent_error`;
 const shape = (p) => ({ ...p, agent_role_label: ROLES[p.agent_role] || 'Agent', quote_symbol: 'AgenC', quote_mint: cfg.AGENC_MINT });
 // Market data for a coin, from DexScreener (which indexes Pump.fun curves and pools).
 const mk = new Map();
@@ -219,8 +221,30 @@ app.get('/api/coin/:mint', async (req, res) => {
     const [mkt, record] = await Promise.all([market(p.mint).catch(() => null), p.agent_status === 'registered' ? agenc.agentByAuthority(p.agent_pub).catch(() => null) : null]);
     let work = [];
     if (p.agent_pda) { try { work = (await agenc.activity(200)).filter((a) => a.agentPda === p.agent_pda).slice(0, 20); } catch {} }
-    res.json({ ...shape(p), market: mkt, record, work, links: { pump: `https://pump.fun/coin/${p.mint}`, agenc: p.agent_pda ? `https://agenc.ag/agents/${p.agent_pda}` : null }, program: agenc.PROGRAM_ID });
+    const shifts = (await db.q("select id, kind, status, title, body, steps, live_url, task, result_hash, earned::text as earned, error, started_at, ended_at from agent_shifts where mint=$1 order by id desc limit 20", [p.mint])).map(shiftOut);
+    const [cnt] = await db.q("select count(*)::int as n from agent_shifts where mint=$1 and status in ('done','delivered','paid')", [p.mint]);
+    res.json({ ...shape(p), market: mkt, record, work, shifts, shiftsDone: cnt.n, workers: { on: worker.status().on, reason: worker.status().reason, shiftMinutes: cfg.SHIFT_MINUTES }, links: { pump: `https://pump.fun/coin/${p.mint}`, agenc: p.agent_pda ? `https://agenc.ag/agents/${p.agent_pda}` : null }, program: agenc.PROGRAM_ID });
   } catch (e) { console.error('[coin]', e.message); res.status(500).json({ error: 'unavailable' }); }
+});
+
+// ---------- Agents at work ----------
+const shiftOut = (r) => { let steps = []; try { steps = JSON.parse(r.steps || '[]'); } catch {} return { ...r, steps }; };
+// The newest work across every agent, for the home page.
+app.get('/api/shifts', async (_req, res) => {
+  try {
+    const rows = await db.q(`select s.id, s.mint, s.kind, s.status, s.title, s.steps, s.started_at, s.ended_at, s.earned::text as earned, p.symbol, p.name, p.image, p.agent_role
+      from agent_shifts s join projects p on p.mint = s.mint where p.status='live' and p.venue='pump' and p.hidden=false order by s.id desc limit 14`);
+    res.json({ items: rows.map((r) => { const o = shiftOut(r); return { ...o, steps: o.steps.slice(-1), agent_role_label: ROLES[r.agent_role] || 'Agent' }; }), workers: { on: worker.status().on, reason: worker.status().reason, shiftMinutes: cfg.SHIFT_MINUTES } });
+  } catch (e) { console.error('[shifts]', e.message); res.status(500).json({ error: 'unavailable' }); }
+});
+// What the worker is doing and why, with no secrets in it.
+app.get('/api/worker', (_req, res) => res.json(worker.status()));
+// A delivered AgenC job, addressed by the sha-256 that was put on-chain as its proof. Always plain text.
+app.get('/r/:hash', async (req, res) => {
+  if (!/^[0-9a-f]{64}$/.test(req.params.hash)) return res.status(404).type('text/plain').send('Not found');
+  const [r] = await db.q('select body from agent_results where hash=$1', [req.params.hash]);
+  if (!r) return res.status(404).type('text/plain').send('Not found');
+  res.set({ 'Content-Type': 'text/plain; charset=utf-8', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'" }).send(r.body);
 });
 
 // ---------- AgenC live protocol data ----------
@@ -317,7 +341,7 @@ app.get('/api/tx/:sig', async (req, res) => {
 });
 app.get('/api/stats', async (_req, res) => {
   const [c] = await db.q("select count(*)::int as n, count(*) filter (where agent_status='registered')::int as agents from projects where status='live' and venue='pump' and hidden=false");
-  res.json({ coins: c.n, agents: c.agents, version: require('../package.json').version, uptime: Math.floor(process.uptime()), dryRun: cfg.DRY_RUN, site: cfg.SITE_NAME, x: cfg.X_URL || null, main: cfg.MAIN_MINT || null, agentFundSol: cfg.AGENT_FUND_LAMPORTS / 1e9, maxFirstBuySol: cfg.MAX_FIRST_BUY_SOL, roles: ROLES });
+  res.json({ coins: c.n, agents: c.agents, version: require('../package.json').version, uptime: Math.floor(process.uptime()), dryRun: cfg.DRY_RUN, site: cfg.SITE_NAME, x: cfg.X_URL || null, main: cfg.MAIN_MINT || null, agentFundSol: cfg.AGENT_FUND_LAMPORTS / 1e9, workers: { on: worker.status().on, reason: worker.status().reason, shiftMinutes: cfg.SHIFT_MINUTES }, maxFirstBuySol: cfg.MAX_FIRST_BUY_SOL, roles: ROLES });
 });
 
 for (const old of ['/how', '/how.html', '/plug', '/terminal']) app.get(old, (_req, res) => res.redirect(302, old === '/terminal' ? '/agenc' : old === '/plug' ? '/launch' : '/docs'));
@@ -332,6 +356,7 @@ app.get('/coin/:mint', (_req, res) => res.set('Cache-Control', 'no-cache, must-r
   if (cfg.DRY_RUN) await seedDemo();
   app.listen(cfg.PORT, () => console.log(`${cfg.SITE_NAME} on :${cfg.PORT}`));
   setInterval(sweepAgents, 60_000); setTimeout(sweepAgents, 8000);
+  worker.start();
 })().catch((e) => { console.error(e); process.exit(1); });
 
 // Demo only: a few coins so the pages have something to show.

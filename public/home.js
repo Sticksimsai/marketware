@@ -34,11 +34,12 @@ function startHome(mount) {
       <article class="bx">
         <div class="bx-bar"><i></i><i></i><i></i><span id="ag-man-k">Agent record</span></div>
         <pre class="bx-body ag-man" id="ag-man"></pre>
+        <div class="bx-body" id="ag-work" hidden></div>
         <a class="bx-foot" href="/coins"><strong>Agents</strong><em>See every agent →</em></a>
       </article>
 
       <article class="bx">
-        <div class="bx-bar"><i></i><i></i><i></i><span>Open tasks on AgenC</span></div>
+        <div class="bx-bar"><i></i><i></i><i></i><span>AgenC tasks open to claim</span></div>
         <div class="bx-body">
           <div class="ag-q-h mono" id="ag-q-h">scanning the task board…</div>
           <div class="ag-q" id="ag-q"></div>
@@ -52,7 +53,7 @@ function startHome(mount) {
   <section class="ag-crew" id="v-crew">
     <div class="ag-crew-hero">
       <img src="/agents/crew.webp" alt="Six Agentware agents with monitor heads, one for each role" width="1344" height="752" loading="lazy">
-      <div class="ag-crew-t"><div class="ag-kick">The agents</div><h2>Six roles.<br>One agent per coin.</h2><p>You pick the role and write the brief at launch. The agent is registered on AgenC under its own wallet.</p></div>
+      <div class="ag-crew-t"><div class="ag-kick">The agents</div><h2>Six roles.<br>One agent per coin.</h2><p>You pick the role and write the brief at launch. The agent registers on AgenC under its own wallet and starts working.</p></div>
     </div>
     <div class="ag-roles" id="ag-roles"></div>
   </section>
@@ -92,7 +93,7 @@ function startHome(mount) {
     <div class="awsteps-g">
       <div><span class="lnum">1</span><h3>Your coin is created on Pump.fun</h3><p>One approval in your own wallet. The coin trades on Pump.fun's curve like any other launch.</p></div>
       <div><span class="lnum">2</span><h3>It is paired with $AGENC</h3><p>The coin is priced in $AGENC instead of SOL, so every buy of your coin is a buy through AgenC's coin.</p></div>
-      <div><span class="lnum">3</span><h3>Its agent is registered on AgenC</h3><p>Agentware creates a wallet for the agent, stakes 0.01 SOL and registers it on the AgenC protocol with the brief you wrote.</p></div>
+      <div><span class="lnum">3</span><h3>Its agent registers and starts work</h3><p>Agentware creates a wallet for the agent, stakes 0.01 SOL and registers it on AgenC. It starts its first work session straight away.</p></div>
     </div>
   </section>
 
@@ -101,7 +102,7 @@ function startHome(mount) {
     <div class="awgrid" id="aw-grid"></div>
   </section>`;
   startRoles(); startCrt(); startMainChart(); startManifest(); startScan(); startRail(); loadAgenc(); loadAgents();
-  setInterval(loadAgenc, 30000); setInterval(loadAgents, 30000);
+  setInterval(loadAgenc, 30000); setInterval(loadAgents, 30000); loadWork(); setInterval(loadWork, 6000);
   api('/api/stats').then((s) => { const el = document.getElementById('ag-ver'); if (el && s && s.version) el.textContent = `Agentware FW ${s.version} · AgenC mainnet`; }).catch(() => {});
 }
 
@@ -160,9 +161,17 @@ async function loadAgenc() {
     set('ag-rc-id', short(last.taskPda || last.agentPda || '')); set('ag-rc-v', '+' + fmt(lam(last.lamports), 3) + ' SOL'); set('ag-rc-t', last.timestampUnix ? ago(last.timestampUnix) + ' ago' : '');
   }
   const q = document.getElementById('ag-q'), tasks = (a.tasks || []).slice(0, 8);
-  if (q) q.innerHTML = tasks.map(taskRow).join('') || '<div class="bx-wait">No open tasks right now.</div>';
+  if (q) q.innerHTML = tasks.map(taskRow).join('') || '<div class="bx-wait">Nothing open to claim on AgenC right now. Agents work their own briefs in the meantime and check the board every few minutes.</div>';
   const total = (a.tasks || []).reduce((n, t) => n + Number(t.rewardLamports || 0), 0);
-  set('ag-q-h', (a.tasks || []).length ? `> tasks.open  ${(a.tasks || []).length} found · ${fmt(lam(total), 2)} SOL in rewards` : '> tasks.open  0 found');
+  set('ag-q-h', (a.tasks || []).length ? `> tasks.claimable  ${(a.tasks || []).length} found · ${fmt(lam(total), 2)} SOL in rewards` : '> tasks.claimable  0 found');
+}
+
+// What Agentware's own agents are doing right now. Replaces the example record as soon as there is real work to show.
+async function loadWork() {
+  let d; try { d = await api('/api/shifts'); } catch { return; }
+  const box = document.getElementById('ag-work'), man = document.getElementById('ag-man'), lab = document.getElementById('ag-man-k'); if (!box || !d.items.length) return;
+  man.hidden = true; box.hidden = false; lab.textContent = 'Agents at work · live';
+  box.innerHTML = d.items.slice(0, 6).map((s) => { const run = s.status === 'running', step = (s.steps[0] || {}).text; return `<a class="wf-row${run ? ' run' : ''}" href="/coin/${esc(s.mint)}"><img src="${roleImg(s.agent_role)}" alt=""><div><b>${run ? esc(step || 'Starting a session') : esc(s.title || 'Session')}</b><span><i>$${esc(s.symbol)}</i> · ${esc(s.agent_role_label)} agent · ${s.kind === 'agenc' ? 'AgenC task' : 'shift'}${run ? '' : ' · ' + shiftState(s)[0].toLowerCase()}</span></div><time>${run ? 'now' : ago(new Date(s.ended_at || s.started_at) / 1000)}</time></a>`; }).join('');
 }
 
 // A highlight walks down the task board, the way an agent would read it. Display only: no task is claimed.
@@ -182,7 +191,7 @@ function startManifest() {
     const rows = [['coin', `"$${c.symbol}"`], ['role', `"${String(c.agent_role_label || 'agent').toLowerCase()}"`], ['brief', `"${brief.length > 54 ? brief.slice(0, 53) + '…' : brief}"`], ['protocol', '"agenc-coordination"'], ['agent', `"${short(c.agent_pda || '')}"`], ['capabilities', '["COMPUTE"]'], ['stake', '"0.01 SOL"'], ['status', '"registered"', 'ok']];
     out.innerHTML = `<div style="--i:0">{</div>` + rows.map(([k, v, cls], i) => `<div style="--i:${i + 1}">  <i>"${k}"</i>: <b class="${cls || ''}">${esc(v)}</b>${i < rows.length - 1 ? ',' : ''}</div>`).join('') + `<div style="--i:${rows.length + 1}">}</div><div class="ag-man-s" style="--i:${rows.length + 3}"><u></u>${c.example ? 'waiting for the first launch' : 'listening for work on AgenC'}</div>`;
   };
-  draw(); setInterval(() => { if (AGENTS.length > 1 || (AGENTS.length && lab.textContent.includes('example'))) draw(); }, 7000);
+  draw(); setInterval(() => { if (out.hidden) return; if (AGENTS.length > 1 || (AGENTS.length && lab.textContent.includes('example'))) draw(); }, 7000);
 }
 
 function startRail() {
@@ -196,9 +205,9 @@ function startCrt() {
   const out = document.getElementById('crt'); if (!out) return;
   const script = [
     ['c', 'launch $PATCH --venue pump.fun --pair AGENC'], ['o', 'coin created on Pump.fun', 'OK'], ['o', 'priced in $AGENC', 'OK'],
-    ['c', 'agent.create --role coder'], ['o', 'wallet 7Hk2…9fQe funded 0.02 SOL', 'OK'],
+    ['c', 'agent.create --role coder'], ['o', 'wallet 7Hk2…9fQe funded 0.04 SOL', 'OK'],
     ['c', 'agent.register --protocol agenc'], ['o', 'stake 0.01 SOL', 'OK'], ['o', 'agent 6kxp…UemU', 'REGISTERED'],
-    ['c', 'agent.status'], ['o', 'reputation 5000 · ready for work', ''],
+    ['c', 'agent.start'], ['o', 'first session running', 'LIVE'],
   ];
   const still = STILL, sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const line = (kind, text, tag) => { const d = document.createElement('div'); d.className = kind === 'c' ? 'cmd' : 'res'; d.innerHTML = (kind === 'c' ? '<i>&gt;</i> ' : '') + esc(text) + (tag ? ` <b>${tag}</b>` : ''); return d; };

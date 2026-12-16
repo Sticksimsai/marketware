@@ -61,6 +61,15 @@ async function init() {
   for (const col of ["venue text not null default 'stonk'", 'description text', 'agent_pub text', 'agent_key text', 'agent_id text', 'agent_pda text', "agent_status text not null default 'none'",
     'agent_role text', 'agent_brief text', 'agent_caps bigint not null default 1', 'agent_sig text', 'agent_error text', 'agent_tries int not null default 0', 'launch_sig text'])
     await pool.query(`alter table projects add column if not exists ${col}`);
+  // Agents at work: each shift or AgenC job an agent has run, and the deliverables it has produced.
+  for (const col of ['agent_state text', 'agent_next_shift timestamptz', 'agent_earned bigint not null default 0'])
+    await pool.query(`alter table projects add column if not exists ${col}`);
+  await pool.query(`create table if not exists agent_shifts (
+      id serial primary key, mint text not null, kind text not null default 'shift', status text not null default 'running',
+      title text, body text, steps text not null default '[]', live_url text, session_id text, task text, result_hash text, earned bigint, error text,
+      started_at timestamptz not null default now(), ended_at timestamptz)`);
+  await pool.query(`create index if not exists agent_shifts_mint on agent_shifts(mint, id)`);
+  await pool.query(`create table if not exists agent_results (hash text primary key, mint text, body text not null, created_at timestamptz not null default now())`);
   await pool.query(`create table if not exists media (
       id text primary key, mime text not null, image text not null, meta text not null,
       created_at timestamptz not null default now())`);

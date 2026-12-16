@@ -1,6 +1,6 @@
 {
   "name": "agentware",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "StonkFun launchpad where every coin gets a market maker, funded from Marketware's own treasury",
   "main": "src/server.js",
@@ -17,12 +17,14 @@
     "@solana/kit": "^6.10.0",
     "@solana/spl-token": "^0.4.15",
     "@solana/web3.js": "^1.99.0",
+    "@tetsuo-ai/agenc-worker": "^0.4.0",
     "@tetsuo-ai/marketplace-sdk": "^0.14.0",
     "bn.js": "^5.2.5",
     "bs58": "^6.0.0",
     "express": "^5.3.0",
     "pg": "^8.23.1",
     "pg-mem": "^3.0.14",
+    "playwright-core": "^1.66.0",
     "sharp": "^0.35.6"
   }
 }

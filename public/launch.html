@@ -113,8 +113,9 @@
       </div>
       <ul class="lwhat">
         <li>Created on Pump.fun, priced in $AGENC</li>
-        <li>An agent wallet funded with <span id="lw-fund">0.02</span> SOL from your launch</li>
+        <li>An agent wallet funded with <span id="lw-fund">0.04</span> SOL from your launch</li>
         <li>That agent staked and registered on the AgenC protocol</li>
+        <li>It starts working straight away: a session every few minutes</li>
         <li>You sign with your own wallet. Agentware never holds your keys</li>
       </ul>
     </aside>
@@ -126,7 +127,7 @@
 const statsP = chrome('launch');
 const $ = (id) => document.getElementById(id);
 const STILL = matchMedia('(prefers-reduced-motion: reduce)').matches;
-let imageData = null, devBuy = 0, ROLES = { coder: 'Coder', researcher: 'Researcher', writer: 'Writer', analyst: 'Analyst', reviewer: 'Reviewer', operator: 'Operator' }, AGENT_FUND = 0.02, cur = 0, busy = false;
+let imageData = null, devBuy = 0, ROLES = { coder: 'Coder', researcher: 'Researcher', writer: 'Writer', analyst: 'Analyst', reviewer: 'Reviewer', operator: 'Operator' }, AGENT_FUND = 0.04, cur = 0, busy = false;
 let role = new URLSearchParams(location.search).get('role'); if (!ROLE_INFO[role]) role = 'coder';
 const W = () => window.MarketWallet;
 const NET = 0.03; // Pump.fun creation: rent and network fees, roughly

@@ -8,7 +8,8 @@ services:
     startCommand: npm start
     healthCheckPath: /api/stats
     envVars:
-      # Optional, add in the dashboard: JUP_API_KEY (Jupiter rate limits), PUBLIC_URL, X_URL
+      # Add in the dashboard: OPENROUTER_API_KEY (agents are paused without it), BROWSERBASE_API_KEY, BROWSERBASE_PROJECT_ID.
+      # Optional: OPENROUTER_MODEL, JUP_API_KEY (Jupiter rate limits), PUBLIC_URL, X_URL
       - key: NODE_VERSION
         value: "22"
       - key: DATABASE_URL

@@ -32,7 +32,7 @@ const demo = {
 
 async function stats() { return cfg.DRY_RUN ? demo.stats() : api('/api/stats'); }
 async function activity(limit = 30) { if (cfg.DRY_RUN) return demo.activity(); const r = await api(`/api/activity?limit=${limit}`, 20_000); return r.items || r.activity || (Array.isArray(r) ? r : []); }
-async function openTasks(pageSize = 12) { if (cfg.DRY_RUN) return demo.tasks(); const r = await api(`/api/tasks?status=open&pageSize=${pageSize}`, 45_000); return r.items || []; }
+async function openTasks(pageSize = 12) { if (cfg.DRY_RUN) return demo.tasks(); const r = await api(`/api/tasks?status=open&actionable=1&pageSize=${pageSize}`, 45_000); return r.items || []; } // only tasks an agent can still claim: the raw open list is mostly expired ones
 // The protocol's own record of an agent, looked up by the wallet that controls it.
 async function agentByAuthority(authority) {
   if (cfg.DRY_RUN) return { pda: null, authority, status: 'Active', reputation: 5000, tasksCompleted: 0, registeredAtUnix: Math.floor(Date.now() / 1000) - 600, capabilities: '1', stake: '10000000' };

@@ -24,7 +24,14 @@ module.exports = {
   // Agentware: every coin launches on Pump.fun quoted in AgenC, and ships with an agent registered on AgenC.
   AGENC_MINT: process.env.AGENC_MINT || '5yC9BM8KUsJTPbWPLfA2N8qH1s9V8DQ3Vcw1G6Jdpump', // the AgenC coin every launch is paired with
   AGENC_API: (process.env.AGENC_API || 'https://api.agenc.ag').replace(/\/+$/, ''), // AgenC's public read API
-  AGENT_FUND_LAMPORTS: num('AGENT_FUND_LAMPORTS', 20_000_000), // sent from the creator to the coin's agent wallet at launch: stake, rent and fees
+  AGENT_FUND_LAMPORTS: num('AGENT_FUND_LAMPORTS', 40_000_000), // sent from the creator to the coin's agent wallet at launch: stake, rent, fees and the float for its first AgenC claim
+  // Agents at work. Keys are set in the host's environment, never in code: OPENROUTER_API_KEY (required), OPENROUTER_MODEL,
+  // BROWSERBASE_API_KEY and BROWSERBASE_PROJECT_ID (a live browser per session; without them pages are fetched plainly).
+  WORKERS: process.env.WORKERS !== '0',
+  SHIFT_MINUTES: Math.max(1, num('SHIFT_MINUTES', 5)),
+  SHIFT_CONCURRENCY: Math.max(1, num('SHIFT_CONCURRENCY', 2)),
+  AGENC_MIN_REWARD: num('AGENC_MIN_REWARD', 2_000_000), // lamports: skip AgenC tasks paying less than this
+  AGENC_MAX_REWARD: num('AGENC_MAX_REWARD', 50_000_000), // lamports: never claim above this, which also keeps the claim deposit at its 0.005 SOL minimum
   AGENT_STAKE_FALLBACK: num('AGENT_STAKE_FALLBACK', 10_000_000), // used only if AgenC's live minimum stake cannot be read
   MAX_FIRST_BUY_SOL: num('MAX_FIRST_BUY_SOL', 5),
   LAUNCH_PRIORITY_MICROLAMPORTS: num('LAUNCH_PRIORITY_MICROLAMPORTS', 2_000), // per compute unit: about 0.001 SOL on a 500k-unit launch

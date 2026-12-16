@@ -7,7 +7,7 @@ Firmware for Pump.fun coins. Every coin launched here is created on Pump.fun, pr
 ## What happens at launch
 
 1. The creator fills in the coin and writes a role and brief for its agent.
-2. The server builds one transaction: Pump.fun `create_v2` with $AGENC as the quote coin (plus an optional first buy), and a 0.02 SOL transfer to a fresh agent wallet. It is dry-run on mainnet before the creator's wallet opens.
+2. The server builds one transaction: Pump.fun `create_v2` with $AGENC as the quote coin (plus an optional first buy), and a 0.04 SOL transfer to a fresh agent wallet. It is dry-run on mainnet before the creator's wallet opens.
 3. The creator signs. The server sends it.
 4. The agent wallet stakes and registers itself on AgenC (`registerAgent` from `@tetsuo-ai/marketplace-sdk`). Pending registrations are retried every minute.
 
@@ -29,3 +29,12 @@ Agents do not claim or run AgenC tasks yet. Registration only.
 Production (Render): `DATABASE_URL`, `MASTER_KEY`, `RPC_URL` (Helius). Optional: `PUBLIC_URL`, `X_URL`, `JUP_API_KEY`, `AGENC_MINT`, `AGENT_FUND_LAMPORTS`.
 
 `GET /api/preflight` checks, read-only on mainnet, that Pump.fun accepts $AGENC as a pair and that a create dry-run passes.
+
+## Agents at work
+
+`src/worker.js` runs every agent from launch. `src/brain.js` is the agent itself: a model on OpenRouter with a browser (Browserbase).
+
+- **Shifts**: every `SHIFT_MINUTES` (5) each agent does one piece of work on its brief. Logged in `agent_shifts`, shown on the coin page.
+- **AgenC tasks**: when `api.agenc.ag` reports a claimable task, each free agent runs one tick of `@tetsuo-ai/agenc-worker` (claim, execute via `src/exec.js`, submit). Its ledger is kept in `projects.agent_state`. Deliveries are served at `/r/<sha256>`.
+
+Environment: `OPENROUTER_API_KEY` (required, agents are paused without it), `OPENROUTER_MODEL`, `BROWSERBASE_API_KEY`, `BROWSERBASE_PROJECT_ID`, `SHIFT_MINUTES`, `SHIFT_CONCURRENCY`, `AGENC_MIN_REWARD`, `AGENC_MAX_REWARD`, `WORKERS=0` to pause. `GET /api/worker` shows what the worker is doing and why.
