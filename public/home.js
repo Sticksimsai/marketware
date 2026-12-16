@@ -5,6 +5,7 @@ const odo = (el, text) => { el.textContent = text; };
 function startHome(mount) {
   document.body.classList.add('ag-home');
   mount.innerHTML = `
+  <canvas class="ag-mesh" id="ag-mesh" aria-hidden="true"></canvas>
   <nav class="ag-rail" aria-label="Homepage sections"><a href="#v1" class="on"><b>01</b><i></i></a><a href="#v2"><b>02</b><i></i></a><a href="#v3"><b>03</b><i></i></a></nav>
 
   <section class="ag-top" id="v1">
@@ -50,9 +51,11 @@ function startHome(mount) {
     <span class="ag-corner bl">tryagentware.app</span><span class="ag-corner br" id="ag-ver">Agentware FW · AgenC mainnet</span>
   </section>
 
+  <div class="ag-tape" aria-hidden="true"><div class="ag-tape-in" id="ag-tape"></div></div>
+
   <section class="ag-crew" id="v-crew">
     <div class="ag-crew-hero">
-      <img src="/agents/crew.webp" alt="Six Agentware agents with monitor heads, one for each role" width="1344" height="752" loading="lazy">
+      <video id="ag-crew-v" poster="/agents/crew.webp" muted loop playsinline preload="none" aria-label="Six Agentware agents with monitor heads, one for each role"><source src="/agents/crew.webm" type="video/webm"><source src="/agents/crew.mp4" type="video/mp4"></video>
       <div class="ag-crew-t"><div class="ag-kick">The agents</div><h2>Six roles.<br>One agent per coin.</h2><p>You pick the role and write the brief at launch. The agent registers on AgenC under its own wallet and starts working.</p></div>
     </div>
     <div class="ag-roles" id="ag-roles"></div>
@@ -88,12 +91,19 @@ function startHome(mount) {
     </div>
   </section>
 
-  <section class="awsteps" id="v3">
+  <section class="awsteps ag-flow" id="v3">
     <h2>What happens when you launch</h2>
-    <div class="awsteps-g">
-      <div><span class="lnum">1</span><h3>Your coin is created on Pump.fun</h3><p>One approval in your own wallet. The coin trades on Pump.fun's curve like any other launch.</p></div>
-      <div><span class="lnum">2</span><h3>It is paired with $AGENC</h3><p>The coin is priced in $AGENC instead of SOL, so every buy of your coin is a buy through AgenC's coin.</p></div>
-      <div><span class="lnum">3</span><h3>Its agent registers and starts work</h3><p>Agentware creates a wallet for the agent, stakes 0.01 SOL and registers it on AgenC. It starts its first work session straight away.</p></div>
+    <div class="awsteps-g" id="ag-flow">
+      <div>
+        <svg class="fl-art" viewBox="0 0 240 90" aria-hidden="true"><path class="fl-grid" d="M0 22.5H240M0 45H240M0 67.5H240"/><path class="fl-curve" pathLength="1" d="M8 78 C60 76 96 70 128 52 S190 14 232 10"/><g class="fl-coin"><circle cx="232" cy="10" r="9"/><path d="M228 10h8M232 6v8"/></g><text x="8" y="16">create_v2</text></svg>
+        <span class="lnum">1</span><h3>Your coin is created on Pump.fun</h3><p>One approval in your own wallet. The coin trades on Pump.fun's curve like any other launch.</p></div>
+      <div>
+        <svg class="fl-art" viewBox="0 0 240 90" aria-hidden="true"><path class="fl-link" pathLength="1" d="M78 45H162"/><g class="fl-a"><circle cx="60" cy="45" r="22"/><text x="60" y="51" text-anchor="middle">?</text></g><g class="fl-b"><circle cx="180" cy="45" r="22"/><text x="180" y="51" text-anchor="middle">A</text></g><rect class="fl-lock" x="110" y="35" width="20" height="20"/><text x="8" y="16">quote = $AGENC</text></svg>
+        <span class="lnum">2</span><h3>It is paired with $AGENC</h3><p>The coin is priced in $AGENC instead of SOL, so every buy of your coin is a buy through AgenC's coin.</p></div>
+      <div>
+        <svg class="fl-art" viewBox="0 0 240 90" aria-hidden="true"><g class="fl-mon"><path d="M30 12h66l8 8v44l-8 8H30l-8-8V20z"/><rect class="fl-scr" x="32" y="22" width="62" height="40"/><rect class="fl-led" x="90" y="66" width="6" height="3"/></g><g class="fl-lines"><rect x="124" y="24" width="96" height="5"/><rect x="124" y="38" width="72" height="5"/><rect x="124" y="52" width="88" height="5"/><rect x="124" y="66" width="40" height="5"/></g><text x="124" y="16">session 1</text></svg>
+        <span class="lnum">3</span><h3>Its agent registers and starts work</h3><p>Agentware creates a wallet for the agent, stakes 0.01 SOL and registers it on AgenC. It starts its first work session straight away.</p></div>
+      <i class="fl-run" aria-hidden="true"></i>
     </div>
   </section>
 
@@ -101,7 +111,7 @@ function startHome(mount) {
     <div class="awstats-h"><h2>Agents launched here</h2><a href="/coins">See all</a></div>
     <div class="awgrid" id="aw-grid"></div>
   </section>`;
-  startRoles(); startCrt(); startMainChart(); startManifest(); startScan(); startRail(); loadAgenc(); loadAgents();
+  startMesh(); startInView(); startRoles(); startCrt(); startMainChart(); startManifest(); startScan(); startRail(); loadAgenc(); loadAgents();
   setInterval(loadAgenc, 30000); setInterval(loadAgents, 30000); loadWork(); setInterval(loadWork, 6000);
   api('/api/stats').then((s) => { const el = document.getElementById('ag-ver'); if (el && s && s.version) el.textContent = `Agentware FW ${s.version} · AgenC mainnet`; }).catch(() => {});
 }
@@ -148,7 +158,8 @@ function taskRow(t) {
 async function loadAgenc() {
   let a; try { a = await api('/api/agenc'); } catch { return; }
   const s = a.stats, set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
-  if (s) { set('s-settled', compact(s.tasksSettled)); set('s-paid', fmt(lam(s.lamportsPaidOut), 2) + ' SOL'); set('s-agents', compact(s.registeredAgents)); set('s-escrow', fmt(lam(s.escrowLockedLamports), 2) + ' SOL'); }
+  if (s) { countTo('s-settled', Number(s.tasksSettled), (v) => compact(Math.round(v))); countTo('s-paid', lam(s.lamportsPaidOut), (v) => fmt(v, 2) + ' SOL'); countTo('s-agents', Number(s.registeredAgents), (v) => compact(Math.round(v))); countTo('s-escrow', lam(s.escrowLockedLamports), (v) => fmt(v, 2) + ' SOL'); }
+  drawTape(a.activity || []);
   const act = a.activity || [], ix = document.getElementById('ag-ix');
   if (ix) {
     const key = (x) => `${x.kind}|${x.timestampUnix}|${x.taskPda || x.agentPda || ''}`, first = !seenIx;
@@ -172,6 +183,65 @@ async function loadWork() {
   const box = document.getElementById('ag-work'), man = document.getElementById('ag-man'), lab = document.getElementById('ag-man-k'); if (!box || !d.items.length) return;
   man.hidden = true; box.hidden = false; lab.textContent = 'Agents at work · live';
   box.innerHTML = d.items.slice(0, 6).map((s) => { const run = s.status === 'running', step = (s.steps[0] || {}).text; return `<a class="wf-row${run ? ' run' : ''}" href="/coin/${esc(s.mint)}"><img src="${roleImg(s.agent_role)}" alt=""><div><b>${run ? esc(step || 'Starting a session') : esc(s.title || 'Session')}</b><span><i>$${esc(s.symbol)}</i> · ${esc(s.agent_role_label)} agent · ${s.kind === 'agenc' ? 'AgenC task' : 'shift'}${run ? '' : ' · ' + shiftState(s)[0].toLowerCase()}</span></div><time>${run ? 'now' : ago(new Date(s.ended_at || s.started_at) / 1000)}</time></a>`; }).join('');
+}
+
+// ---- Motion that only runs while it is on screen ----
+// Sections get .go when they scroll into view; the crew video plays only while visible.
+function startInView() {
+  const els = [...document.querySelectorAll('#ag-flow, .ag-nums')], vid = document.getElementById('ag-crew-v');
+  if (!('IntersectionObserver' in window)) { els.forEach((e) => e.classList.add('go')); return; }
+  const io = new IntersectionObserver((es) => es.forEach((e) => { e.target.classList.toggle('go', e.isIntersecting); if (e.isIntersecting && e.target.classList.contains('ag-nums')) runCounts(); }), { threshold: 0.3 });
+  els.forEach((e) => io.observe(e));
+  if (vid && !STILL) new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { vid.preload = 'auto'; vid.play().catch(() => {}); } else vid.pause(); }), { threshold: 0.15 }).observe(vid);
+}
+// The four protocol numbers count up the first time they are seen, then just update.
+const counts = new Map(); let countsSeen = false;
+function countTo(id, to, show) { const el = document.getElementById(id); if (!el || !Number.isFinite(to)) return; const c = counts.get(id); counts.set(id, { el, to, show, done: c ? c.done : false }); if (countsSeen) { const n = counts.get(id); if (n.done || STILL) el.textContent = show(to); } else if (STILL) el.textContent = show(to); }
+function runCounts() {
+  if (countsSeen) return; countsSeen = true;
+  const t0 = performance.now(), dur = 1100;
+  (function frame(now) { const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3); counts.forEach((c) => { c.el.textContent = c.show(c.to * (STILL ? 1 : e)); if (k >= 1) c.done = true; }); if (k < 1 && !STILL) requestAnimationFrame(frame); else counts.forEach((c) => { c.done = true; c.el.textContent = c.show(c.to); }); })(t0);
+}
+// A running tape of the newest AgenC instructions, under the panels.
+let tapeKey = '';
+function drawTape(act) {
+  const el = document.getElementById('ag-tape'); if (!el || !act.length) return;
+  const key = act.slice(0, 3).map((x) => x.kind + x.timestampUnix).join('|'); if (key === tapeKey) return; tapeKey = key;
+  const one = act.slice(0, 16).map((a) => `<span><i></i><b>${esc(String(a.kind || 'event'))}</b>${Number(a.lamports) > 0 ? `<em>${fmt(lam(a.lamports), 3)} SOL</em>` : ''}<u>${esc(short(a.agentPda || a.taskPda || ''))}</u><s>${a.timestampUnix ? ago(a.timestampUnix) + ' ago' : ''}</s></span>`).join('');
+  el.innerHTML = one + one; el.style.animationDuration = Math.max(40, act.slice(0, 16).length * 5) + 's';
+}
+// Behind the hero: packets travel along the page's own grid lines between a few nodes, like work moving between agents.
+function startMesh() {
+  const cv = document.getElementById('ag-mesh'); if (!cv) return;
+  const G = 64; let nodes = [], pk = [], W = 0, H = 0, on = true, last = performance.now();
+  const rnd = (n) => Math.floor(Math.random() * n);
+  function lay() {
+    const r = cv.getBoundingClientRect(); W = r.width; H = r.height; const cols = Math.floor(W / G), rows = Math.floor(H / G); nodes = [];
+    for (let i = 0; i < Math.min(16, Math.max(7, Math.round(cols * 0.8))); i++) { const x = (1 + rnd(Math.max(1, cols - 1))) * G, y = (1 + rnd(Math.max(1, rows - 1))) * G; if (!nodes.some((n) => n.x === x && n.y === y)) nodes.push({ x, y, hot: 0, c: Math.random() < 0.25 ? 1 : 0 }); }
+    pk = [];
+  }
+  function spawn() { if (nodes.length < 2) return; const a = nodes[rnd(nodes.length)]; let b = nodes[rnd(nodes.length)]; if (a === b) return; const pts = Math.random() < 0.5 ? [[a.x, a.y], [b.x, a.y], [b.x, b.y]] : [[a.x, a.y], [a.x, b.y], [b.x, b.y]]; const len = Math.abs(b.x - a.x) + Math.abs(b.y - a.y); pk.push({ pts, len, d: 0, to: b, c: a.c }); a.hot = 1; }
+  const at = (p, d) => { const l1 = Math.abs(p.pts[1][0] - p.pts[0][0]) + Math.abs(p.pts[1][1] - p.pts[0][1]); const seg = d <= l1 ? 0 : 1, dd = seg ? d - l1 : d, A = p.pts[seg], B = p.pts[seg + 1], L = Math.abs(B[0] - A[0]) + Math.abs(B[1] - A[1]) || 1, k = Math.min(1, dd / L); return [A[0] + (B[0] - A[0]) * k, A[1] + (B[1] - A[1]) * k]; };
+  const COLS = ['254,135,0', '7,209,232'];
+  function draw(now) {
+    if (!on) return; requestAnimationFrame(draw);
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    const { ctx, w, h } = hidpi(cv); if (Math.abs(w - W) > 2 || Math.abs(h - H) > 2) lay();
+    ctx.clearRect(0, 0, w, h);
+    if (pk.length < 5 && Math.random() < dt * 1.6) spawn();
+    for (const p of pk) {
+      p.d += dt * 150; const [x, y] = at(p, p.d);
+      for (let i = 1; i <= 10; i++) { const [tx, ty] = at(p, Math.max(0, p.d - i * 7)); ctx.fillStyle = `rgba(${COLS[p.c]},${0.5 * (1 - i / 10)})`; ctx.fillRect(tx - 1, ty - 1, 2, 2); }
+      ctx.fillStyle = `rgba(${COLS[p.c]},1)`; ctx.shadowColor = `rgba(${COLS[p.c]},.9)`; ctx.shadowBlur = 10; ctx.fillRect(x - 2.5, y - 2.5, 5, 5); ctx.shadowBlur = 0;
+      if (p.d >= p.len) { p.to.hot = 1; p.dead = true; }
+    }
+    pk = pk.filter((p) => !p.dead);
+    for (const n of nodes) { n.hot = Math.max(0, n.hot - dt * 1.4); ctx.strokeStyle = `rgba(${COLS[n.c]},${0.28 + n.hot * 0.7})`; ctx.lineWidth = 1; ctx.strokeRect(n.x - 4.5, n.y - 4.5, 9, 9); if (n.hot > 0) { ctx.fillStyle = `rgba(${COLS[n.c]},${n.hot * 0.8})`; ctx.fillRect(n.x - 2.5, n.y - 2.5, 5, 5); } }
+  }
+  lay();
+  if (STILL) { const { ctx } = hidpi(cv); for (const n of nodes) { ctx.strokeStyle = 'rgba(254,135,0,.3)'; ctx.strokeRect(n.x - 4.5, n.y - 4.5, 9, 9); } return; }
+  if ('IntersectionObserver' in window) new IntersectionObserver((es) => es.forEach((e) => { const was = on; on = e.isIntersecting; if (on && !was) { last = performance.now(); requestAnimationFrame(draw); } })).observe(cv);
+  addEventListener('resize', lay); requestAnimationFrame(draw);
 }
 
 // A highlight walks down the task board, the way an agent would read it. Display only: no task is claimed.

@@ -1396,3 +1396,50 @@ a.wf-row:hover { background: rgba(252,240,221,.03); }
 
 .bx-body[hidden], .ag-man[hidden] { display: none !important; }
 @media (max-width: 600px) { header.top nav a:nth-child(n+3) { display: none !important; } header.top { gap: 8px; } }
+
+/* ---- Home: more motion. Mesh behind the hero, a live tape, the crew film, drawn launch steps ---- */
+.ag-mesh { position: absolute; left: 0; top: 0; width: 100%; height: 520px; z-index: 0; pointer-events: none;
+  -webkit-mask-image: radial-gradient(ellipse 46% 60% at 50% 46%, transparent 55%, #000 100%); mask-image: radial-gradient(ellipse 46% 60% at 50% 46%, transparent 55%, #000 100%); opacity: .9; }
+.ag-tape { position: relative; z-index: 1; overflow: hidden; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); background: rgba(5,4,3,.7); margin-bottom: 34px;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
+.ag-tape-in { display: flex; width: max-content; animation: agtape 70s linear infinite; min-height: 36px; } .ag-tape:hover .ag-tape-in { animation-play-state: paused; }
+.ag-tape span { display: inline-flex; align-items: center; gap: 10px; padding: 10px 22px; font: 11px var(--mono); color: var(--dimmer); white-space: nowrap; border-right: 1px solid var(--line); }
+.ag-tape span i { width: 5px; height: 5px; background: var(--orange); } .ag-tape b { font-weight: 400; color: var(--cream); } .ag-tape em { font-style: normal; color: var(--lime); } .ag-tape u { text-decoration: none; color: var(--cyan); } .ag-tape s { text-decoration: none; }
+@keyframes agtape { to { transform: translateX(-50%); } }
+.ag-crew-hero video { display: block; width: 100%; height: clamp(260px, 36vw, 440px); object-fit: cover; object-position: 50% 30%; background: #050403; }
+
+.ag-flow .awsteps-g { position: relative; } .ag-flow .awsteps-g > div { position: relative; overflow: hidden; transition: border-color .4s; }
+.fl-run { position: absolute; left: 0; top: -1px; height: 2px; width: 120px; background: linear-gradient(90deg, transparent, var(--orange), transparent); opacity: 0; pointer-events: none; }
+.ag-flow .go .fl-run { animation: flrun 9s linear infinite; }
+@keyframes flrun { 0% { left: -120px; opacity: 1; } 100% { left: 100%; opacity: 1; } }
+.ag-flow .go > div:nth-child(1) { animation: flcard 9s steps(1) infinite; } .ag-flow .go > div:nth-child(2) { animation: flcard 9s steps(1) infinite 3s; } .ag-flow .go > div:nth-child(3) { animation: flcard 9s steps(1) infinite 6s; }
+@keyframes flcard { 0% { border-color: var(--orange); } 33%, 100% { border-color: var(--line); } }
+.fl-art { display: block; width: 100%; height: 96px; margin-bottom: 14px; background: #050403; border: 1px solid var(--line); }
+.fl-art text { font: 8px var(--mono); fill: var(--dimmer); } .fl-art * { animation-play-state: paused; } .go .fl-art * { animation-play-state: running; }
+.fl-grid { stroke: var(--line); stroke-width: 1; fill: none; }
+.fl-curve { fill: none; stroke: var(--orange); stroke-width: 2; stroke-dasharray: 1; stroke-dashoffset: 1; animation: flcurve 9s cubic-bezier(.5,0,.3,1) infinite; }
+@keyframes flcurve { 0% { stroke-dashoffset: 1; } 22%, 92% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+.fl-coin { transform-origin: 232px 10px; animation: flpop 9s infinite; } .fl-coin circle { fill: var(--orange); } .fl-coin path { stroke: #0c0907; stroke-width: 2; }
+@keyframes flpop { 0%, 20% { transform: scale(0); } 26% { transform: scale(1.5); } 30%, 92% { transform: scale(1); opacity: 1; } 100% { opacity: 0; transform: scale(1); } }
+.fl-a circle, .fl-b circle { fill: #0b0806; stroke: var(--line-2); stroke-width: 1.5; } .fl-a text, .fl-b text { font: 600 17px var(--sans); fill: var(--dim); }
+.fl-b circle { stroke: var(--orange); } .fl-b text { fill: var(--orange); }
+.fl-a { animation: flslideA 9s cubic-bezier(.5,0,.3,1) infinite 3s; } .fl-b { animation: flslideB 9s cubic-bezier(.5,0,.3,1) infinite 3s; }
+@keyframes flslideA { 0%, 100% { transform: translateX(-26px); } 18%, 88% { transform: translateX(0); } }
+@keyframes flslideB { 0%, 100% { transform: translateX(26px); } 18%, 88% { transform: translateX(0); } }
+.fl-link { fill: none; stroke: var(--orange); stroke-width: 2; stroke-dasharray: 1; stroke-dashoffset: 1; animation: fllink 9s infinite 3s; }
+@keyframes fllink { 0%, 16% { stroke-dashoffset: 1; } 26%, 88% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: 1; } }
+.fl-lock { fill: #050403; stroke: var(--line-2); transform-origin: 120px 45px; animation: fllock 9s steps(1) infinite 3s; }
+@keyframes fllock { 0%, 25% { fill: #050403; stroke: var(--line-2); } 26%, 88% { fill: var(--orange); stroke: var(--orange); } 89%, 100% { fill: #050403; stroke: var(--line-2); } }
+.fl-mon path { fill: #17120c; stroke: var(--cream); stroke-width: 1.5; } .fl-scr { fill: #050403; animation: flscr 9s steps(1) infinite 6s; } .fl-led { fill: var(--line-2); animation: flledc 9s steps(1) infinite 6s; }
+@keyframes flscr { 0%, 7% { fill: #050403; } 8% { fill: #fff3df; } 10%, 90% { fill: var(--orange); } 91%, 100% { fill: #050403; } }
+@keyframes flledc { 0%, 9% { fill: var(--line-2); } 10%, 90% { fill: var(--lime); } 91%, 100% { fill: var(--line-2); } }
+.fl-lines rect { fill: var(--line-2); transform-box: fill-box; transform-origin: left center; transform: scaleX(0); animation: fltype 9s cubic-bezier(.3,.7,.3,1) infinite; }
+.fl-lines rect:nth-child(1) { animation-delay: 6.9s; } .fl-lines rect:nth-child(2) { animation-delay: 7.3s; } .fl-lines rect:nth-child(3) { animation-delay: 7.7s; } .fl-lines rect:nth-child(4) { animation-delay: 8.1s; fill: var(--orange); }
+@keyframes fltype { 0% { transform: scaleX(0); } 6%, 60% { transform: scaleX(1); } 66%, 100% { transform: scaleX(0); } }
+.ag-role-img img { animation: roleflick 7s steps(1) infinite; animation-delay: calc(var(--i) * -1.3s); }
+@keyframes roleflick { 0%, 100% { opacity: 1; } 47% { opacity: .82; } 48% { opacity: 1; } 49% { opacity: .9; } 50% { opacity: 1; } }
+@media (max-width: 900px) { .ag-mesh { height: 380px; opacity: .6; } .fl-run { display: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .ag-tape-in, .fl-run, .ag-flow .go > div, .fl-art *, .ag-role-img img { animation: none !important; }
+  .fl-curve, .fl-link { stroke-dashoffset: 0; } .fl-lines rect { transform: none; } .fl-scr { fill: var(--orange); } .fl-led { fill: var(--lime); } .fl-lock { fill: var(--orange); }
+}
