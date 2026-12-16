@@ -27,7 +27,7 @@ module.exports = {
   AGENT_FUND_LAMPORTS: num('AGENT_FUND_LAMPORTS', 20_000_000), // sent from the creator to the coin's agent wallet at launch: stake, rent and fees
   AGENT_STAKE_FALLBACK: num('AGENT_STAKE_FALLBACK', 10_000_000), // used only if AgenC's live minimum stake cannot be read
   MAX_FIRST_BUY_SOL: num('MAX_FIRST_BUY_SOL', 5),
-  LAUNCH_PRIORITY_MICROLAMPORTS: num('LAUNCH_PRIORITY_MICROLAMPORTS', 150_000),
+  LAUNCH_PRIORITY_MICROLAMPORTS: num('LAUNCH_PRIORITY_MICROLAMPORTS', 2_000), // per compute unit: about 0.001 SOL on a 500k-unit launch
   MAIN_MINT: process.env.MAIN_MINT || '5yC9BM8KUsJTPbWPLfA2N8qH1s9V8DQ3Vcw1G6Jdpump', // $AGENC, charted on the home page
 
   // Treasury: one wallet, topped up from outside, pays for market making on every coin.

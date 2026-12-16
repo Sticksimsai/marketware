@@ -79,7 +79,7 @@ async function registerAgent(conn, agentKp, { agentIdHex, capabilities = 1n, end
   if (bal < stakeAmount + 5_000_000n) throw new Error(`agent wallet has ${Number(bal) / 1e9} SOL, needs about ${(Number(stakeAmount) + 5e6) / 1e9}`);
   const ix = await m.facade.registerAgent({ authority: k.createNoopSigner(k.address(agentKp.publicKey.toBase58())), agentId, capabilities: BigInt(capabilities), endpoint, metadataUri: metadataUri || null, stakeAmount });
   const { blockhash, lastValidBlockHeight } = await conn.getLatestBlockhash('confirmed');
-  const tx = new VersionedTransaction(new TransactionMessage({ payerKey: agentKp.publicKey, recentBlockhash: blockhash, instructions: [ComputeBudgetProgram.setComputeUnitLimit({ units: 200_000 }), ComputeBudgetProgram.setComputeUnitPrice({ microLamports: 50_000 }), toWeb3(ix)] }).compileToV0Message());
+  const tx = new VersionedTransaction(new TransactionMessage({ payerKey: agentKp.publicKey, recentBlockhash: blockhash, instructions: [ComputeBudgetProgram.setComputeUnitLimit({ units: 200_000 }), ComputeBudgetProgram.setComputeUnitPrice({ microLamports: 2_000 }), toWeb3(ix)] }).compileToV0Message());
   tx.sign([agentKp]);
   const sim = await conn.simulateTransaction(tx, { sigVerify: false });
   if (sim.value.err) throw new Error('AgenC refused the registration: ' + JSON.stringify(sim.value.err) + ' ' + (sim.value.logs || []).filter((l) => /Error|failed/i.test(l)).slice(-2).join(' | ').slice(0, 200));
