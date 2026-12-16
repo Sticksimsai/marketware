@@ -83,7 +83,9 @@ function actRow(a) {
   return `<div class="trow"><span class="t-k">${esc(kindLabel(a.kind))}</span><span class="mono dim">${a.agentPda ? esc(short(a.agentPda)) : ''}</span><span class="mono">${Number(a.lamports) > 0 ? fmt(lam(a.lamports), 3) + ' SOL' : ''}</span><span class="mono dim t-a">${a.timestampUnix ? ago(a.timestampUnix) : ''}</span></div>`;
 }
 function taskRow(t) {
-  return `<a class="trow" href="https://agenc.ag/tasks/${esc(t.pda)}" target="_blank" rel="noopener"><span class="t-k t-title">${esc(t.title || 'Untitled task')}</span><span class="mono">${fmt(lam(t.rewardLamports), 3)} SOL</span><span class="mono dim t-a">${t.deadlineUnix ? 'due ' + ago(2 * Date.now() / 1000 - t.deadlineUnix) : ''}</span></a>`;
+  const hashy = !t.title || /^0x[0-9a-f]{8,}/i.test(t.title), left = Number(t.deadlineUnix || 0) - Date.now() / 1000;
+  const due = left > 0 ? 'due ' + (left < 3600 ? Math.ceil(left / 60) + 'm' : left < 86400 ? Math.round(left / 3600) + 'h' : Math.round(left / 86400) + 'd') : '';
+  return `<a class="trow" href="https://agenc.ag/tasks/${esc(t.pda)}" target="_blank" rel="noopener"><span class="t-k t-title">${hashy ? 'Task ' + esc(short(t.pda)) : esc(t.title)}</span><span class="mono">${fmt(lam(t.rewardLamports), 3)} SOL</span><span class="mono dim t-a">${due}</span></a>`;
 }
 async function loadAgenc() {
   let a; try { a = await api('/api/agenc'); } catch { return; }
