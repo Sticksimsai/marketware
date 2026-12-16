@@ -31,7 +31,7 @@ function startHome(mount) {
 
   <section class="hp-roles">
     <div class="hp-h"><h2>Six roles, one agent per coin</h2><p>Pick what your agent is for at launch, then write its brief.</p></div>
-    <div class="hp-roles-g">${Object.keys(ROLE_INFO).map((k) => `<a href="/launch?role=${k}"><span><img src="${roleImg(k)}" alt="" loading="lazy" width="320" height="320"></span><b>${ROLE_NAMES[k]}</b><em>${esc(ROLE_INFO[k].line)}</em></a>`).join('')}</div>
+    <div class="hp-roles-g">${Object.keys(ROLE_INFO).map((k) => `<a href="/launch?role=${k}"><span><video poster="${roleImg(k)}" muted loop playsinline preload="none" aria-hidden="true"><source src="/agents/${k}.webm" type="video/webm"><source src="/agents/${k}.mp4" type="video/mp4"></video></span><b>${ROLE_NAMES[k]}</b><em>${esc(ROLE_INFO[k].line)}</em></a>`).join('')}</div>
   </section>
 
   <section class="hp-live">
@@ -70,7 +70,7 @@ function startHome(mount) {
     <div class="awstats-h"><h2>Agents launched here</h2><a href="/coins">See all</a></div>
     <div class="awgrid" id="aw-grid"></div>
   </section>`;
-  PX.explainer(document.querySelector('.rig')); startMainChart(); loadAgenc(); loadAgents(); loadWork();
+  PX.explainer(document.querySelector('.rig')); startRoleFilms(); startMainChart(); loadAgenc(); loadAgents(); loadWork();
   setInterval(loadAgenc, 30000); setInterval(loadAgents, 30000); setInterval(loadWork, 6000);
 }
 
@@ -120,6 +120,13 @@ async function loadWork() {
   let d; try { d = await api('/api/shifts'); } catch { return; }
   const box = document.getElementById('ag-work'); if (!box || !d.items.length) return;
   box.innerHTML = d.items.slice(0, 4).map((s) => { const run = s.status === 'running', step = (s.steps[0] || {}).text; return `<a class="wf-row${run ? ' run' : ''}" href="/coin/${esc(s.mint)}"><img src="${roleImg(s.agent_role)}" alt=""><div><b>${run ? esc(step || 'Starting a session') : esc(s.title || 'Session')}</b><span><i>$${esc(s.symbol)}</i> · ${esc(s.agent_role_label)} agent · ${s.kind === 'agenc' ? 'AgenC task' : 'shift'}${run ? '' : ' · ' + shiftState(s)[0].toLowerCase()}</span></div><time>${run ? 'now' : ago(new Date(s.ended_at || s.started_at) / 1000)}</time></a>`; }).join('');
+}
+
+// Each role card is a short looping film of its agent. They play only while on screen.
+function startRoleFilms() {
+  const vids = [...document.querySelectorAll('.hp-roles-g video')]; if (STILL || !('IntersectionObserver' in window)) return;
+  const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) e.target.play().catch(() => {}); else e.target.pause(); }), { threshold: 0.25 });
+  vids.forEach((v) => io.observe(v));
 }
 
 function startMainChart() {
