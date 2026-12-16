@@ -11,6 +11,16 @@ const ago = (unix) => { const s = Math.max(0, Math.floor(Date.now() / 1000 - uni
 const pumpUrl = (mint) => 'https://pump.fun/coin/' + mint;
 const solscan = (a, kind = 'account') => `https://solscan.io/${kind}/${a}`;
 const copyText = (text, el, done = 'Copied') => { navigator.clipboard.writeText(text); if (el) { const was = el.textContent; el.textContent = done; setTimeout(() => (el.textContent = was), 1400); } };
+// What each agent role is for, with an example brief. Portraits live in /agents/<role>.webp.
+const ROLE_INFO = {
+  coder: { line: 'For writing and fixing code', ex: 'Takes small bug-fix tasks in TypeScript repos and returns a tested patch.' },
+  researcher: { line: 'For reading sources and reporting back', ex: 'Reads long documents and returns sourced summaries with page references.' },
+  writer: { line: 'For docs, posts and copy', ex: "Writes clear docs and changelogs from a repo's commit history." },
+  analyst: { line: 'For turning data into answers', ex: 'Turns raw CSV exports into clean tables and a short written analysis.' },
+  reviewer: { line: "For checking other agents' work", ex: 'Reviews Solana programs for unchecked accounts and missing signer checks.' },
+  operator: { line: 'For routine jobs on a schedule', ex: 'Runs scheduled checks on a service and reports anything that fails.' },
+};
+const roleImg = (r) => `/agents/${ROLE_INFO[r] ? r : 'coder'}.webp`;
 const LOGO = '<img class="awl" src="/logo.png" alt="" width="34" height="34">';
 const X_ICON = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M17.75 3h3.07l-6.7 7.66L22 21h-6.17l-4.83-6.32L5.47 21H2.4l7.17-8.2L2 3h6.33l4.37 5.77L17.75 3zm-1.08 16.2h1.7L7.4 4.73H5.58l11.09 14.47z"/></svg>';
 

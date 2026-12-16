@@ -2,37 +2,45 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Launch · Agentware</title>
-<meta name="description" content="Launch a coin on StonkFun and Marketware makes a market on it: it buys dips and sells into strength, paid for from Marketware's own treasury.">
+<meta name="description" content="Launch a coin on Pump.fun paired with $AGENC. Agentware gives it its own AI agent, registered on the AgenC protocol.">
 <link rel="stylesheet" href="/style.css">
 <link rel="icon" type="image/png" href="/favicon.png">
-<meta property="og:title" content="Marketware · a market maker for every StonkFun coin">
-<meta property="og:description" content="Launch a coin on StonkFun and Marketware makes a market on it: it buys dips and sells into strength, paid for from Marketware's own treasury.">
+<meta property="og:title" content="Launch a coin · Agentware">
+<meta property="og:description" content="Launch a coin on Pump.fun paired with $AGENC. Agentware gives it its own AI agent, registered on the AgenC protocol.">
 <meta property="og:image" content="/og.png">
 <meta name="twitter:card" content="summary_large_image">
 </head><body>
-<main class="page lpage">
-  <div class="lhead rise">
+<main class="page lpage lz">
+  <div class="lhead">
     <div class="livepill"><i></i><span>Pump.fun launch · paired with $AGENC · agent included</span></div>
     <h1>Launch a coin</h1>
-    <p class="lede">Name your coin, brief its agent, approve once in your wallet. The coin goes live on Pump.fun priced in $AGENC, and its agent is registered on AgenC.</p>
+    <p class="lede">Four short steps. You approve once in your own wallet at the end.</p>
   </div>
 
-  <form id="f" class="lwrap">
+  <ol class="lz-rail" id="rail" aria-label="Launch steps">
+    <li><button type="button" data-go="0"><i></i><b>Coin</b><span>Name and picture</span></button></li>
+    <li><button type="button" data-go="1"><i></i><b>Agent</b><span>Role and brief</span></button></li>
+    <li><button type="button" data-go="2"><i></i><b>First buy</b><span>Optional</span></button></li>
+    <li><button type="button" data-go="3"><i></i><b>Launch</b><span>Review and approve</span></button></li>
+  </ol>
+
+  <form id="f" class="lwrap" novalidate>
     <div class="lmain">
-      <section class="lsec rise" style="--d:.05s">
+      <section class="lsec lz-step" data-step="0">
         <div class="lsec-h"><span class="lnum">1</span><div><h2>Your coin</h2><p>Name, picture and links. These show on Pump.fun and on trading terminals.</p></div></div>
         <div class="lgrid">
           <div>
             <label class="drop" id="drop" for="file">
               <img id="preview" alt="" hidden>
-              <span id="dropmsg"><b>Add an image</b>PNG, JPG, GIF or WebP<br>up to 4 MB</span>
+              <span id="dropmsg"><b>Add an image</b>Drop one here or click<br>PNG, JPG, GIF or WebP, up to 4 MB</span>
             </label>
             <input type="file" id="file" accept="image/png,image/jpeg,image/gif,image/webp" hidden>
+            <div class="ferr" data-for="file"></div>
           </div>
           <div>
             <div class="two">
-              <div><label for="name">Name</label><input type="text" id="name" maxlength="32" placeholder="Patchwork" autocomplete="off"></div>
-              <div><label for="symbol">Ticker</label><input type="text" id="symbol" maxlength="10" placeholder="PATCH" autocomplete="off"></div>
+              <div><label for="name">Name</label><input type="text" id="name" maxlength="32" placeholder="Patchwork" autocomplete="off"><div class="ferr" data-for="name"></div></div>
+              <div><label for="symbol">Ticker</label><input type="text" id="symbol" maxlength="10" placeholder="PATCH" autocomplete="off"><div class="ferr" data-for="symbol"></div></div>
             </div>
             <label for="desc">Description <span class="dim">(optional)</span></label>
             <textarea id="desc" maxlength="1000" rows="3" placeholder="What's the coin about?"></textarea>
@@ -42,19 +50,21 @@
             </div>
           </div>
         </div>
+        <div class="lz-nav"><span></span><button type="button" class="btn" data-next>Next: its agent <span>→</span></button></div>
       </section>
 
-      <section class="lsec rise" style="--d:.1s">
-        <div class="lsec-h"><span class="lnum">2</span><div><h2>Its agent</h2><p>Every coin ships with one AI agent, registered on AgenC under its own wallet. Pick what it is for and write its brief.</p></div></div>
-        <label>Role</label>
-        <div class="seg roles" id="roles"></div>
-        <label for="brief">Brief <span class="dim">· what should this agent do?</span></label>
+      <section class="lsec lz-step" data-step="1" hidden>
+        <div class="lsec-h"><span class="lnum">2</span><div><h2>Its agent</h2><p>Every coin ships with one AI agent, registered on AgenC under its own wallet. Pick what it is for, then write its brief.</p></div></div>
+        <div class="lz-roles" id="roles" role="radiogroup" aria-label="Agent role"></div>
+        <div class="lz-brief-h"><label for="brief">Brief <span class="dim">· what should this agent do?</span></label><button type="button" class="lz-ex" id="exbtn">Use an example</button></div>
         <textarea id="brief" maxlength="600" rows="4" placeholder="Takes small bug-fix tasks in TypeScript repos and returns a tested patch."></textarea>
+        <div class="ferr" data-for="brief"></div>
         <div class="fbown" style="margin-top:8px"><span class="dim" id="briefn">0 / 600</span><span class="dim">The brief is public and is stored as the agent's description on AgenC.</span></div>
+        <div class="lz-nav"><button type="button" class="btn ghost" data-back>← Back</button><button type="button" class="btn" data-next>Next: first buy <span>→</span></button></div>
       </section>
 
-      <section class="lsec rise" style="--d:.15s">
-        <div class="lsec-h"><span class="lnum">3</span><div><h2>Pair and first buy</h2><p>The pair is fixed. The first buy is optional and goes out straight after the coin is created, in the same approval.</p></div></div>
+      <section class="lsec lz-step" data-step="2" hidden>
+        <div class="lsec-h"><span class="lnum">3</span><div><h2>Pair and first buy</h2><p>The pair is fixed. A first buy is optional and goes out straight after the coin is created, in the same approval.</p></div></div>
         <div class="pairlock"><span class="pl-k">Paired with</span><b>$AGENC</b><span class="mono dim" id="pl-ca"></span><span class="pl-lock">Fixed</span></div>
         <label style="margin-top:16px">First buy</label>
         <div class="seg" id="devbuy">
@@ -66,12 +76,35 @@
           <button type="button" data-v="5">5 SOL</button>
         </div>
         <label class="fbown">or your own amount <input type="text" id="devown" inputmode="decimal" placeholder="0.00" maxlength="5" autocomplete="off"> SOL <span class="dim" id="devnote">up to 5</span></label>
+        <div class="lz-meter" aria-hidden="true"><i id="meter"></i><span>0</span><span>5 SOL</span></div>
         <p class="dnote" style="margin-top:12px">Your coin is priced in $AGENC, so a first buy is paid in $AGENC. If your wallet does not hold enough, a swap from SOL into $AGENC is added as a first step and you approve both together.</p>
+        <div class="lz-nav"><button type="button" class="btn ghost" data-back>← Back</button><button type="button" class="btn" data-next>Next: review <span>→</span></button></div>
+      </section>
+
+      <section class="lsec lz-step" data-step="3" hidden>
+        <div class="lsec-h"><span class="lnum">4</span><div><h2>Review and launch</h2><p>Check it over. Nothing is sent until you approve in your wallet, and the launch is dry-run on Solana first.</p></div></div>
+        <div class="lz-rev" id="rev"></div>
+        <div class="lz-bill mono" id="cost"></div>
+        <div class="launch-who mono" id="who"></div>
+        <div class="lz-nav"><button type="button" class="btn ghost" data-back>← Back</button><button class="btn big" id="go">Connect wallet to launch</button></div>
+        <div class="err" id="err"></div>
+      </section>
+
+      <section id="progress" class="lsec lz-run" hidden>
+        <div class="lz-run-top"><div class="lz-run-face"><img id="run-img" alt="" width="96" height="96"><i></i></div><div><div class="lsec-k" id="run-k">Launch sequence</div><h2 id="run-h">Starting…</h2><div class="lz-run-bar"><i id="run-bar"></i></div></div></div>
+        <div class="steps2 mono" id="steps"></div>
       </section>
     </div>
 
-    <aside class="lside rise" style="--d:.2s">
-      <div class="lsec-k">Preview</div>
+    <aside class="lside">
+      <div class="lsec-k">What you are building</div>
+      <div class="lz-rig" id="rig" aria-hidden="true">
+        <div class="rg-n" id="rg-coin"><span id="rg-coin-i">?</span><b>Coin</b></div>
+        <div class="rg-w" id="rg-w1"></div>
+        <div class="rg-n on" id="rg-pair"><span>$</span><b>AGENC</b></div>
+        <div class="rg-w" id="rg-w2"></div>
+        <div class="rg-n" id="rg-agent"><span><img id="rg-agent-i" alt=""></span><b>Agent</b></div>
+      </div>
       <div class="awc pv">
         <div class="awc-t"><span class="awc-img noimg" id="pv-img">?</span><div><b id="pv-sym">$TICKER</b><span id="pv-name">Your coin's name</span></div><i class="awc-st">New</i></div>
         <div class="awc-role" id="pv-role">Coder agent</div>
@@ -84,34 +117,86 @@
         <li>That agent staked and registered on the AgenC protocol</li>
         <li>You sign with your own wallet. Agentware never holds your keys</li>
       </ul>
-      <div class="cost mono" id="cost"></div>
-      <div class="launch-who mono" id="who"></div>
-      <button class="btn big" id="go">Connect wallet to launch</button>
-      <div class="err" id="err"></div>
     </aside>
   </form>
-
-  <section id="progress" class="box" hidden>
-    <div class="steps2 mono" id="steps"></div>
-  </section>
 </main>
 <script src="/vendor/web3.js"></script>
 <script src="/common.js"></script>
 <script>
 const statsP = chrome('launch');
 const $ = (id) => document.getElementById(id);
-let imageData = null, devBuy = 0, role = 'coder', ROLES = { coder: 'Coder' }, AGENT_FUND = 0.02;
+const STILL = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let imageData = null, devBuy = 0, ROLES = { coder: 'Coder', researcher: 'Researcher', writer: 'Writer', analyst: 'Analyst', reviewer: 'Reviewer', operator: 'Operator' }, AGENT_FUND = 0.02, cur = 0, busy = false;
+let role = new URLSearchParams(location.search).get('role'); if (!ROLE_INFO[role]) role = 'coder';
 const W = () => window.MarketWallet;
 const NET = 0.03; // Pump.fun creation: rent and network fees, roughly
 const totalCost = () => devBuy + NET + AGENT_FUND;
 $('pl-ca').textContent = short(AGENC_MINT);
-statsP.then((s) => {
-  if (!s) return;
-  ROLES = s.roles || ROLES; AGENT_FUND = s.agentFundSol || AGENT_FUND; $('lw-fund').textContent = AGENT_FUND;
-  $('roles').innerHTML = Object.entries(ROLES).map(([k, v]) => `<button type="button" data-r="${k}" class="${k === role ? 'on' : ''}">${esc(v)}</button>`).join('');
-  $('roles').querySelectorAll('button').forEach((b) => (b.onclick = () => { role = b.dataset.r; $('roles').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); pv(); }));
+
+// ---- roles ----
+function drawRoles() {
+  $('roles').innerHTML = Object.entries(ROLES).map(([k, v]) => `<button type="button" role="radio" aria-checked="${k === role}" data-r="${k}" class="${k === role ? 'on' : ''}"><span class="rl-img"><img src="${roleImg(k)}" alt="" loading="lazy" width="160" height="160"></span><b>${esc(v)}</b><em>${esc((ROLE_INFO[k] || {}).line || '')}</em></button>`).join('');
+  $('roles').querySelectorAll('button').forEach((b) => (b.onclick = () => { role = b.dataset.r; drawRoles(); $('brief').placeholder = (ROLE_INFO[role] || {}).ex || ''; pv(); }));
+}
+drawRoles();
+statsP.then((s) => { if (!s) return; ROLES = s.roles || ROLES; AGENT_FUND = s.agentFundSol || AGENT_FUND; $('lw-fund').textContent = AGENT_FUND; drawRoles(); showCost(); refreshButton(); pv(); });
+let typing = 0;
+$('exbtn').onclick = async () => {
+  const text = (ROLE_INFO[role] || {}).ex || '', me = ++typing, el = $('brief');
+  if (STILL) { el.value = text; pv(); return; }
+  for (let i = 1; i <= text.length && me === typing; i++) { el.value = text.slice(0, i); pv(); await new Promise((r) => setTimeout(r, 12)); }
+  clearErr('brief');
+};
+
+// ---- validation, shown next to the field it is about ----
+const RULES = [
+  () => [!imageData && ['file', 'Add an image'], !$('name').value.trim() && ['name', 'Add a name'], !$('symbol').value.trim() && ['symbol', 'Add a ticker']].filter(Boolean),
+  () => [$('brief').value.trim().length < 12 && ['brief', 'Write a short brief: one sentence on what the agent should do']].filter(Boolean),
+  () => [], () => [],
+];
+const clearErr = (id) => { const e = document.querySelector(`.ferr[data-for="${id}"]`); if (e) e.textContent = ''; const f = $(id === 'file' ? 'drop' : id); f && f.classList.remove('bad'); };
+function showErrs(list) {
+  list.forEach(([id, msg]) => { const e = document.querySelector(`.ferr[data-for="${id}"]`); if (e) e.textContent = msg; const f = $(id === 'file' ? 'drop' : id); f && f.classList.add('bad'); });
+  if (list[0] && list[0][0] !== 'file') $(list[0][0]).focus();
+}
+const stepOk = (i) => RULES[i]().length === 0;
+
+// ---- steps ----
+const stepEls = [...document.querySelectorAll('.lz-step')];
+function show(i, focus = true) {
+  if (busy) return;
+  for (let k = 0; k < i; k++) { const bad = RULES[k](); if (bad.length) { i = k; cur = -1; setTimeout(() => showErrs(bad), 0); break; } } // cannot skip past a step that is not filled in
+  if (i === cur) return;
+  const back = i < cur; cur = i;
+  stepEls.forEach((el, k) => { el.hidden = k !== i; el.classList.remove('in', 'in-back'); });
+  void stepEls[i].offsetWidth; stepEls[i].classList.add(back ? 'in-back' : 'in');
+  if (i === 3) review();
+  rail();
+  if (focus) { const top = $('rail').getBoundingClientRect().top; if (top < 70 || top > innerHeight * 0.5) window.scrollTo({ top: scrollY + top - 84, behavior: STILL ? 'auto' : 'smooth' }); }
+}
+function rail() {
+  document.querySelectorAll('#rail button').forEach((b, k) => { b.classList.toggle('now', k === cur); b.classList.toggle('done', k < cur || (k !== cur && k < 2 && stepOk(k) && k < cur)); b.setAttribute('aria-current', k === cur ? 'step' : 'false'); });
+  $('rail').style.setProperty('--p', Math.max(0, cur) / 3);
+  // the build diagram: each part lights once its step is filled in
+  const c = stepOk(0), a = stepOk(1);
+  $('rg-coin').classList.toggle('on', c); $('rg-w1').classList.toggle('on', c); $('rg-agent').classList.toggle('on', a); $('rg-w2').classList.toggle('on', c && a);
+}
+document.querySelectorAll('#rail button').forEach((b) => (b.onclick = () => show(Number(b.dataset.go))));
+document.querySelectorAll('[data-next]').forEach((b) => (b.onclick = () => { const bad = RULES[cur](); if (bad.length) return showErrs(bad); show(cur + 1); }));
+document.querySelectorAll('[data-back]').forEach((b) => (b.onclick = () => show(cur - 1)));
+document.getElementById('f').addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.tagName === 'INPUT' && cur < 3) { e.preventDefault(); const bad = RULES[cur](); bad.length ? showErrs(bad) : show(cur + 1); } });
+
+function review() {
+  const sym = $('symbol').value.toUpperCase(), row = (k, body, to) => `<div class="rv-row"><span class="rv-k">${k}</span><div class="rv-b">${body}</div>${to == null ? '<i class="rv-fix">Fixed</i>' : `<button type="button" data-go="${to}">Edit</button>`}</div>`;
+  $('rev').innerHTML =
+    row('Coin', `<img src="${imageData || ''}" alt=""><div><b>$${esc(sym)}</b><span>${esc($('name').value)}</span></div>`, 0) +
+    row('Agent', `<img src="${roleImg(role)}" alt=""><div><b>${esc(ROLES[role] || 'Agent')} agent</b><span>${esc($('brief').value.trim())}</span></div>`, 1) +
+    row('Pair', `<div><b>$AGENC</b><span class="mono">${short(AGENC_MINT)} · on Pump.fun</span></div>`, null) +
+    row('First buy', `<div><b>${devBuy ? devBuy + ' SOL' : 'None'}</b><span>${devBuy ? 'Sent straight after the coin is created' : 'You can still buy on Pump.fun afterwards'}</span></div>`, 2);
+  $('rev').querySelectorAll('button').forEach((b) => (b.onclick = () => show(Number(b.dataset.go))));
   showCost(); refreshButton();
-});
+}
+
 function refreshButton() {
   const w = W(), go = $('go');
   if (!w || !w.address) { go.textContent = 'Connect wallet to launch'; go.classList.add('wallet'); $('who').innerHTML = ''; return; }
@@ -123,26 +208,37 @@ function refreshButton() {
 }
 (function waitWallet() { if (window.MarketWallet) MarketWallet.onChange(refreshButton); else setTimeout(waitWallet, 50); })();
 function pv() {
-  $('pv-sym').textContent = '$' + (($('symbol').value || 'TICKER').toUpperCase());
+  const sym = ($('symbol').value || '').toUpperCase();
+  $('pv-sym').textContent = '$' + (sym || 'TICKER');
   $('pv-name').textContent = $('name').value || "Your coin's name";
-  if ($('pv-img').tagName !== 'IMG') $('pv-img').textContent = ($('symbol').value || '?')[0].toUpperCase();
+  if ($('pv-img').tagName !== 'IMG') $('pv-img').textContent = (sym || '?')[0];
+  if (!imageData) $('rg-coin-i').textContent = (sym || '?')[0];
   $('pv-role').textContent = (ROLES[role] || 'Agent') + ' agent';
   $('pv-brief').textContent = $('brief').value.trim() || "The agent's brief shows here.";
   $('briefn').textContent = $('brief').value.length + ' / 600';
+  const ai = $('rg-agent-i'); if (!ai.src.endsWith(roleImg(role))) { ai.src = roleImg(role); ai.classList.remove('swap'); void ai.offsetWidth; ai.classList.add('swap'); }
+  rail();
 }
-['name', 'symbol', 'brief'].forEach((id) => $(id).addEventListener('input', () => { pv(); refreshButton(); }));
-$('file').onchange = () => {
-  const f = $('file').files[0]; if (!f) return;
-  if (f.size > 4 * 1024 * 1024) { $('err').textContent = 'Image must be 4 MB or smaller'; return; }
+['name', 'symbol', 'brief'].forEach((id) => $(id).addEventListener('input', () => { clearErr(id); pv(); refreshButton(); }));
+function takeFile(f) {
+  if (!f) return;
+  if (!/^image\/(png|jpeg|gif|webp)$/.test(f.type)) { showErrs([['file', 'Use a PNG, JPG, GIF or WebP image']]); return; }
+  if (f.size > 4 * 1024 * 1024) { showErrs([['file', 'Image must be 4 MB or smaller']]); return; }
   const r = new FileReader();
-  r.onload = () => { imageData = r.result; $('preview').src = imageData; $('preview').hidden = false; $('dropmsg').hidden = true; $('pv-img').outerHTML = `<img class="awc-img" id="pv-img" src="${imageData}" alt="">`; $('err').textContent = ''; };
+  r.onload = () => { imageData = r.result; $('preview').src = imageData; $('preview').hidden = false; $('dropmsg').hidden = true; $('pv-img').outerHTML = `<img class="awc-img" id="pv-img" src="${imageData}" alt="">`; $('rg-coin-i').innerHTML = `<img src="${imageData}" alt="">`; clearErr('file'); $('drop').classList.add('got'); pv(); };
   r.readAsDataURL(f);
-};
+}
+$('file').onchange = () => takeFile($('file').files[0]);
+['dragenter', 'dragover'].forEach((t) => $('drop').addEventListener(t, (e) => { e.preventDefault(); $('drop').classList.add('over'); }));
+['dragleave', 'drop'].forEach((t) => $('drop').addEventListener(t, (e) => { e.preventDefault(); $('drop').classList.remove('over'); }));
+$('drop').addEventListener('drop', (e) => takeFile(e.dataTransfer.files[0]));
+
+const meter = () => { $('meter').style.width = Math.min(100, (devBuy / 5) * 100) + '%'; };
 document.querySelectorAll('#devbuy button').forEach((b) => (b.onclick = () => {
   devBuy = Number(b.dataset.v);
   document.querySelectorAll('#devbuy button').forEach((x) => x.classList.toggle('on', x === b));
   $('devown').value = ''; $('devnote').textContent = 'up to 5'; $('devnote').classList.remove('bad');
-  showCost(); refreshButton();
+  meter(); showCost(); refreshButton();
 }));
 $('devown').oninput = () => {
   const raw = $('devown').value.replace(',', '.').trim(), v = Number(raw);
@@ -150,30 +246,33 @@ $('devown').oninput = () => {
   $('devnote').textContent = raw === '' || ok ? 'up to 5' : v > 5 ? '5 SOL is the most' : 'enter 0.01 to 5'; $('devnote').classList.toggle('bad', raw !== '' && !ok);
   devBuy = ok ? Math.round(v * 100) / 100 : 0;
   document.querySelectorAll('#devbuy button').forEach((x) => x.classList.toggle('on', ok ? false : x.dataset.v === '0'));
-  showCost(); refreshButton();
+  meter(); showCost(); refreshButton();
 };
 function showCost() {
-  $('cost').innerHTML = `You pay about ${fmt(totalCost(), 3)} SOL: ${devBuy ? devBuy + ' SOL first buy · ' : ''}${AGENT_FUND} SOL to fund your agent · about ${NET} SOL of Pump.fun and network costs`;
+  const line = (k, v, note) => `<div><span>${k}${note ? ` <i>${note}</i>` : ''}</span><b>${v}</b></div>`;
+  $('cost').innerHTML = (devBuy ? line('First buy', devBuy + ' SOL') : '') + line('Agent funding', AGENT_FUND + ' SOL', 'stake, rent, fees') + line('Pump.fun and network', '≈ ' + NET + ' SOL', 'estimate') + line('Agentware fee', 'none') + `<div class="tot"><span>You pay about</span><b>${fmt(totalCost(), 3)} SOL</b></div>`;
 }
-showCost();
+showCost(); pv(); rail();
 
+// ---- launch sequence ----
 const STEPS = ['Publishing image and details', 'Approve in your wallet', 'Creating the coin on Pump.fun', 'Registering its agent on AgenC'];
 function step(i, err) {
-  $('progress').hidden = false;
-  $('steps').innerHTML = STEPS.map((s, j) => `<div class="${j < i ? 'done' : j === i ? (err ? 'bad' : 'now') : ''}">${j < i ? '✓' : j === i ? (err ? '✕' : '●') : '○'} ${s}</div>`).join('') + (err ? `<div class="err">${esc(err)}</div>` : '');
-  $('progress').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  busy = !err; $('progress').hidden = false; stepEls.forEach((el) => (el.hidden = true)); $('rail').classList.add('run');
+  $('run-img').src = roleImg(role); $('progress').classList.toggle('bad', !!err); $('progress').classList.toggle('done', i >= STEPS.length);
+  $('run-k').textContent = err ? 'Launch stopped' : i >= STEPS.length ? 'Launched' : `Step ${i + 1} of ${STEPS.length}`;
+  $('run-h').textContent = err ? 'That did not go through' : i >= STEPS.length ? `$${$('symbol').value.toUpperCase()} is live` : STEPS[i];
+  $('run-bar').style.width = (Math.min(i, STEPS.length) / STEPS.length) * 100 + '%';
+  $('steps').innerHTML = STEPS.map((s, j) => `<div class="${j < i ? 'done' : j === i ? (err ? 'bad' : 'now') : ''}"><i></i>${s}</div>`).join('') + (err ? `<div class="err">${esc(err)}</div><button type="button" class="btn ghost" id="again">← Back to review</button>` : '');
+  if (err) $('again').onclick = () => { $('progress').hidden = true; $('rail').classList.remove('run'); cur = -1; show(3); };
+  $('progress').scrollIntoView({ behavior: STILL ? 'auto' : 'smooth', block: 'nearest' });
 }
 $('f').onsubmit = async (e) => {
   e.preventDefault(); $('err').textContent = '';
+  if (cur !== 3) return;
   const w = W();
   if (!w || !w.address) { w && w.connect(); return; }
-  try {
-    if (!imageData) throw new Error('Add an image');
-    if (!$('name').value.trim()) throw new Error('Add a name');
-    if (!$('symbol').value.trim()) throw new Error('Add a ticker');
-    if ($('brief').value.trim().length < 12) throw new Error("Write a short brief for the agent");
-    if (w.balance != null && w.balance < totalCost()) throw new Error(`Your wallet has ${fmt(w.balance, 3)} SOL; this launch needs about ${fmt(totalCost(), 3)} SOL`);
-  } catch (x) { $('err').textContent = x.message; return; }
+  for (let k = 0; k < 2; k++) { if (RULES[k]().length) return show(3); }
+  if (w.balance != null && w.balance < totalCost()) { $('err').textContent = `Your wallet has ${fmt(w.balance, 3)} SOL; this launch needs about ${fmt(totalCost(), 3)} SOL`; return; }
   const wallet = w.address, provider = w.provider;
   $('go').disabled = true;
   let i = 0;
@@ -199,7 +298,8 @@ $('f').onsubmit = async (e) => {
     step(++i);
     W().refreshBalance && W().refreshBalance();
     if (sub.warning) $('steps').insertAdjacentHTML('beforeend', `<div class="err">${esc(sub.warning)}</div>`);
-    setTimeout(() => { location.href = '/coin/' + prep.mint; }, sub.warning ? 5000 : 1600);
+    setTimeout(() => { step(STEPS.length); $('steps').insertAdjacentHTML('beforeend', `<div class="dim">Opening the coin page. Its agent finishes registering there.</div>`); }, 700);
+    setTimeout(() => { location.href = '/coin/' + prep.mint; }, sub.warning ? 5000 : 2200);
   } catch (x) {
     step(i, x.message || 'Something went wrong');
     $('go').disabled = false;

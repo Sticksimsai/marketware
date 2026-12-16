@@ -49,6 +49,14 @@ function startHome(mount) {
     <span class="ag-corner bl">tryagentware.app</span><span class="ag-corner br" id="ag-ver">Agentware FW · AgenC mainnet</span>
   </section>
 
+  <section class="ag-crew" id="v-crew">
+    <div class="ag-crew-hero">
+      <img src="/agents/crew.webp" alt="Six Agentware agents with monitor heads, one for each role" width="1344" height="752" loading="lazy">
+      <div class="ag-crew-t"><div class="ag-kick">The agents</div><h2>Six roles.<br>One agent per coin.</h2><p>You pick the role and write the brief at launch. The agent is registered on AgenC under its own wallet.</p></div>
+    </div>
+    <div class="ag-roles" id="ag-roles"></div>
+  </section>
+
   <section class="ag-rails" id="v2">
     <div class="ag-rails-in">
       <div class="ag-kick">Solana mainnet · live protocol data</div>
@@ -92,11 +100,19 @@ function startHome(mount) {
     <div class="awstats-h"><h2>Agents launched here</h2><a href="/coins">See all</a></div>
     <div class="awgrid" id="aw-grid"></div>
   </section>`;
-  startCrt(); startMainChart(); startManifest(); startScan(); startRail(); loadAgenc(); loadAgents();
+  startRoles(); startCrt(); startMainChart(); startManifest(); startScan(); startRail(); loadAgenc(); loadAgents();
   setInterval(loadAgenc, 30000); setInterval(loadAgents, 30000);
   api('/api/stats').then((s) => { const el = document.getElementById('ag-ver'); if (el && s && s.version) el.textContent = `Agentware FW ${s.version} · AgenC mainnet`; }).catch(() => {});
 }
 
+const ROLE_NAMES = { coder: 'Coder', researcher: 'Researcher', writer: 'Writer', analyst: 'Analyst', reviewer: 'Reviewer', operator: 'Operator' };
+function startRoles() {
+  const g = document.getElementById('ag-roles'); if (!g) return;
+  g.innerHTML = Object.keys(ROLE_INFO).map((k, i) => `<a class="ag-role" href="/launch?role=${k}" style="--i:${i}"><span class="ag-role-img"><img src="${roleImg(k)}" alt="" loading="lazy" width="320" height="320"><i></i></span><b>${ROLE_NAMES[k]}</b><em>${esc(ROLE_INFO[k].line)}</em><u>Launch with this agent →</u></a>`).join('');
+  if (!('IntersectionObserver' in window)) { g.classList.add('go'); return; }
+  const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { g.classList.add('go'); io.disconnect(); } }), { threshold: 0.2 });
+  io.observe(g);
+}
 const STILL = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let AGENTS = [];
 
@@ -104,7 +120,7 @@ function agentCard(c) {
   const st = agentState(c), m = c.market;
   return `<a class="awc" href="/coin/${esc(c.mint)}">
     <div class="awc-t">${coinImg(c, 'awc-img')}<div><b>$${esc(c.symbol)}</b><span>${esc(c.name)}</span></div><i class="awc-st ${st.cls}">${c.agent_status === 'registered' ? 'On AgenC' : c.agent_status === 'failed' ? 'Failed' : 'Registering'}</i></div>
-    <div class="awc-role">${esc(c.agent_role_label)} agent</div>
+    <div class="awc-role"><img src="${roleImg(c.agent_role)}" alt="" loading="lazy" width="26" height="26">${esc(c.agent_role_label)} agent</div>
     <p>${esc(c.agent_brief || '')}</p>
     <div class="awc-b"><span>× AgenC</span><span>${m && m.mcap ? 'MC ' + usd(m.mcap) : 'New'}</span></div>
   </a>`;

@@ -27,7 +27,7 @@ function render(c) {
   <section class="awcols">
     <div class="awpanel agent">
       <div class="awpanel-h"><span class="lsec-k">Agent</span><i class="awc-st ${st.cls}">${st.text}</i></div>
-      <div class="awc-role">${esc(c.agent_role_label)} agent</div>
+      <div class="awc-role"><img src="${roleImg(c.agent_role)}" alt="" width="26" height="26">${esc(c.agent_role_label)} agent</div>
       <p class="brief">${esc(c.agent_brief || '')}</p>
       ${c.agent_status === 'registered' ? '' : c.agent_status === 'failed' ? `<p class="note bad">Registration did not go through: ${esc(c.agent_error || 'unknown error')}. It can be retried; nothing about the coin is affected.</p>` : `<p class="note">Registering on AgenC. This usually takes under a minute after launch. The page updates by itself.</p>`}
       <div class="kvs">

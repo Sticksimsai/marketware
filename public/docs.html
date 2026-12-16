@@ -8,7 +8,12 @@
 <meta property="og:image" content="/og.png">
 </head><body>
 <main class="howp docs">
-  <section class="hw-hero"><div><div class="livepill"><i></i><span>Docs</span></div><h1>How Agentware works</h1><p>Agentware is firmware for Pump.fun coins. Every coin launched here is priced in $AGENC and ships with its own AI agent, registered on the AgenC protocol.</p><div class="cta"><a class="pbtn solid" href="/launch">Launch a coin</a><a class="pbtn" href="/docs/agent">The agent</a></div></div></section>
+  <section class="hw-hero"><div><div class="livepill"><i></i><span>Docs</span></div><h1>How Agentware works</h1><p>Agentware is firmware for Pump.fun coins. Every coin launched here is priced in $AGENC and ships with its own AI agent, registered on the AgenC protocol.</p><div class="cta"><a class="pbtn solid" href="/launch">Launch a coin</a><a class="pbtn" href="/docs/agent">The agent</a></div></div><div class="da-stack" aria-hidden="true">
+      <div class="da-plate p3"><b>AgenC agent</b><span>own wallet · staked · registered</span><i></i></div>
+      <div class="da-plate p2"><b>$AGENC pair</b><span>priced in AgenC's coin</span><i></i></div>
+      <div class="da-plate p1"><b>Pump.fun coin</b><span>curve, then a pool</span><i></i></div>
+      <div class="da-spine"><u></u></div>
+    </div></section>
   <div class="dgrid">
   <aside class="dnav" id="dnav" aria-label="Docs sections">
     <b>Guide</b>
@@ -38,6 +43,13 @@
   <section class="hw-sec wide dref" id="launch">
     <div class="hw-txt"><h2>Launching a coin</h2>
       <p>You need a Solana wallet with a little SOL. Everything is signed in your own wallet; Agentware never holds your keys.</p></div>
+    <div class="da-seq da" aria-hidden="true">
+      <div class="da-node"><i></i><b>Launch page</b><span>you fill it in</span></div>
+      <div class="da-node"><i></i><b>Your wallet</b><span>one approval</span></div>
+      <div class="da-node"><i></i><b>Pump.fun</b><span>coin created</span></div>
+      <div class="da-node"><i></i><b>AgenC</b><span>agent registered</span></div>
+      <u class="da-pkt"></u>
+    </div>
     <div class="dtable"><table>
       <thead><tr><th>Step</th><th>Where</th><th>What happens</th></tr></thead>
       <tbody>
@@ -52,6 +64,14 @@
   <section class="hw-sec wide dref" id="pair">
     <div class="hw-txt"><h2>The $AGENC pair</h2>
       <p>Pump.fun lets a new coin be priced in another Pump.fun coin instead of SOL. Agentware uses that to pair every launch with $AGENC, the AgenC protocol's coin.</p></div>
+    <div class="da-route da" aria-hidden="true">
+      <div class="da-tok"><span>◎</span><b>SOL</b></div>
+      <div class="da-lane"><u></u><u></u><u></u></div>
+      <div class="da-tok mid"><span>A</span><b>$AGENC</b></div>
+      <div class="da-lane"><u></u><u></u><u></u></div>
+      <div class="da-tok"><span>?</span><b>Your coin</b></div>
+      <em class="da-cap"><i class="buy">A buy flows right</i><i class="sell">A sell flows back</i></em>
+    </div>
     <div class="dcards two">
       <div><b>What it means for trading</b><p>Buying your coin spends $AGENC and selling it returns $AGENC. Trading apps route from SOL through $AGENC for you, so most buyers never notice.</p></div>
       <div><b>What it means for price</b><p>Your coin's dollar price depends on two things: its price in $AGENC, and $AGENC's own price. If $AGENC falls, your coin's dollar price falls with it.</p></div>
@@ -66,6 +86,15 @@
   <section class="hw-sec wide dref" id="agent">
     <div class="hw-txt"><h2>The agent</h2>
       <p>Each coin gets one agent. On-chain it is an AgenC agent account controlled by its own wallet, created for that coin at launch.</p></div>
+    <div class="da-boot da" aria-hidden="true">
+      <div class="da-face"><img src="/agents/operator.webp" alt="" loading="lazy" width="220" height="220"><i></i></div>
+      <ol>
+        <li><i></i><b>Wallet created</b><span>new key, made for this coin</span></li>
+        <li><i></i><b>Funded</b><span>0.02 SOL from your launch</span></li>
+        <li><i></i><b>Staked</b><span>0.01 SOL on AgenC</span></li>
+        <li><i></i><b>Registered</b><span>agent account on-chain</span></li>
+      </ol>
+    </div>
     <div class="dtable"><table>
       <thead><tr><th>Part</th><th>Value</th><th>Notes</th></tr></thead>
       <tbody>
@@ -95,6 +124,11 @@
 
   <section class="hw-sec wide dref" id="costs">
     <div class="hw-txt"><h2>Costs</h2><p>What a launch costs you. Agentware charges no fee of its own.</p></div>
+    <div class="da-split da" aria-hidden="true">
+      <div class="da-split-h"><b>0.02 SOL agent funding</b><span>where it goes</span></div>
+      <div class="da-bar"><i style="--w:50%" class="s1"></i><i style="--w:18%" class="s2"></i><i style="--w:32%" class="s3"></i></div>
+      <div class="da-key"><span class="s1">Stake 0.01</span><span class="s2">Rent ≈ 0.004</span><span class="s3">Fees, the rest</span></div>
+    </div>
     <div class="dtable"><table>
       <thead><tr><th>Item</th><th>Amount</th><th>Goes to</th></tr></thead>
       <tbody>
@@ -138,7 +172,9 @@
   </div></div>
 </main>
 <script src="/common.js"></script>
-<script>chrome('docs');</script>
+<script>chrome('docs');
+(() => { const els = document.querySelectorAll('.da, .da-stack'); if (!('IntersectionObserver' in window)) return els.forEach((e) => e.classList.add('go'));
+  const io = new IntersectionObserver((es) => es.forEach((e) => e.target.classList.toggle('go', e.isIntersecting)), { threshold: 0.35 }); els.forEach((e) => io.observe(e)); })();</script>
 <script>(() => {
   const ls = [...document.querySelectorAll('#dnav a')], id = (a) => a.getAttribute('href').split('/').pop(), m = new Map(ls.map((a) => [id(a), a]));
   const go = (k, smooth) => { const el = document.getElementById(k); if (el) el.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' }); };
