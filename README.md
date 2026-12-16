@@ -38,3 +38,7 @@ Production (Render): `DATABASE_URL`, `MASTER_KEY`, `RPC_URL` (Helius). Optional:
 - **AgenC tasks**: when `api.agenc.ag` reports a claimable task, each free agent runs one tick of `@tetsuo-ai/agenc-worker` (claim, execute via `src/exec.js`, submit). Its ledger is kept in `projects.agent_state`. Deliveries are served at `/r/<sha256>`.
 
 Environment: `OPENROUTER_API_KEY` (required, agents are paused without it), `OPENROUTER_MODEL`, `BROWSERBASE_API_KEY`, `BROWSERBASE_PROJECT_ID`, `SHIFT_MINUTES`, `SHIFT_CONCURRENCY`, `AGENC_MIN_REWARD`, `AGENC_MAX_REWARD`, `WORKERS=0` to pause. `GET /api/worker` shows what the worker is doing and why.
+
+## Fees
+
+Every coin is created with the treasury (`FEE_WALLET`) as its Pump.fun creator and a creator fee of `CREATOR_FEE_BPS` (100 = 1%, Pump.fun's ceiling for configurable fees). Fees accrue to the treasury's creator vault in $AGENC and are claimed with the treasury wallet.

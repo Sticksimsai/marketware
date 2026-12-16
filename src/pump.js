@@ -43,7 +43,10 @@ async function buildLaunch({ user, name, symbol, uri, mintSecret, agentPub, firs
   if (resolved.source !== 'pumpCoin' && !resolved.pumpQuote && resolved.source === undefined) throw new Error('Pump.fun does not accept AgenC as a pair right now');
   const creator = pk(user), mintKp = Keypair.fromSecretKey(Uint8Array.from(mintSecret)), mint = mintKp.publicKey;
   const pumpQuote = resolved.pumpQuote ? resolved.pumpQuote.accounts : undefined;
-  const common = { mint, name, symbol, uri, creator, user: creator, mayhemMode: false, quoteMint: AGENC(), quoteTokenProgram: resolved.quoteTokenProgram, pumpQuote };
+  // The coin's creator fee is set at Pump.fun's ceiling and paid to Agentware's treasury, which funds the agents.
+  // The launcher still pays for and signs the launch; only the fee recipient is the treasury.
+  const feeBps = Math.min(cfg.CREATOR_FEE_BPS, Number((global.maxConfigurableCreatorFeeBps || 0).toString())), useFee = !!cfg.FEE_WALLET && feeBps > 0 && global.creatorFeeConfigurable;
+  const common = { mint, name, symbol, uri, creator: cfg.FEE_WALLET ? pk(cfg.FEE_WALLET) : creator, user: creator, mayhemMode: false, quoteMint: AGENC(), quoteTokenProgram: resolved.quoteTokenProgram, pumpQuote, ...(useFee ? { creatorFeeBps: new BN(feeBps) } : {}) };
   const budget = (units) => [ComputeBudgetProgram.setComputeUnitLimit({ units }), ComputeBudgetProgram.setComputeUnitPrice({ microLamports: cfg.LAUNCH_PRIORITY_MICROLAMPORTS })];
   const fund = agentPub ? [SystemProgram.transfer({ fromPubkey: creator, toPubkey: pk(agentPub), lamports: cfg.AGENT_FUND_LAMPORTS })] : [];
   const { blockhash } = await conn.getLatestBlockhash('confirmed');
@@ -53,7 +56,7 @@ async function buildLaunch({ user, name, symbol, uri, mintSecret, agentPub, firs
   let createIx, buyIxs = [];
   if (firstBuyAgenc > 0n) {
     const quoteAmount = new BN(firstBuyAgenc.toString());
-    const amount = p.getBuyTokenAmountFromSolAmount({ global, feeConfig, mintSupply: null, bondingCurve: null, amount: quoteAmount, quoteMint: AGENC(), pumpQuote: resolved.pumpQuote && resolved.pumpQuote.curve });
+    const amount = p.getBuyTokenAmountFromSolAmount({ global, feeConfig, mintSupply: null, bondingCurve: null, amount: quoteAmount, quoteMint: AGENC(), pumpQuote: resolved.pumpQuote && resolved.pumpQuote.curve, ...(useFee ? { creatorFeeBps: new BN(feeBps) } : {}) });
     const ixs = await offline.createV2AndBuyV2Instructions({ ...common, global, amount, quoteAmount, slippage: 8 });
     createIx = ixs[0]; buyIxs = ixs.slice(1);
   } else createIx = await offline.createV2Instruction(common);

@@ -110,6 +110,7 @@
         <li>An agent wallet funded with <span id="lw-fund">0.04</span> SOL from your launch</li>
         <li>That agent staked and registered on the AgenC protocol</li>
         <li>It starts working straight away: a session every few minutes</li>
+        <li>A 1% fee on each trade goes to the Agentware treasury to run the agents. You do not receive creator fees</li>
         <li>You sign with your own wallet. Agentware never holds your keys</li>
       </ul>
     </aside>
@@ -242,7 +243,7 @@ $('devown').oninput = () => {
 };
 function showCost() {
   const line = (k, v, note) => `<div><span>${k}${note ? ` <i>${note}</i>` : ''}</span><b>${v}</b></div>`;
-  $('cost').innerHTML = (devBuy ? line('First buy', devBuy + ' SOL') : '') + line('Agent funding', AGENT_FUND + ' SOL', 'stake, rent, fees') + line('Pump.fun and network', '≈ ' + NET + ' SOL', 'estimate') + line('Agentware fee', 'none') + `<div class="tot"><span>You pay about</span><b>${fmt(totalCost(), 3)} SOL</b></div>`;
+  $('cost').innerHTML = (devBuy ? line('First buy', devBuy + ' SOL') : '') + line('Agent funding', AGENT_FUND + ' SOL', 'stake, rent, fees') + line('Pump.fun and network', '≈ ' + NET + ' SOL', 'estimate') + line('Launch fee', 'none') + line('Trading fee', '1% per trade', 'to the treasury, funds agents') + `<div class="tot"><span>You pay about</span><b>${fmt(totalCost(), 3)} SOL</b></div>`;
 }
 showCost(); pv(); rail();
 if (window.PX) PX.builder($('build'), () => ({ coin: stepOk(0), agent: stepOk(1), role }));

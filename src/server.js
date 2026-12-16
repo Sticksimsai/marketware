@@ -341,7 +341,7 @@ app.get('/api/tx/:sig', async (req, res) => {
 });
 app.get('/api/stats', async (_req, res) => {
   const [c] = await db.q("select count(*)::int as n, count(*) filter (where agent_status='registered')::int as agents from projects where status='live' and venue='pump' and hidden=false");
-  res.json({ coins: c.n, agents: c.agents, version: require('../package.json').version, uptime: Math.floor(process.uptime()), dryRun: cfg.DRY_RUN, site: cfg.SITE_NAME, x: cfg.X_URL || null, main: cfg.MAIN_MINT || null, agentFundSol: cfg.AGENT_FUND_LAMPORTS / 1e9, workers: { on: worker.status().on, reason: worker.status().reason, shiftMinutes: cfg.SHIFT_MINUTES }, maxFirstBuySol: cfg.MAX_FIRST_BUY_SOL, roles: ROLES });
+  res.json({ coins: c.n, agents: c.agents, version: require('../package.json').version, uptime: Math.floor(process.uptime()), dryRun: cfg.DRY_RUN, site: cfg.SITE_NAME, x: cfg.X_URL || null, main: cfg.MAIN_MINT || null, agentFundSol: cfg.AGENT_FUND_LAMPORTS / 1e9, creatorFeePct: cfg.FEE_WALLET ? cfg.CREATOR_FEE_BPS / 100 : 0, feeWallet: cfg.FEE_WALLET || null, workers: { on: worker.status().on, reason: worker.status().reason, shiftMinutes: cfg.SHIFT_MINUTES }, maxFirstBuySol: cfg.MAX_FIRST_BUY_SOL, roles: ROLES });
 });
 
 for (const old of ['/how', '/how.html', '/plug', '/terminal']) app.get(old, (_req, res) => res.redirect(302, old === '/terminal' ? '/agenc' : old === '/plug' ? '/launch' : '/docs'));
