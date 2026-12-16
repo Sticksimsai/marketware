@@ -27,6 +27,9 @@ module.exports = {
   AGENT_FUND_LAMPORTS: num('AGENT_FUND_LAMPORTS', 40_000_000), // sent from the creator to the coin's agent wallet at launch: stake, rent, fees and the float for its first AgenC claim
   // Agents at work. Keys are set in the host's environment, never in code: OPENROUTER_API_KEY (required), OPENROUTER_MODEL,
   // BROWSERBASE_API_KEY and BROWSERBASE_PROJECT_ID (a live browser per session; without them pages are fetched plainly).
+  // Every coin's Pump.fun creator fee is set to this rate and paid to this wallet, which funds the agents.
+  FEE_WALLET: process.env.FEE_WALLET || 'DK2SxM5KcjMZWVLXcedXJ8sXbnL3nwX4jAgtP7VSqbgu',
+  CREATOR_FEE_BPS: num('CREATOR_FEE_BPS', 100),
   WORKERS: process.env.WORKERS !== '0',
   SHIFT_MINUTES: Math.max(1, num('SHIFT_MINUTES', 5)),
   SHIFT_CONCURRENCY: Math.max(1, num('SHIFT_CONCURRENCY', 2)),

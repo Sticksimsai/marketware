@@ -101,6 +101,19 @@ async function preflight(payer = 'DK2SxM5KcjMZWVLXcedXJ8sXbnL3nwX4jAgtP7VSqbgu')
       out.firstBuy = { instructions: ixs.length, buyBytes: bt.serialize().length, tokensPerAgenc1000: amount.toString() };
     } catch (e) { out.firstBuyError = e.message; }
   } catch (e) { out.buildError = e.message; }
+  // What Pump.fun would charge, and whether a coin may set its own creator fee and send it to another wallet.
+  try {
+    const { feeConfig } = await quote(), n = (v) => (v == null ? null : Number(v.toString())), fees = (f) => (f ? { lp: n(f.lpFeeBps), protocol: n(f.protocolFeeBps), creator: n(f.creatorFeeBps) } : null);
+    out.fees = { creatorFeeConfigurable: global.creatorFeeConfigurable ?? null, maxConfigurableCreatorFeeBps: n(global.maxConfigurableCreatorFeeBps), flat: fees(feeConfig && feeConfig.flatFees), other: fees(feeConfig && (feeConfig.pumpQuoteFees || feeConfig.otherQuoteFees || feeConfig.tokenQuoteFees)), keys: feeConfig ? Object.keys(feeConfig) : null, firstTier: feeConfig && feeConfig.feeTiers && feeConfig.feeTiers[0] ? fees(feeConfig.feeTiers[0].fees) : null };
+    const { offline } = await sdk(), mintKp = Keypair.generate(), user = pk(payer), treasury = pk(cfg.FEE_WALLET);
+    for (const bps of [0, cfg.CREATOR_FEE_BPS]) {
+      const ix = await offline.createV2Instruction({ mint: mintKp.publicKey, name: 'Preflight', symbol: 'PRE', uri: 'https://example.com/x.json', creator: treasury, user, mayhemMode: false, quoteMint: AGENC(), quoteTokenProgram: resolved.quoteTokenProgram, pumpQuote: resolved.pumpQuote ? resolved.pumpQuote.accounts : undefined, ...(bps ? { creatorFeeBps: new BN(bps) } : {}) });
+      const { blockhash } = await conn.getLatestBlockhash('confirmed');
+      const tx = new VersionedTransaction(new TransactionMessage({ payerKey: user, recentBlockhash: blockhash, instructions: [ComputeBudgetProgram.setComputeUnitLimit({ units: 500_000 }), ix] }).compileToV0Message());
+      const sim = await conn.simulateTransaction(tx, { sigVerify: false, replaceRecentBlockhash: true });
+      out.fees['treasuryCreator_' + bps + 'bps'] = { err: sim.value.err, units: sim.value.unitsConsumed, logs: (sim.value.logs || []).filter((l) => /Error|failed|success|custom/i.test(l)).slice(-3) };
+    }
+  } catch (e) { out.feesError = e.message; }
   void p;
   return out;
 }
