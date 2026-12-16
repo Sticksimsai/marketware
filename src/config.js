@@ -13,7 +13,7 @@ module.exports = {
   HIDDEN_MINTS: (process.env.HIDDEN_MINTS || '').split(',').map((s) => s.trim()).filter(Boolean), // coins not listed on the site
   PUBLIC_URL: process.env.PUBLIC_URL || '', // e.g. https://tryagentware.app (defaults to the request host)
   SITE_NAME: process.env.SITE_NAME || 'Agentware',
-  X_URL: process.env.X_URL || '',
+  X_URL: (/marketware/i.test(process.env.X_URL || '') ? '' : process.env.X_URL) || 'https://x.com/TryAgentWare',
   // Plug in: coins that already exist on StonkFun can be added to the market maker.
   ADOPT_ENABLED: process.env.ADOPT_ENABLED !== '0',
   ADOPT_PER_DAY: num('ADOPT_PER_DAY', 5), // coins added per UTC day, site-wide
