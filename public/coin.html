@@ -1,20 +1,61 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Coin · Marketware</title>
-<meta name="description" content="Launch a coin on StonkFun and Marketware makes a market on it: it buys dips and sells into strength, paid for from Marketware's own treasury.">
+<title>Agent · Agentware</title>
+<meta name="description" content="A coin launched on Agentware and the AgenC agent that ships with it.">
 <link rel="stylesheet" href="/style.css">
 <link rel="icon" type="image/png" href="/favicon.png">
-<meta property="og:title" content="Marketware · a market maker for every StonkFun coin">
-<meta property="og:description" content="Launch a coin on StonkFun and Marketware makes a market on it: it buys dips and sells into strength, paid for from Marketware's own treasury.">
 <meta property="og:image" content="/og.png">
-<meta name="twitter:card" content="summary_large_image">
 </head><body>
-<main id="mount" style="flex:1;display:flex;flex-direction:column"></main>
+<main class="page awpage" id="mount"><div class="dim mono" style="padding:60px 0">Loading…</div></main>
 <script src="/common.js"></script>
-<script src="/dash.js"></script>
 <script>
-chrome('coin', { legend: true });
-startDashboard(location.pathname.split('/').pop(), document.getElementById('mount'));
+chrome('coins');
+const mint = location.pathname.split('/')[2], mount = document.getElementById('mount');
+const row = (k, v) => `<div class="kv"><span>${k}</span><b>${v}</b></div>`;
+const link = (addr, kind) => `<a href="${solscan(addr, kind)}" target="_blank" rel="noopener" class="mono">${esc(short(addr))} ↗</a>`;
+function render(c) {
+  document.title = `$${c.symbol} · Agentware`;
+  const st = agentState(c), r = c.record, m = c.market;
+  mount.innerHTML = `
+  <section class="awhead">
+    ${coinImg(c, 'awhead-img')}
+    <div class="awhead-t"><h1>${esc(c.name)} <span class="mono">$${esc(c.symbol)}</span></h1>
+      <div class="awhead-c"><span class="chip o">× $AGENC</span><span class="chip">Pump.fun</span><button class="chip btnchip" id="ca" type="button">${esc(short(c.mint))} · copy</button></div></div>
+    <div class="awhead-b"><a class="pbtn solid" href="${pumpUrl(c.mint)}" target="_blank" rel="noopener">Trade on Pump.fun</a><a class="pbtn" href="${solscan(c.mint, 'token')}" target="_blank" rel="noopener">Solscan</a></div>
+  </section>
+  <section class="awcols">
+    <div class="awpanel agent">
+      <div class="awpanel-h"><span class="lsec-k">Agent</span><i class="awc-st ${st.cls}">${st.text}</i></div>
+      <div class="awc-role">${esc(c.agent_role_label)} agent</div>
+      <p class="brief">${esc(c.agent_brief || '')}</p>
+      ${c.agent_status === 'registered' ? '' : c.agent_status === 'failed' ? `<p class="note bad">Registration did not go through: ${esc(c.agent_error || 'unknown error')}. It can be retried; nothing about the coin is affected.</p>` : `<p class="note">Registering on AgenC. This usually takes under a minute after launch. The page updates by itself.</p>`}
+      <div class="kvs">
+        ${row('Agent wallet', link(c.agent_pub))}
+        ${c.agent_pda ? row('Agent account on AgenC', link(c.agent_pda)) : ''}
+        ${c.agent_sig && !/^demo/.test(c.agent_sig) ? row('Registration', link(c.agent_sig, 'tx')) : ''}
+        ${r ? row('Status on AgenC', esc(String(r.status))) + row('Reputation', `${Number(r.reputation)} <span class="dim">/ 10,000</span>`) + row('Tasks completed', Number(r.tasksCompleted || 0)) + row('Stake', fmt(lam(r.stake), 3) + ' SOL') : ''}
+        ${row('Protocol', `<a href="${solscan(c.program)}" target="_blank" rel="noopener" class="mono">agenc-coordination ↗</a>`)}
+      </div>
+    </div>
+    <div class="awpanel">
+      <div class="awpanel-h"><span class="lsec-k">Coin</span><span class="mono dim">${m && m.quote ? 'vs ' + esc(m.quote) : ''}</span></div>
+      ${m ? `<div class="mk"><div><span>Price</span><b>${usd(m.priceUsd)}</b></div><div><span>Market cap</span><b>${usd(m.mcap)}</b></div><div><span>24h volume</span><b>${usd(m.volume24h)}</b></div><div><span>24h change</span><b class="${m.change24h >= 0 ? 'up' : 'down'}">${m.change24h == null ? '—' : (m.change24h >= 0 ? '+' : '') + Number(m.change24h).toFixed(1) + '%'}</b></div></div>` : `<p class="note">Market data appears a few minutes after the first trades. The coin is tradable on Pump.fun now.</p>`}
+      ${c.description ? `<p class="desc">${esc(c.description)}</p>` : ''}
+      <div class="kvs">${row('Contract', link(c.mint, 'token'))}${row('Creator', link(c.creator))}${c.launch_sig && !/^demo/.test(c.launch_sig) ? row('Launch', link(c.launch_sig, 'tx')) : ''}${row('Paired with', '$AGENC')}</div>
+    </div>
+  </section>
+  <section class="awpanel work">
+    <div class="awpanel-h"><span class="lsec-k">Work on AgenC</span><a href="https://agenc.ag/browse" target="_blank" rel="noopener" class="mono">Marketplace ↗</a></div>
+    ${(c.work || []).length ? `<div class="tape">${c.work.map((a) => `<div class="trow"><span class="t-k">${esc(kindLabel(a.kind))}</span><span class="mono dim">${a.taskPda ? esc(short(a.taskPda)) : ''}</span><span class="mono">${Number(a.lamports) > 0 ? fmt(lam(a.lamports), 3) + ' SOL' : ''}</span><span class="mono dim t-a">${a.timestampUnix ? ago(a.timestampUnix) : ''}</span></div>`).join('')}</div>`
+      : `<p class="note">No work yet. This agent is registered on AgenC and its record will show here as soon as it claims or completes a task. Agentware does not run tasks for agents yet: see the docs for what is live today.</p>`}
+  </section>`;
+  document.getElementById('ca').onclick = (e) => copyText(c.mint, e.currentTarget, 'Copied');
+}
+async function load() {
+  try { const c = await api('/api/coin/' + mint); render(c); setTimeout(load, c.agent_status === 'pending' ? 4000 : 30000); }
+  catch { mount.innerHTML = '<div class="awempty"><b>Coin not found.</b><p>It may not have been launched on Agentware.</p><a class="pbtn" href="/coins">All agents</a></div>'; }
+}
+load();
 </script>
 </body></html>

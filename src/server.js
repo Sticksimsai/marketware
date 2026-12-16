@@ -1,11 +1,16 @@
 const path = require('path');
+const crypto = require('crypto');
 const express = require('express');
 const { PublicKey, Keypair } = require('@solana/web3.js');
 const cfg = require('./config');
 const db = require('./db');
-const engine = require('./engine');
-const { chain } = engine;
+const vault = require('./vault');
+const agenc = require('./agenc');
 const { shrinkImage } = require('./image');
+// The Solana side is only loaded for real: the demo runs with no chain at all.
+const pump = cfg.DRY_RUN ? null : require('./pump');
+const chain = cfg.DRY_RUN ? null : require('./chain');
+const SOL = 'So11111111111111111111111111111111111111112';
 
 const app = express();
 
@@ -37,22 +42,8 @@ app.get('/m/:file', async (req, res) => {
 });
 const mediaCache = new Map();
 
-// Pair-token picker: the tokens StonkFun lets a new coin trade against.
-app.get('/api/tokens', async (req, res) => {
-  try {
-    const q = String(req.query.q || '').trim().toLowerCase().slice(0, 64);
-    const all = await chain.launchPairs();
-    res.json(all.filter((t) => !q || [t.symbol, t.name, t.mint].some((v) => String(v || '').toLowerCase().includes(q))).slice(0, 60));
-  } catch (e) {
-    console.error('[tokens]', e.message);
-    res.status(502).json({ error: 'Could not load pair tokens from StonkFun' });
-  }
-});
 
 const isKey = (s) => { try { return new PublicKey(s).toBase58() === s; } catch { return false; } };
-const PUBLIC_COLS = `id, mint, uri, adopted, tax_bps, quote_mint, quote_decimals, quote_symbol, quote_icon, pool, name, symbol, image, creator, status, graduated, created_at, live_at,
-  funded::text, bucket::text, held::text`;
-
 const hits = new Map();
 function limited(ip, max = 12) {
   const now = Date.now();
@@ -62,87 +53,84 @@ function limited(ip, max = 12) {
   return h.length > max;
 }
 
-const MAX_DEV_BUY = 5; // SOL
-const clean = (s, n) => String(s || '').trim().slice(0, n);
-const url = (s) => { s = clean(s, 200); if (!s) return ''; return /^https?:\/\//i.test(s) ? s : 'https://' + s; };
 
-// Step 1: host the image and details, then build the launch for the creator to sign.
+
+const clean = (v, n) => String(v ?? '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, n);
+const url = (v) => { try { v = String(v || '').trim(); if (!v) return null; const u = new URL(/^https?:\/\//i.test(v) ? v : 'https://' + v); return u.protocol === 'https:' ? u.href.slice(0, 200) : null; } catch { return null; } };
+const baseUrl = (req) => (cfg.PUBLIC_URL || `${cfg.DRY_RUN ? 'http' : 'https'}://${req.get('host')}`).replace(/\/$/, '');
+
+// What an agent can be set up to do. The role is Agentware's own label; on AgenC every agent
+// registers with the COMPUTE capability, the one the protocol documents.
+const ROLES = {
+  coder: 'Coder', researcher: 'Researcher', writer: 'Writer', analyst: 'Analyst', reviewer: 'Reviewer', operator: 'Operator',
+};
+
+// ---------- Launch: step 1, build the transaction the creator signs ----------
 app.post('/api/launch/prepare', express.json({ limit: '6mb' }), async (req, res) => {
   try {
     if (limited(req.ip)) return res.status(429).json({ error: 'Too many launches from here. Try again in an hour.' });
     const b = req.body || {};
-    if (!isKey(b.user) && !(cfg.DRY_RUN && String(b.user).startsWith('DemoWa11et'))) return res.status(400).json({ error: 'Connect a wallet first' });
+    if (!cfg.DRY_RUN && !isKey(b.user)) return res.status(400).json({ error: 'Connect a wallet first' });
     const name = clean(b.name, 32), symbol = clean(b.symbol, 10).replace(/^\$/, '').toUpperCase();
-    if (!name) return res.status(400).json({ error: 'Add a name' });
-    if (!/^[A-Z0-9]{1,10}$/.test(symbol)) return res.status(400).json({ error: 'Ticker must be 1 to 10 letters or numbers' });
-    const pair = (await chain.launchPairs()).find((t) => t.mint === b.pairMint);
-    if (!pair) return res.status(400).json({ error: 'Pick a pair token' });
-    const devBuy = Number(b.devBuySol || 0);
-    if (!Number.isFinite(devBuy) || devBuy < 0 || (devBuy > 0 && devBuy < 0.01) || devBuy > MAX_DEV_BUY) return res.status(400).json({ error: `First buy must be between 0.01 and ${MAX_DEV_BUY} SOL, or none` });
-    const m = /^data:(image\/(png|jpeg|gif|webp));base64,(.+)$/.exec(b.image || '');
-    if (!m) return res.status(400).json({ error: 'Add an image (PNG, JPG, GIF or WebP)' });
-    if (Buffer.from(m[3], 'base64').length > 4 * 1024 * 1024) return res.status(400).json({ error: 'Image must be 4 MB or smaller' });
+    if (!name || !symbol) return res.status(400).json({ error: 'Give the coin a name and a ticker' });
+    if (!/^[A-Z0-9]{1,10}$/.test(symbol)) return res.status(400).json({ error: 'Ticker: letters and numbers only' });
+    const m = /^data:(image\/(png|jpeg|gif|webp));base64,([A-Za-z0-9+/=]+)$/.exec(String(b.image || ''));
+    if (!m) return res.status(400).json({ error: 'Add a picture' });
+    const role = ROLES[b.role] ? b.role : 'coder', brief = clean(b.brief, 600);
+    if (brief.length < 12) return res.status(400).json({ error: 'Write a short brief for the agent: what should it do?' });
+    const firstBuy = Number(b.firstBuySol || 0);
+    if (!Number.isFinite(firstBuy) || firstBuy < 0 || (firstBuy > 0 && firstBuy < 0.01) || firstBuy > cfg.MAX_FIRST_BUY_SOL) return res.status(400).json({ error: `First buy must be between 0.01 and ${cfg.MAX_FIRST_BUY_SOL} SOL, or none` });
 
-    const isSol = pair.mint === chain.SOL;
-    const decimals = pair.decimals || (await chain.mintDecimals(pair.mint));
-    const program = String(await chain.mintProgram(pair.mint));
-    // The first buy is paid in the pair token. If the wallet doesn't hold enough, the same
-    // approval first swaps the SOL amount into it through Jupiter.
-    let devBuyB = null, needSwap = false;
-    if (devBuy > 0) {
-      if (isSol) devBuyB = String(Math.round(devBuy * 1e9));
-      else {
-        const lpu = await chain.lamportsPerUnit(pair.mint, decimals);
-        if (!(lpu > 0)) return res.status(400).json({ error: 'Could not price the pair token for the first buy' });
-        const need = BigInt(Math.floor((devBuy * 1e9) / lpu));
-        const have = await chain.tokenBalance(b.user, pair.mint, program).catch(() => 0n);
-        if (BigInt(have) >= need) devBuyB = String(need); else needSwap = true;
-      }
-    }
-    // The coin's address is chosen now so its website can be locked to its own page here.
-    const mintKp = Keypair.generate();
-    const base = (cfg.PUBLIC_URL || `${cfg.DRY_RUN ? 'http' : 'https'}://${req.get('host')}`).replace(/\/$/, '');
-    const website = `${base}/coin/${mintKp.publicKey.toBase58()}`;
-    const id = require('crypto').randomBytes(9).toString('base64url');
+    // The coin's address and its agent's wallet are chosen now, so the coin's website can point at its own page.
+    const mintKp = Keypair.generate(), agentKp = Keypair.generate(), agentId = crypto.randomBytes(32).toString('hex');
+    const base = baseUrl(req), mint = mintKp.publicKey.toBase58(), website = `${base}/coin/${mint}`;
+    const id = crypto.randomBytes(9).toString('base64url');
     let mime = m[1], ext = m[2] === 'jpeg' ? 'jpg' : m[2], b64 = m[3];
     try { b64 = (await shrinkImage(Buffer.from(m[3], 'base64'))).toString('base64'); mime = 'image/webp'; ext = 'webp'; }
     catch (err) { console.warn('[prepare] could not shrink image:', err.message); }
     const imageUrl = `${base}/m/${id}.${ext}`, uri = `${base}/m/${id}.json`;
-    const twitter = url(b.twitter), telegram = url(b.telegram);
-    const meta = { name, symbol, description: clean(b.description, 1000), image: imageUrl, ...(twitter ? { twitter } : {}), ...(telegram ? { telegram } : {}), website };
+    const twitter = url(b.twitter), telegram = url(b.telegram), description = clean(b.description, 1000);
+    const meta = { name, symbol, description, image: imageUrl, ...(twitter ? { twitter } : {}), ...(telegram ? { telegram } : {}), website };
     await db.q('insert into media(id,mime,image,meta) values($1,$2,$3,$4)', [id, mime, b64, JSON.stringify(meta)]);
-    // Ready in memory before the coin exists, so the first rush of requests never waits on the database.
     mediaCache.set(id, Promise.resolve({ mime, meta: JSON.stringify(meta), buf: Buffer.from(b64, 'base64') }));
 
-    let swapTx = null;
-    if (needSwap) { // built last, so its blockhash is fresh when the wallet signs
-      const sw = await chain.buildUserSwap(b.user, chain.SOL, pair.mint, Math.round(devBuy * 1e9));
-      swapTx = sw.tx; devBuyB = String(sw.minOut);
+    let txs = [], pool = null, swapsFirst = false;
+    if (cfg.DRY_RUN) { txs = ['demo']; pool = Keypair.generate().publicKey.toBase58(); }
+    else {
+      let swapTx = null, buyAgenc = 0n;
+      if (firstBuy > 0) {
+        // The first buy is paid in AgenC. If the wallet does not hold enough, a swap from SOL goes first.
+        const sw = await chain.buildUserSwap(b.user, SOL, cfg.AGENC_MINT, Math.round(firstBuy * 1e9));
+        const have = await pump.agencBalance(b.user);
+        buyAgenc = BigInt(sw.minOut);
+        if (have < buyAgenc) { swapTx = sw.tx; swapsFirst = true; }
+      }
+      const built = await pump.buildLaunch({ user: b.user, name, symbol, uri, mintSecret: mintKp.secretKey, agentPub: agentKp.publicKey.toBase58(), firstBuyAgenc: buyAgenc });
+      pool = built.pool; txs = swapTx ? [swapTx, built.tx] : [built.tx];
     }
-    const built = await chain.buildLaunch({ user: b.user, name, symbol, uri, quoteMint: pair.mint, devBuyB, buyAfterSwap: !!swapTx, mintSecret: mintKp.secretKey });
     await db.q(
-      `insert into projects(mint,quote_mint,quote_program,quote_decimals,quote_symbol,quote_icon,pool,name,symbol,image,creator,uri,status)
-       values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,'prepared')`,
-      [built.mint, pair.mint, program, decimals, pair.symbol, pair.icon, built.pool, name, symbol, imageUrl, b.user, uri],
+      `insert into projects(mint,quote_mint,quote_program,quote_decimals,quote_symbol,pool,name,symbol,image,creator,uri,status,venue,description,agent_pub,agent_key,agent_id,agent_status,agent_role,agent_brief)
+       values($1,$2,$3,6,'AgenC',$4,$5,$6,$7,$8,$9,'prepared','pump',$10,$11,$12,$13,'pending',$14,$15)`,
+      [mint, cfg.AGENC_MINT, 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA', pool, name, symbol, imageUrl, b.user || 'demo', uri, description, agentKp.publicKey.toBase58(), vault.seal(agentKp.secretKey), agentId, role, brief],
     );
-    res.json({ mint: built.mint, txs: swapTx ? [swapTx, ...built.txs] : built.txs, swapsFirst: !!swapTx });
+    res.json({ mint, txs, swapsFirst, agent: agentKp.publicKey.toBase58() });
   } catch (e) {
     console.error('[prepare]', e.message);
     res.status(400).json({ error: e.message });
   }
 });
 
-// Step 2: the creator signed; send it. The coin is live, and funded, as soon as it lands.
+// ---------- Launch: step 2, send what the creator signed, then register the agent ----------
 app.post('/api/launch/submit', express.json({ limit: '64kb' }), async (req, res) => {
   try {
     const { mint, txs } = req.body || {};
     const [p] = await db.q("select * from projects where mint=$1 and status='prepared'", [mint]);
     if (!p) return res.status(404).json({ error: 'Launch not found or already sent' });
     if (!Array.isArray(txs) || txs.length < 1 || txs.length > 2) return res.status(400).json({ error: 'Expected the signed launch' });
-    const sigs = await chain.submitSigned(txs, { user: p.creator, mint });
-    await db.q("update projects set status='live', live_at=now() where id=$1", [p.id]);
-    await engine.event(p, 'launch', { sig: sigs.at(-1), note: 'Launched on StonkFun' });
-    await engine.fundNew(p).catch((e) => console.error('[fund new]', e.message));
+    const sigs = cfg.DRY_RUN ? ['demo' + crypto.randomBytes(20).toString('hex')] : await chain.submitSigned(txs, { user: p.creator, mint });
+    await db.q("update projects set status='live', live_at=now(), launch_sig=$2 where id=$1", [p.id, sigs.at(-1)]);
+    console.log('[launch]', p.symbol, mint);
+    registerSoon(p.id, 1500);
     res.json({ ok: true, mint, sig: sigs.at(-1) });
   } catch (e) {
     console.error('[submit]', e.message);
@@ -150,74 +138,94 @@ app.post('/api/launch/submit', express.json({ limit: '64kb' }), async (req, res)
   }
 });
 
-// ---------- Plug in: add a coin that already exists on StonkFun to the market maker ----------
-const dayStart = () => new Date(Math.floor(Date.now() / 86400_000) * 86400_000);
-const adoptIp = new Map(); // ip -> { day, n }
-let adoptLock = Promise.resolve();
-async function adoptStatus() {
-  const [d] = await db.q('select count(*)::int as n from projects where adopted=true and live_at >= $1', [dayStart().toISOString()]);
-  const [t] = await db.q("select count(*)::int as n from projects where adopted=true and status='live' and hidden=false");
-  const left = Math.max(0, Math.min(cfg.ADOPT_PER_DAY - d.n, cfg.ADOPT_MAX_LIVE - t.n));
-  return { enabled: cfg.ADOPT_ENABLED, perDay: cfg.ADOPT_PER_DAY, usedToday: d.n, left: cfg.ADOPT_ENABLED ? left : 0, live: t.n, maxLive: cfg.ADOPT_MAX_LIVE, minRaisedSol: cfg.ADOPT_MIN_RAISED_SOL, maxTaxBps: cfg.ADOPT_MAX_TAX_BPS, resetsAt: dayStart().getTime() + 86400_000 };
-}
-function adoptProblem(c) {
-  if (!c.graduated && c.status !== 0) return 'This coin is moving from its curve to a Raydium pool. Try again in a few minutes.';
-  if (!c.graduated && c.raisedSol != null && c.raisedSol < cfg.ADOPT_MIN_RAISED_SOL) return `This coin has raised ${c.raisedSol.toFixed(2)} SOL so far. It needs at least ${cfg.ADOPT_MIN_RAISED_SOL} SOL on its curve before it can be plugged in.`;
-  return null;
-}
-app.get('/api/adopt/status', async (_req, res) => { try { res.json(await adoptStatus()); } catch (e) { res.status(500).json({ error: 'unavailable' }); } });
-app.get('/api/adopt/check', async (req, res) => {
+// ---------- The agent that ships with every coin ----------
+const registering = new Set();
+function registerSoon(id, ms) { setTimeout(() => registerAgent(id).catch((e) => console.error('[agent]', e.message)), ms); }
+async function registerAgent(id) {
+  if (registering.has(id)) return;
+  registering.add(id);
   try {
-    if (limited('chk:' + req.ip, 40)) return res.status(429).json({ error: 'Too many checks from here. Try again later.' });
-    const mint = String(req.query.mint || '').trim();
-    const [have] = await db.q("select mint, symbol, adopted from projects where mint=$1 and status='live'", [mint]);
-    if (have) return res.json({ already: true, mint, symbol: have.symbol });
-    const c = await chain.findStonkCoin(mint);
-    res.json({ ...c, problem: adoptProblem(c), status: undefined });
-  } catch (e) { res.status(400).json({ error: e.message }); }
-});
-app.post('/api/adopt', express.json({ limit: '4kb' }), (req, res) => {
-  const run = async () => {
+    const [p] = await db.q("select * from projects where id=$1 and status='live' and venue='pump'", [id]);
+    if (!p || p.agent_status === 'registered' || !p.agent_key) return;
+    const base = (cfg.PUBLIC_URL || 'https://agentware.app').replace(/\/$/, '');
     try {
-      if (!cfg.ADOPT_ENABLED) return res.status(403).json({ error: 'Plugging in is switched off right now' });
-      const mint = String((req.body || {}).mint || '').trim();
-      const [have] = await db.q("select mint from projects where mint=$1 and status='live'", [mint]);
-      if (have) return res.json({ ok: true, already: true, mint });
-      const today = dayStart().getTime(), mine = adoptIp.get(req.ip);
-      if (mine && mine.day === today && mine.n >= cfg.ADOPT_PER_IP_DAY) return res.status(429).json({ error: `You can plug in ${cfg.ADOPT_PER_IP_DAY} coin${cfg.ADOPT_PER_IP_DAY === 1 ? '' : 's'} a day. Try again tomorrow.` });
-      const st = await adoptStatus();
-      if (st.usedToday >= st.perDay) return res.status(429).json({ error: `Today's ${st.perDay} slots are taken. New slots open at midnight UTC.` });
-      if (st.live >= st.maxLive) return res.status(429).json({ error: 'The market maker is at its limit for plugged-in coins. Try again later.' });
-      const c = await chain.findStonkCoin(mint);
-      const problem = adoptProblem(c);
-      if (problem) return res.status(400).json({ error: problem });
-      await db.q("delete from projects where mint=$1 and status='prepared'", [mint]);
-      await db.q(
-        `insert into projects(mint,quote_mint,quote_program,quote_decimals,quote_symbol,quote_icon,pool,name,symbol,image,creator,uri,status,graduated,adopted,live_at,tax_bps)
-         values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,'live',$13,true,now(),$14)`,
-        [mint, c.quote.mint, c.quote.program, c.quote.decimals, c.quote.symbol, c.quote.icon, c.pool, c.name, c.symbol, c.image, c.creator, c.uri, c.graduated, c.taxBps || 0],
-      );
-      const [p] = await db.q('select * from projects where mint=$1', [mint]);
-      adoptIp.set(req.ip, { day: today, n: mine && mine.day === today ? mine.n + 1 : 1 });
-      await engine.event(p, 'launch', { note: 'Plugged in from StonkFun' });
-      await engine.fundNew(p).catch((e) => console.error('[fund adopted]', e.message));
-      console.log('[adopt]', c.symbol, mint, 'pair', c.quote.symbol, c.graduated ? 'graduated' : 'on curve');
-      res.json({ ok: true, mint });
-    } catch (e) { console.error('[adopt]', e.message); res.status(400).json({ error: e.message }); }
-  };
-  adoptLock = adoptLock.then(run, run); // one at a time, so the daily limit can't be raced past
+      let r;
+      if (cfg.DRY_RUN) { await new Promise((ok) => setTimeout(ok, 2500)); r = { pda: Keypair.generate().publicKey.toBase58(), sig: 'demo' + crypto.randomBytes(20).toString('hex') }; }
+      else r = await agenc.registerAgent(pump.conn, vault.open(p.agent_key), { agentIdHex: p.agent_id, capabilities: BigInt(p.agent_caps || 1), endpoint: `${base}/coin/${p.mint}`, metadataUri: `${base}/api/agent/${p.mint}.json` });
+      await db.q("update projects set agent_status='registered', agent_pda=$2, agent_sig=coalesce($3, agent_sig), agent_error=null where id=$1", [p.id, r.pda, r.sig]);
+      console.log('[agent] registered', p.symbol, r.pda, r.sig || '(already on chain)');
+    } catch (e) {
+      const tries = (p.agent_tries || 0) + 1;
+      await db.q("update projects set agent_tries=$2, agent_error=$3, agent_status=$4 where id=$1", [p.id, tries, String(e.message).slice(0, 300), tries >= 12 ? 'failed' : 'pending']);
+      console.error('[agent] register', p.symbol, `try ${tries}:`, e.message);
+    }
+  } finally { registering.delete(id); }
+}
+// Anything still waiting (a restart mid-launch, a slow confirmation) is retried every minute.
+async function sweepAgents() {
+  try { for (const r of await db.q("select id from projects where status='live' and venue='pump' and agent_status='pending' order by id limit 5")) await registerAgent(r.id); }
+  catch (e) { console.error('[agent sweep]', e.message); }
+}
+// What AgenC stores as the agent's metadata link.
+app.get('/api/agent/:file', async (req, res) => {
+  const mint = String(req.params.file).replace(/\.json$/, '');
+  const [p] = await db.q("select mint, name, symbol, image, description, agent_role, agent_brief, agent_pub, agent_pda from projects where mint=$1 and venue='pump' and status='live'", [mint]);
+  if (!p) return res.status(404).json({ error: 'unknown agent' });
+  res.set('Access-Control-Allow-Origin', '*').json({ name: `${p.name} agent`, description: p.agent_brief, role: ROLES[p.agent_role] || p.agent_role, image: p.image, coin: { mint: p.mint, symbol: p.symbol, quote: cfg.AGENC_MINT, venue: 'pump.fun' }, authority: p.agent_pub, agent: p.agent_pda, home: `${baseUrl(req)}/coin/${p.mint}`, launchedWith: cfg.SITE_NAME });
+});
+
+// ---------- Coins ----------
+const COLS = `id, mint, uri, pool, name, symbol, image, description, creator, status, created_at, live_at, launch_sig,
+  agent_pub, agent_pda, agent_status, agent_role, agent_brief, agent_sig, agent_caps::text as agent_caps, case when agent_status='registered' then null else agent_error end as agent_error`;
+const shape = (p) => ({ ...p, agent_role_label: ROLES[p.agent_role] || 'Agent', quote_symbol: 'AgenC', quote_mint: cfg.AGENC_MINT });
+// Market data for a coin, from DexScreener (which indexes Pump.fun curves and pools).
+const mk = new Map();
+async function market(mint) {
+  if (cfg.DRY_RUN) { const s = mint.charCodeAt(0) + mint.charCodeAt(1); return { priceUsd: 0.000004 + (s % 40) / 1e7, mcap: 4000 + (s % 90) * 310, volume24h: (s % 50) * 120, change24h: (s % 60) - 22, liquidityUsd: 2000 + (s % 30) * 150, pairUrl: null }; }
+  const hit = mk.get(mint);
+  if (hit && Date.now() - hit.at < 20_000) return hit.v;
+  let v = hit ? hit.v : null;
+  try {
+    const j = await (await fetch('https://api.dexscreener.com/latest/dex/tokens/' + mint, { signal: AbortSignal.timeout(7000) })).json();
+    const pr = (j.pairs || []).filter((x) => x.chainId === 'solana' && x.baseToken?.address === mint).sort((a, b) => (b.liquidity?.usd || 0) - (a.liquidity?.usd || 0))[0];
+    v = pr ? { priceUsd: Number(pr.priceUsd) || null, mcap: pr.marketCap || pr.fdv || null, volume24h: pr.volume?.h24 ?? null, change24h: pr.priceChange?.h24 ?? null, liquidityUsd: pr.liquidity?.usd ?? null, pairUrl: pr.url || null, quote: pr.quoteToken?.symbol || null } : null;
+  } catch {}
+  mk.set(mint, { at: Date.now(), v });
+  if (mk.size > 400) mk.delete(mk.keys().next().value);
+  return v;
+}
+app.get('/api/coins', async (_req, res) => {
+  try {
+    const rows = await db.q(`select ${COLS} from projects where status='live' and venue='pump' and hidden=false order by live_at desc limit 120`);
+    const out = await Promise.all(rows.slice(0, 40).map(async (p) => ({ ...shape(p), market: await market(p.mint).catch(() => null) })));
+    res.json(out.concat(rows.slice(40).map(shape)));
+  } catch (e) { console.error('[coins]', e.message); res.status(500).json({ error: 'unavailable' }); }
+});
+app.get('/api/coin/:mint', async (req, res) => {
+  try {
+    const [p] = await db.q(`select ${COLS} from projects where mint=$1 and status='live' and venue='pump'`, [req.params.mint]);
+    if (!p) return res.status(404).json({ error: 'Coin not found' });
+    const [mkt, record] = await Promise.all([market(p.mint).catch(() => null), p.agent_status === 'registered' ? agenc.agentByAuthority(p.agent_pub).catch(() => null) : null]);
+    let work = [];
+    if (p.agent_pda) { try { work = (await agenc.activity(200)).filter((a) => a.agentPda === p.agent_pda).slice(0, 20); } catch {} }
+    res.json({ ...shape(p), market: mkt, record, work, links: { pump: `https://pump.fun/coin/${p.mint}`, agenc: p.agent_pda ? `https://agenc.ag/agents/${p.agent_pda}` : null }, program: agenc.PROGRAM_ID });
+  } catch (e) { console.error('[coin]', e.message); res.status(500).json({ error: 'unavailable' }); }
+});
+
+// ---------- AgenC live protocol data ----------
+app.get('/api/agenc', async (_req, res) => {
+  const [stats, activity, tasks] = await Promise.all([agenc.stats().catch(() => null), agenc.activity(40).catch(() => []), agenc.openTasks(12).catch(() => [])]);
+  res.json({ stats, activity, tasks, program: agenc.PROGRAM_ID, api: cfg.AGENC_API, solUsd: await getSolUsd() });
 });
 
 const balCache = new Map();
 app.get('/api/balance/:addr', async (req, res) => {
-  if (!isKey(req.params.addr) && !cfg.DRY_RUN) return res.status(400).json({ error: 'bad address' });
+  if (cfg.DRY_RUN) return res.json({ sol: 4.2 });
+  if (!isKey(req.params.addr)) return res.status(400).json({ error: 'bad address' });
   const hit = balCache.get(req.params.addr);
   if (hit && Date.now() - hit.at < 10_000) return res.json({ sol: hit.sol });
-  try {
-    const sol = (await chain.solBalance(req.params.addr)) / 1e9;
-    balCache.set(req.params.addr, { at: Date.now(), sol });
-    res.json({ sol });
-  } catch { res.json({ sol: null }); }
+  try { const sol = (await pump.solBalance(req.params.addr)) / 1e9; balCache.set(req.params.addr, { at: Date.now(), sol }); res.json({ sol }); }
+  catch { res.json({ sol: null }); }
 });
 
 // SOL price in USD, for market caps in dollars.
@@ -226,77 +234,14 @@ async function getSolUsd() {
   if (cfg.DRY_RUN) return 150;
   if (Date.now() - solUsd.at < 60_000 && solUsd.usd) return solUsd.usd;
   try {
-    const r = await fetch('https://lite-api.jup.ag/price/v3?ids=' + chain.SOL);
+    const r = await fetch('https://lite-api.jup.ag/price/v3?ids=' + SOL);
     const j = await r.json();
-    const usd = Number(j[chain.SOL]?.usdPrice);
+    const usd = Number(j[SOL]?.usdPrice);
     if (usd > 0) solUsd = { at: Date.now(), usd };
   } catch {}
   return solUsd.usd;
 }
 app.get('/api/solusd', async (_req, res) => res.json({ usd: await getSolUsd() }));
-
-// Links from a coin's metadata JSON, cached.
-const metaCache = new Map();
-async function coinMeta(p) {
-  if (!p.uri) return {};
-  const hit = metaCache.get(p.uri);
-  if (hit) return hit;
-  let m = {};
-  try {
-    const self = /\/m\/([\w-]+)\.json$/.exec(p.uri);
-    if (self) { const [r] = await db.q('select meta from media where id=$1', [self[1]]); if (r) m = JSON.parse(r.meta); }
-  } catch {}
-  const pick = { description: m.description || '', twitter: m.twitter || '', website: m.website || '', telegram: m.telegram || '' };
-  metaCache.set(p.uri, pick);
-  return pick;
-}
-
-const MM = "('support','trim','pulse','step','return')";
-const volumes = async () => new Map((await db.q(`select project_id, coalesce(sum(lamports),0)::text as v, count(*)::int as n from events where kind in ${MM} group by project_id`)).map((v) => [v.project_id, v]));
-
-// The treasury: its address, balance, and what is not yet handed out to a coin.
-let treCache = { at: 0, v: null };
-async function treasuryView() {
-  if (treCache.v && Date.now() - treCache.at < 8000) return treCache.v;
-  const address = await engine.treasuryAddress();
-  let balance = null, free = null;
-  if (address) { try { balance = String(await chain.solBalance(address)); free = String(await engine.freeLamports()); } catch {} }
-  treCache = { at: Date.now(), v: { address, balance, free } };
-  return treCache.v;
-}
-
-app.get('/api/coins', async (_req, res) => {
-  const rows = await db.q(`select ${PUBLIC_COLS} from projects where status='live' and hidden=false order by live_at desc limit 200`);
-  const vm = await volumes();
-  res.json(await Promise.all(rows.map(async (c) => ({ ...c, mm_volume: vm.get(c.id)?.v || '0', ticks: await engine.getTicks(c.id, 240) }))));
-});
-
-app.get('/api/coin/:mint', async (req, res) => {
-  const [p] = await db.q(`select ${PUBLIC_COLS} from projects where mint=$1 and hidden=false order by (status='live') desc, id desc limit 1`, [req.params.mint]);
-  if (!p) return res.status(404).json({ error: 'not found' });
-  // The market maker's own activity, plus the latest market trades, newest first.
-  const own = await db.q("select kind, lamports::text, tokens::text, price, sig, note, at from events where project_id=$1 and kind not in ('buy','sell') order by id desc limit 300", [p.id]);
-  const mkt = await db.q("select kind, lamports::text, tokens::text, price, sig, note, at from events where project_id=$1 and kind in ('buy','sell') order by id desc limit 60", [p.id]);
-  const events = [...own, ...mkt].sort((a, b) => new Date(b.at) - new Date(a.at));
-  const v = (await volumes()).get(p.id);
-  res.json({
-    ...p, events, ticks: await engine.getTicks(p.id), meta: await coinMeta(p), sol_usd: await getSolUsd(),
-    mm_volume: v?.v || '0', mm_trades: v?.n || 0, treasury: (await treasuryView()).address,
-    next_fund_at: engine.nextFundAt(), fund_every: cfg.FUND_EVERY_MS,
-  });
-});
-
-// Platform totals across every coin, for the home dashboard.
-app.get('/api/overview', async (_req, res) => {
-  const [t] = await db.q("select count(*)::int as coins, coalesce(sum(funded),0)::text as funded, coalesce(sum(bucket),0)::text as ready from projects where status='live' and hidden=false");
-  const [v] = await db.q(`select coalesce(sum(e.lamports),0)::text as v, count(*)::int as n from events e where e.kind in ${MM}`);
-  const events = await db.q(
-    `select e.kind, e.lamports::text, e.tokens::text, e.price, e.sig, e.note, e.at, p.mint, p.symbol
-     from events e join projects p on p.id=e.project_id where e.kind not in ('buy','sell') and p.hidden=false order by e.id desc limit 400`,
-  );
-  res.json({ ...t, mm_volume: v.v, mm_trades: v.n, treasury: await treasuryView(), next_fund_at: engine.nextFundAt(), fund_every: cfg.FUND_EVERY_MS, sol_usd: await getSolUsd(), events });
-});
-
 // The main token for the home chart: price, 24h change and market cap from DexScreener,
 // 5-minute candles from GeckoTerminal, with the newest price folded into the last candle.
 const main = { at: 0, info: null, cAt: 0, candles: [] };
@@ -308,32 +253,13 @@ function foldPrice(price) {
   else main.candles.push([t, last ? last[4] : price, Math.max(price, last ? last[4] : price), Math.min(price, last ? last[4] : price), price]);
   if (main.candles.length > 400) main.candles.shift();
 }
-// When the main token is a coin launched here, its own price samples can draw the chart and fill
-// in its details, so the home page never waits on an outside chart service.
-let own = { at: 0, v: null };
-async function ownMain() {
-  if (Date.now() - own.at < 20_000) return own.v;
-  own.at = Date.now();
-  try {
-    const [p] = await db.q("select id, name, symbol, image, quote_symbol from projects where mint=$1 and status='live'", [cfg.MAIN_MINT]);
-    if (!p) return (own.v = null);
-    const usd = await getSolUsd(), ticks = await engine.getTicks(p.id, 12000), out = [];
-    for (const [at, price] of ticks) {
-      const t = Math.floor(at / BUCKET) * BUCKET, v = price * usd, l = out.at(-1);
-      if (l && l[0] === t) { l[2] = Math.max(l[2], v); l[3] = Math.min(l[3], v); l[4] = v; } else out.push([t, l ? l[4] : v, v, v, v]);
-    }
-    const last = out.at(-1), dayAgo = out.find((c) => c[0] >= Date.now() - 86400_000);
-    own.v = { candles: out, info: last ? { symbol: p.symbol, name: p.name, image: p.image, price: last[4], change: dayAgo ? { h24: (last[4] / dayAgo[1] - 1) * 100 } : {}, mcap: last[4] * 1e9, pair: p.quote_symbol } : null };
-  } catch (e) { console.error('[main] own', e.message); }
-  return own.v;
-}
 async function mainToken() {
   if (!cfg.MAIN_MINT) return null;
   const now = Date.now();
   if (cfg.DRY_RUN) {
-    if (!main.candles.length) { let p = 0.00004; for (let i = 150; i > 0; i--) { const o = p; p *= 1 + (Math.random() - 0.47) * 0.03; main.candles.push([Math.floor(now / BUCKET) * BUCKET - i * BUCKET, o, Math.max(o, p) * 1.004, Math.min(o, p) * 0.996, p]); } }
+    if (!main.candles.length) { let p = 0.00074; for (let i = 150; i > 0; i--) { const o = p; p *= 1 + (Math.random() - 0.47) * 0.03; main.candles.push([Math.floor(now / BUCKET) * BUCKET - i * BUCKET, o, Math.max(o, p) * 1.004, Math.min(o, p) * 0.996, p]); } }
     foldPrice(main.candles.at(-1)[4] * (1 + (Math.random() - 0.5) * 0.006));
-    return { mint: cfg.MAIN_MINT, symbol: 'MARKET', name: 'Marketware', image: '/logo.png', price: main.candles.at(-1)[4], change: { h1: 1.4, h24: 19.1 }, mcap: main.candles.at(-1)[4] * 1e9, pair: 'STONK', candles: main.candles };
+    return { mint: cfg.MAIN_MINT, symbol: 'AgenC', name: 'AgenC', image: null, price: main.candles.at(-1)[4], change: { h1: 1.4, h24: 19.1 }, mcap: main.candles.at(-1)[4] * 1e9, pair: 'SOL', candles: main.candles };
   }
   if (now - main.at > 15_000) {
     main.at = now;
@@ -358,89 +284,52 @@ async function mainToken() {
     } catch (e) { console.error('[main] candles', e.message); }
     if (!main.candles.length) foldPrice(main.info.price); // no history: build the chart from live prices
   }
-  const mine = await ownMain();
-  if (mine && mine.info) { // launched here: our own samples are the chart; outside data only adds the 24h figures
-    const o = main.info || {};
-    return { mint: cfg.MAIN_MINT, ...mine.info, image: mine.info.image || o.image || null, change: o.change && o.change.h24 != null ? o.change : mine.info.change, mcap: o.mcap || mine.info.mcap, candles: main.candles.length > mine.candles.length ? main.candles : mine.candles, own: true };
-  }
   if (!main.info) return null;
   const { pool, ...pub } = main.info;
   return { mint: cfg.MAIN_MINT, ...pub, candles: main.candles };
 }
 app.get('/api/main', async (_req, res) => { try { res.json(await mainToken()); } catch { res.json(null); } });
 
-// Everything the terminal page shows: desk totals, hourly volume, funding rounds, a row per coin and the tape.
-app.get('/api/terminal', async (_req, res) => {
-  try {
-    const coins = await db.q(`select ${PUBLIC_COLS} from projects where status='live' and hidden=false order by live_at`);
-    const agg = await db.q("select project_id, kind, coalesce(sum(lamports),0)::text as v, count(*)::int as n, max(at) as last from events where kind in ('support','trim','pulse','step','return','fund') group by project_id, kind");
-    const day = await db.q(`select kind, lamports::text, at from events where kind in ${MM} and at > now() - interval '24 hours' order by id desc limit 8000`);
-    const funds = await db.q("select e.lamports::text, e.at from events e where e.kind='fund' order by e.id desc limit 400");
-    const tape = await db.q(`select e.kind, e.lamports::text, e.tokens::text, e.price, e.sig, e.at, p.mint, p.symbol from events e join projects p on p.id=e.project_id
-      where e.kind in ('support','trim','pulse','step','return','fund') and p.hidden=false order by e.id desc limit 80`);
-    const now = Date.now(), H = 3600_000, hours = Array.from({ length: 24 }, (_, i) => ({ t: Math.floor(now / H) * H - (23 - i) * H, buy: 0, sell: 0, n: 0 }));
-    let v1 = 0, n1 = 0, v24 = 0;
-    for (const e of day) {
-      const t = new Date(e.at).getTime(), l = Number(e.lamports || 0), h = hours.find((x) => t >= x.t && t < x.t + H);
-      if (h) { h[e.kind === 'trim' || e.kind === 'return' ? 'sell' : 'buy'] += l; h.n++; }
-      v24 += l; if (now - t < H) { v1 += l; n1++; }
-    }
-    const rounds = [];
-    for (const f of funds) { const t = new Date(f.at).getTime(), r = rounds.at(-1); if (r && Math.abs(r.at - t) < 20_000) { r.total += Number(f.lamports); r.coins++; } else rounds.push({ at: t, total: Number(f.lamports), coins: 1 }); }
-    const by = (id, kind) => agg.find((a) => a.project_id === id && a.kind === kind) || { v: '0', n: 0, last: null };
-    let heldValue = 0;
-    const rows = await Promise.all(coins.map(async (c) => {
-      const [tick] = (await engine.getTicks(c.id, 1)).slice(-1); const price = tick ? tick[1] : 0;
-      const sup = by(c.id, 'support'), trim = by(c.id, 'trim'), pul = by(c.id, 'pulse'), stp = by(c.id, 'step'), ret = by(c.id, 'return');
-      const held = (Number(c.held) / 1e6) * price * 1e9; heldValue += held;
-      const last = [sup.last, trim.last, pul.last, stp.last, ret.last].filter(Boolean).map((d) => new Date(d).getTime()).sort((a, b) => b - a)[0] || null;
-      return { mint: c.mint, symbol: c.symbol, pair: c.quote_symbol, graduated: c.graduated, price, funded: c.funded, bucket: c.bucket, held: Math.round(held),
-        bought: String(Number(sup.v) + Number(pul.v) + Number(stp.v)), sold: String(Number(trim.v) + Number(ret.v)), supports: sup.n, trims: trim.n, pulses: pul.n, steps: stp.n, returns: ret.n, last, pnl: Math.round(Number(c.bucket) + held - Number(c.funded)) };
-    }));
-    const tot = (k) => agg.filter((a) => a.kind === k).reduce((a, x) => [a[0] + Number(x.v), a[1] + x.n], [0, 0]);
-    const [sv, sn] = tot('support'), [tv, tn] = tot('trim'), [pv, pn] = tot('pulse'), [gv, gn] = tot('step'), [rv, rn] = tot('return'), [fv] = tot('fund');
-    res.json({
-      at: now, treasury: await treasuryView(), sol_usd: await getSolUsd(), coins: rows, hours, rounds: rounds.slice(0, 14), tape,
-      totals: { coins: coins.length, funded: fv, ready: rows.reduce((a, r) => a + Number(r.bucket), 0), held: Math.round(heldValue), bought: sv + pv + gv, sold: tv + rv, volume: sv + pv + tv + gv + rv,
-        supports: sn, trims: tn, pulses: pn, steps: gn, returns: rn, trades: sn + tn + pn + gn + rn, vol1h: v1, trades1h: n1, vol24h: v24, trades24h: day.length, pnl: rows.reduce((a, r) => a + r.pnl, 0) },
-      next_fund_at: engine.nextFundAt(), fund_every: cfg.FUND_EVERY_MS, uptime: Math.floor(process.uptime()), dryRun: cfg.DRY_RUN,
-      rules: { dip: cfg.DIP_PCT, rip: cfg.RIP_PCT, support: cfg.SUPPORT_FRACTION, trim: cfg.TRIM_FRACTION, pulse: cfg.PULSE_FRACTION, pulseEvery: cfg.PULSE_EVERY_MS, grid: cfg.GRID_PCT, gridSize: cfg.GRID_FRACTION, cooldown: cfg.COOLDOWN_MS, tick: cfg.BEAT_TICK_MS },
-    });
-  } catch (e) { console.error('[terminal]', e.message); res.status(500).json({ error: 'terminal data unavailable' }); }
-});
 
-// Read-only pre-launch check: StonkFun's on-chain fee settings for a pair, and what the treasury can fund.
-app.get('/api/preflight', async (req, res) => {
+// Read-only check of the launch path on the real chain: is AgenC accepted as a pair, and does a create dry-run pass?
+app.get('/api/preflight', async (_req, res) => {
   try {
-    const quote = String(req.query.quote || 'So11111111111111111111111111111111111111112');
-    const out = { dryRun: cfg.DRY_RUN, rpc: /helius/i.test(cfg.RPC_URL) ? 'helius' : /mainnet-beta\.solana\.com/.test(cfg.RPC_URL) ? 'public' : 'custom', quote };
-    out.fees = chain.launchFees ? await chain.launchFees(quote) : null;
-    out.treasury = await engine.treasuryAddress();
+    if (cfg.DRY_RUN) return res.json({ dryRun: true });
+    const out = { dryRun: false, rpc: /helius/i.test(cfg.RPC_URL) ? 'helius' : 'other', launch: await pump.preflight() };
+    out.agentStake = (await agenc.minStake(pump.conn)).toString(); out.agentFund = cfg.AGENT_FUND_LAMPORTS;
     res.json(out);
   } catch (e) { console.error('[preflight]', e.message); res.status(500).json({ error: e.message }); }
 });
-
-app.get('/api/poolfees/:mint', async (req, res) => {
-  try { const [p] = await db.q('select mint, quote_mint, creator from projects where mint=$1', [req.params.mint]); if (!p || !chain.poolFees) return res.status(404).json({ error: 'unknown coin' }); res.json({ siteCreator: p.creator, ...(await chain.poolFees(p.mint, p.quote_mint)) }); }
-  catch (e) { res.status(500).json({ error: e.message }); }
-});
-
 app.get('/api/tx/:sig', async (req, res) => {
-  try { if (!/^[1-9A-HJ-NP-Za-km-z]{80,90}$/.test(req.params.sig) || !chain.txLogs) return res.status(400).json({ error: 'bad signature' }); res.json(await chain.txLogs(req.params.sig)); }
+  try { if (cfg.DRY_RUN || !/^[1-9A-HJ-NP-Za-km-z]{80,90}$/.test(req.params.sig)) return res.status(400).json({ error: 'bad signature' }); res.json(await chain.txLogs(req.params.sig)); }
   catch (e) { res.status(500).json({ error: e.message }); }
 });
-
 app.get('/api/stats', async (_req, res) => {
-  const [s] = await db.q("select count(*)::int as coins from projects where status='live' and hidden=false");
-  res.json({ ...s, version: require('../package.json').version, uptime: Math.floor(process.uptime()), dryRun: cfg.DRY_RUN, site: cfg.SITE_NAME, x: cfg.X_URL || null, main: cfg.MAIN_MINT || null, treasury: await engine.treasuryAddress() });
+  const [c] = await db.q("select count(*)::int as n, count(*) filter (where agent_status='registered')::int as agents from projects where status='live' and venue='pump' and hidden=false");
+  res.json({ coins: c.n, agents: c.agents, version: require('../package.json').version, uptime: Math.floor(process.uptime()), dryRun: cfg.DRY_RUN, site: cfg.SITE_NAME, x: cfg.X_URL || null, main: cfg.MAIN_MINT || null, agentFundSol: cfg.AGENT_FUND_LAMPORTS / 1e9, maxFirstBuySol: cfg.MAX_FIRST_BUY_SOL, roles: ROLES });
 });
 
-app.get(['/how', '/how.html'], (_req, res) => res.redirect(301, '/docs'));
+for (const old of ['/how', '/how.html', '/plug', '/terminal']) app.get(old, (_req, res) => res.redirect(302, old === '/terminal' ? '/agenc' : old === '/plug' ? '/launch' : '/docs'));
 app.get('/docs/:section', (_req, res) => res.set('Cache-Control', 'no-cache, must-revalidate').sendFile(path.join(pub, 'docs.html')));
+app.get('/agenc', (_req, res) => res.set('Cache-Control', 'no-cache, must-revalidate').sendFile(path.join(pub, 'agenc.html')));
 app.get('/coin/:mint', (_req, res) => res.set('Cache-Control', 'no-cache, must-revalidate').sendFile(path.join(pub, 'coin.html')));
 
 (async () => {
   await db.init();
+  // Coins from the site's earlier life on StonkFun stay in the database but are no longer listed.
+  await db.q("update projects set hidden=true where venue='stonk' and hidden=false");
+  if (cfg.DRY_RUN) await seedDemo();
   app.listen(cfg.PORT, () => console.log(`${cfg.SITE_NAME} on :${cfg.PORT}`));
-  if (process.env.NO_ENGINE !== '1') engine.start();
-})();
+  setInterval(sweepAgents, 60_000); setTimeout(sweepAgents, 8000);
+})().catch((e) => { console.error(e); process.exit(1); });
+
+// Demo only: a few coins so the pages have something to show.
+async function seedDemo() {
+  const demo = [['Patchwork', 'PATCH', 'coder', 'Takes small bug-fix tasks in TypeScript repos and returns a tested patch.'], ['Footnote', 'NOTE', 'researcher', 'Reads long documents and returns sourced summaries with page references.'], ['Linter', 'LINT', 'reviewer', 'Reviews Solana programs for unchecked accounts and missing signer checks.'], ['Ledger Cat', 'LCAT', 'analyst', 'Turns raw CSV exports into clean tables and a short written analysis.']];
+  for (const [name, symbol, role, brief] of demo) {
+    const mint = Keypair.generate().publicKey.toBase58(), kp = Keypair.generate();
+    await db.q(`insert into projects(mint,quote_mint,quote_program,quote_decimals,quote_symbol,pool,name,symbol,creator,uri,status,venue,description,agent_pub,agent_key,agent_id,agent_status,agent_role,agent_brief,agent_pda,agent_sig,live_at)
+      values($1,$2,'x',6,'AgenC',$3,$4,$5,$6,'x','live','pump',$7,$8,'x',$9,'registered',$10,$11,$12,$13,now())`,
+      [mint, cfg.AGENC_MINT, Keypair.generate().publicKey.toBase58(), name, symbol, Keypair.generate().publicKey.toBase58(), `${name} is a demo coin.`, kp.publicKey.toBase58(), crypto.randomBytes(32).toString('hex'), role, brief, Keypair.generate().publicKey.toBase58(), 'demo' + crypto.randomBytes(20).toString('hex')]);
+  }
+}

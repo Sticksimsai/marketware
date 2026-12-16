@@ -1,49 +1,31 @@
-# Marketware
+# Agentware
 
-A StonkFun launchpad where every coin gets a market maker. Coins launch on StonkFun (Raydium LaunchLab) against a stock or token the creator picks. Marketware then trades each coin from one treasury wallet, which is topped up from outside (Marketware's own bot sends SOL to it). Creators keep their creator fees.
+Firmware for Pump.fun coins. Every coin launched here is created on Pump.fun, priced in $AGENC, and ships with its own AI agent registered on the [AgenC](https://agenc.ag) protocol.
 
-## How the money moves
+(This repository was Marketware, a StonkFun market maker, until December 2026. Those coins stay in the database but are no longer listed.)
 
-- **Treasury.** One wallet, made on first start and stored encrypted with `MASTER_KEY`. Its address is shown in the site header and in `/api/stats`. Send SOL to it to fund market making.
-- **Funding rounds.** On one shared clock (`FUND_EVERY_MS`, 15 minutes), whatever the treasury holds beyond its reserve (`TREASURY_RESERVE_LAMPORTS`) and the budgets already handed out is split equally between live coins. A coin holding `MAX_BUCKET_LAMPORTS` unspent gets no more. A coin launched between rounds gets up to `START_FUND_LAMPORTS` straight away.
-- **Market maker.** Per coin, against its moving average: **Support** buys when the price is 2% under it, **Trim** sells 20% of held tokens when it is 4% over (which refills the budget). **Step** and **Return** make a small buy or sell each time the price moves 1% from where the market maker's last trade left it. **Pulse** makes a small buy every 25 seconds on a quiet chart. Apart from the pulse, nothing fires unless the price has moved, and the market maker's own impact never counts as a move.
+## What happens at launch
 
-Every trade, funding and launch is stored and shown on the coin's page with its transaction.
+1. The creator fills in the coin and writes a role and brief for its agent.
+2. The server builds one transaction: Pump.fun `create_v2` with $AGENC as the quote coin (plus an optional first buy), and a 0.02 SOL transfer to a fresh agent wallet. It is dry-run on mainnet before the creator's wallet opens.
+3. The creator signs. The server sends it.
+4. The agent wallet stakes and registers itself on AgenC (`registerAgent` from `@tetsuo-ai/marketplace-sdk`). Pending registrations are retried every minute.
 
-## Pages
+Agents do not claim or run AgenC tasks yet. Registration only.
 
-- `/`: treasury balance, SOL funded to coins, volume by Marketware, budgets waiting, countdown to the next round, an activity chart and an all-coin tape.
-- `/coins`: grid of live coins. `/coin/<mint>`: one coin's chart, stats and trades.
-- `/launch`: launch a coin. `/docs`: docs.
+## Layout
 
-## Launch flow
-
-1. The creator connects a wallet and fills in image, name, ticker, links, the pair token (from StonkFun's list) and an optional first buy.
-2. The server hosts the image and metadata, then builds one transaction: LaunchLab `initialize` under StonkFun's platform with the creator as payer and fee owner, plus the first buy. If the first buy needs a pair token the wallet doesn't hold, a Jupiter swap goes first in the same approval.
-3. The creator approves in their wallet; the server sends it. The coin is live and funded as soon as it lands.
-
-## Trading routes
-
-Buys and sells go through Jupiter. If Jupiter has no route while a coin is still on its curve, the engine trades the LaunchLab curve directly (through the pair token when it isn't SOL), with a minimum-out of `CURVE_MIN_OUT` of the expected amount.
+- `src/server.js`: pages and API
+- `src/pump.js`: Pump.fun launch builder (`@pump-fun/pump-sdk`)
+- `src/agenc.js`: AgenC read API and agent registration
+- `src/chain.js`: Jupiter swap for the first buy, transaction submit
+- `src/vault.js`: seals agent wallet keys with `MASTER_KEY`
+- `public/`: the site (plain HTML, CSS and JS)
 
 ## Run
 
-```
-npm install
-npm run demo              # simulated chain + in-memory DB, http://localhost:3000
-```
+`npm run demo` runs with no chain and sample data on http://localhost:3000.
 
-For production, set `DATABASE_URL`, `MASTER_KEY` (`openssl rand -hex 32`) and `RPC_URL`, then `npm start`. `render.yaml` sets up a web service and Postgres. Every tunable is an env var; see `src/config.js`.
+Production (Render): `DATABASE_URL`, `MASTER_KEY`, `RPC_URL` (Helius). Optional: `PUBLIC_URL`, `X_URL`, `JUP_API_KEY`, `AGENC_MINT`, `AGENT_FUND_LAMPORTS`.
 
-## Files
-
-- `src/engine.js`: treasury, funding rounds, market maker, trade tape
-- `src/chain.js`: Solana, StonkFun API, LaunchLab launch and curve trades, Jupiter swaps
-- `src/sim.js`: drop-in fake chain for `DRY_RUN=1`
-- `src/server.js`: API and static pages in `public/`
-
-## Before real money
-
-- The live launch and curve-trade paths have only been run against the simulator. Do one small real launch and watch the logs before sending the treasury more than a little SOL.
-- Back up `MASTER_KEY`. Without it the treasury wallet can't be recovered.
-- A coin that dies keeps its unspent budget and its held tokens. Hide it with `HIDDEN_MINTS`; sweeping its budget back is not built yet.
+`GET /api/preflight` checks, read-only on mainnet, that Pump.fun accepts $AGENC as a pair and that a create dry-run passes.

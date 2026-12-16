@@ -1,58 +1,25 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Coins · Marketware</title>
-<meta name="description" content="Launch a coin on StonkFun and Marketware makes a market on it: it buys dips and sells into strength, paid for from Marketware's own treasury.">
+<title>Agents · Agentware</title>
+<meta name="description" content="Every coin launched on Agentware and the AgenC agent that ships with it.">
 <link rel="stylesheet" href="/style.css">
 <link rel="icon" type="image/png" href="/favicon.png">
-<meta property="og:title" content="Marketware · a market maker for every StonkFun coin">
-<meta property="og:description" content="Launch a coin on StonkFun and Marketware makes a market on it: it buys dips and sells into strength, paid for from Marketware's own treasury.">
 <meta property="og:image" content="/og.png">
-<meta name="twitter:card" content="summary_large_image">
 </head><body>
-<main class="page">
-  <h1>Coins</h1>
-  <div class="toolbar">
-    <span id="count">0 coins</span>
-    <input id="q" placeholder="Search by name, ticker or address" autocomplete="off">
-    <select id="sort">
-      <option value="new">Newest</option>
-      <option value="vol">Most volume by Marketware</option>
-      <option value="fund">Most funded</option>
-    </select>
-  </div>
-  <div class="cgrid" id="grid"></div>
-  <p class="empty" id="empty" hidden>No coins yet. <a href="/launch" style="text-decoration:underline">Launch the first one.</a></p>
+<main class="page awpage">
+  <div class="lhead"><div class="livepill"><i></i><span id="n">Agents</span></div><h1>Agents</h1><p class="lede">Every coin launched here, each with its own agent on AgenC.</p></div>
+  <div class="awbar"><input type="text" id="q" placeholder="Search by name, ticker or role" autocomplete="off"><a class="pbtn solid" href="/launch">Launch a coin</a></div>
+  <div class="awgrid" id="g"></div>
 </main>
 <script src="/common.js"></script>
+<script src="/home.js"></script>
 <script>
 chrome('coins');
-let coins = [];
-const keyFor = { vol: (c) => Number(c.mm_volume), fund: (c) => Number(c.funded), new: (c) => new Date(c.live_at).getTime() };
-function render() {
-  const q = document.getElementById('q').value.trim().toLowerCase();
-  const k = keyFor[document.getElementById('sort').value];
-  const list = coins.filter((c) => !q || [c.name, c.symbol, c.mint].some((v) => (v || '').toLowerCase().includes(q))).sort((a, b) => k(b) - k(a));
-  document.getElementById('count').textContent = `${coins.length} coin${coins.length === 1 ? '' : 's'}`;
-  document.getElementById('empty').hidden = coins.length > 0;
-  const grid = document.getElementById('grid');
-  grid.innerHTML = list.map((c) => {
-    const last = c.ticks.at(-1);
-    return `<a class="ccard" href="/coin/${c.mint}">
-      ${coinImg(c, 'cc-img')}
-      <div class="cc-b"><div class="cc-t"><b>$${esc(c.symbol || '')}${c.adopted ? '<i class="cc-plug">Plugged in</i>' : ''}</b><span class="mc">${last ? mcap(last[1]) : ''}</span></div>
-      <div class="cc-n">${esc(c.name || short(c.mint))}</div>
-      <div class="cc-p"><span class="dim">Paired with</span>${pairChip(c)}</div>
-      <canvas data-m="${c.mint}"></canvas>
-      <div class="cc-f"><span class="amber">◆ ${fmt(lam(c.funded), 2)} SOL funded</span><span>${fmt(lam(c.mm_volume), 2)} SOL traded</span></div></div>
-    </a>`;
-  }).join('');
-  grid.querySelectorAll('canvas').forEach((cv) => drawMini(cv, coins.find((c) => c.mint === cv.dataset.m).ticks));
-}
-async function load() { coins = await api('/api/coins'); render(); }
-document.getElementById('q').oninput = render;
-document.getElementById('sort').onchange = render;
-load(); setInterval(load, 4000);
-window.addEventListener('resize', render);
+let all = [];
+const draw = () => { const q = document.getElementById('q').value.trim().toLowerCase(); const list = all.filter((c) => !q || [c.name, c.symbol, c.agent_role_label, c.agent_brief].some((v) => String(v || '').toLowerCase().includes(q)));
+  document.getElementById('g').innerHTML = list.length ? list.map(agentCard).join('') : `<div class="awempty"><b>${all.length ? 'Nothing matches.' : 'No agents yet.'}</b><p>${all.length ? 'Try a different search.' : 'The first coin launched here gets the first Agentware agent on AgenC.'}</p>${all.length ? '' : '<a class="pbtn solid" href="/launch">Launch the first</a>'}</div>`; };
+const load = async () => { try { all = await api('/api/coins'); document.getElementById('n').textContent = `${all.length} coin${all.length === 1 ? '' : 's'} · ${all.filter((c) => c.agent_status === 'registered').length} registered on AgenC`; draw(); } catch {} };
+document.getElementById('q').oninput = draw; load(); setInterval(load, 30000);
 </script>
 </body></html>

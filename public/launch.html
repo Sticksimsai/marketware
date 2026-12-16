@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Launch · Marketware</title>
+<title>Launch · Agentware</title>
 <meta name="description" content="Launch a coin on StonkFun and Marketware makes a market on it: it buys dips and sells into strength, paid for from Marketware's own treasury.">
 <link rel="stylesheet" href="/style.css">
 <link rel="icon" type="image/png" href="/favicon.png">
@@ -12,15 +12,15 @@
 </head><body>
 <main class="page lpage">
   <div class="lhead rise">
-    <div class="livepill"><i></i><span>Launches on StonkFun · market maker included</span></div>
+    <div class="livepill"><i></i><span>Pump.fun launch · paired with $AGENC · agent included</span></div>
     <h1>Launch a coin</h1>
-    <p class="lede">Pick what it trades against, approve once in your wallet, and Marketware starts making a market on it from its own treasury. You keep your creator fees.</p>
+    <p class="lede">Name your coin, brief its agent, approve once in your wallet. The coin goes live on Pump.fun priced in $AGENC, and its agent is registered on AgenC.</p>
   </div>
 
   <form id="f" class="lwrap">
     <div class="lmain">
       <section class="lsec rise" style="--d:.05s">
-        <div class="lsec-h"><span class="lnum">1</span><div><h2>Your coin</h2><p>Name, picture and links. These show on StonkFun and on trading terminals.</p></div></div>
+        <div class="lsec-h"><span class="lnum">1</span><div><h2>Your coin</h2><p>Name, picture and links. These show on Pump.fun and on trading terminals.</p></div></div>
         <div class="lgrid">
           <div>
             <label class="drop" id="drop" for="file">
@@ -31,32 +31,32 @@
           </div>
           <div>
             <div class="two">
-              <div><label for="name">Name</label><input type="text" id="name" maxlength="32" placeholder="Chip Desk" autocomplete="off"></div>
-              <div><label for="symbol">Ticker</label><input type="text" id="symbol" maxlength="10" placeholder="CHIP" autocomplete="off"></div>
+              <div><label for="name">Name</label><input type="text" id="name" maxlength="32" placeholder="Patchwork" autocomplete="off"></div>
+              <div><label for="symbol">Ticker</label><input type="text" id="symbol" maxlength="10" placeholder="PATCH" autocomplete="off"></div>
             </div>
             <label for="desc">Description <span class="dim">(optional)</span></label>
             <textarea id="desc" maxlength="1000" rows="3" placeholder="What's the coin about?"></textarea>
             <div class="two eq">
               <div><label for="x">X <span class="dim">(optional)</span></label><input type="text" id="x" placeholder="x.com/yourcoin" autocomplete="off"></div>
-              <div><label for="web">Website <span class="dim">· locked to its page here</span></label><input type="text" id="web" value="/coin/…" readonly tabindex="-1" title="Every coin's website is its own Marketware page, set at launch" style="opacity:.6;cursor:not-allowed"></div>
+              <div><label for="tg">Telegram <span class="dim">(optional)</span></label><input type="text" id="tg" placeholder="t.me/yourcoin" autocomplete="off"></div>
             </div>
           </div>
         </div>
       </section>
 
       <section class="lsec rise" style="--d:.1s">
-        <div class="lsec-h"><span class="lnum">2</span><div><h2>Paired with</h2><p>The stock, currency or token your coin trades against on StonkFun. It can't be changed later.</p></div></div>
-        <div class="picker">
-          <div class="pick-sel" id="picksel"><span class="dim">Nothing picked yet</span></div>
-          <input type="text" id="tq" placeholder="Search StonkFun pairs by name or ticker" autocomplete="off">
-          <div class="cats" id="cats"></div>
-          <div class="pick-grid" id="pickgrid"><div class="dim mono" style="font-size:11px">Loading tokens…</div></div>
-        </div>
-        <input type="hidden" id="pair">
+        <div class="lsec-h"><span class="lnum">2</span><div><h2>Its agent</h2><p>Every coin ships with one AI agent, registered on AgenC under its own wallet. Pick what it is for and write its brief.</p></div></div>
+        <label>Role</label>
+        <div class="seg roles" id="roles"></div>
+        <label for="brief">Brief <span class="dim">· what should this agent do?</span></label>
+        <textarea id="brief" maxlength="600" rows="4" placeholder="Takes small bug-fix tasks in TypeScript repos and returns a tested patch."></textarea>
+        <div class="fbown" style="margin-top:8px"><span class="dim" id="briefn">0 / 600</span><span class="dim">The brief is public and is stored as the agent's description on AgenC.</span></div>
       </section>
 
       <section class="lsec rise" style="--d:.15s">
-        <div class="lsec-h"><span class="lnum">3</span><div><h2 id="fblabel">First buy</h2><p>Optional. Buy some of your own coin in the same transaction that creates it.</p></div></div>
+        <div class="lsec-h"><span class="lnum">3</span><div><h2>Pair and first buy</h2><p>The pair is fixed. The first buy is optional and is made in the same transaction that creates the coin.</p></div></div>
+        <div class="pairlock"><span class="pl-k">Paired with</span><b>$AGENC</b><span class="mono dim" id="pl-ca"></span><span class="pl-lock">Fixed</span></div>
+        <label style="margin-top:16px">First buy</label>
         <div class="seg" id="devbuy">
           <button type="button" data-v="0" class="on">None</button>
           <button type="button" data-v="0.1">0.1 SOL</button>
@@ -66,25 +66,23 @@
           <button type="button" data-v="5">5 SOL</button>
         </div>
         <label class="fbown">or your own amount <input type="text" id="devown" inputmode="decimal" placeholder="0.00" maxlength="5" autocomplete="off"> SOL <span class="dim" id="devnote">up to 5</span></label>
+        <p class="dnote" style="margin-top:12px">Your coin is priced in $AGENC, so a first buy is paid in $AGENC. If your wallet does not hold enough, a swap from SOL into $AGENC is added as a first step and you approve both together.</p>
       </section>
     </div>
 
     <aside class="lside rise" style="--d:.2s">
       <div class="lsec-k">Preview</div>
-      <div class="ccard pv">
-        <div class="cc-img ph" id="pv-img">?</div>
-        <div class="cc-b">
-          <div class="cc-t"><b id="pv-sym">$TICKER</b><span class="mc">new</span></div>
-          <div class="cc-n" id="pv-name">Your coin's name</div>
-          <div class="cc-p"><span class="dim">Paired with</span><span id="pv-pair"><span class="pchip"><b>pick one</b></span></span></div>
-          <svg class="pv-spark" viewBox="0 0 220 44" preserveAspectRatio="none"><path d="M0 36 L20 34 L36 37 L52 30 L70 32 L86 24 L104 27 L120 18 L138 22 L156 13 L176 16 L196 8 L220 10"/></svg>
-          <div class="cc-f"><span class="amber">◆ funded at launch</span><span>market maker on</span></div>
-        </div>
+      <div class="awc pv">
+        <div class="awc-t"><span class="awc-img noimg" id="pv-img">?</span><div><b id="pv-sym">$TICKER</b><span id="pv-name">Your coin's name</span></div><i class="awc-st">New</i></div>
+        <div class="awc-role" id="pv-role">Coder agent</div>
+        <p id="pv-brief">The agent's brief shows here.</p>
+        <div class="awc-b"><span>× AgenC</span><span>Pump.fun</span></div>
       </div>
       <ul class="lwhat">
-        <li>Up to 0.25 SOL of market-making budget as soon as it lands</li>
-        <li>An equal share of the treasury every 15 minutes after</li>
-        <li>Creator fees go to your wallet, not to Marketware</li>
+        <li>Created on Pump.fun, priced in $AGENC</li>
+        <li>An agent wallet funded with <span id="lw-fund">0.02</span> SOL from your launch</li>
+        <li>That agent staked and registered on the AgenC protocol</li>
+        <li>You sign with your own wallet. Agentware never holds your keys</li>
       </ul>
       <div class="cost mono" id="cost"></div>
       <div class="launch-who mono" id="who"></div>
@@ -100,81 +98,45 @@
 <script src="/vendor/web3.js"></script>
 <script src="/common.js"></script>
 <script>
-chrome('launch');
+const statsP = chrome('launch');
 const $ = (id) => document.getElementById(id);
-let imageData = null, devBuy = 0;
+let imageData = null, devBuy = 0, role = 'coder', ROLES = { coder: 'Coder' }, AGENT_FUND = 0.02;
 const W = () => window.MarketWallet;
-const NET = 0.03; // StonkFun launch: rent and network fees, roughly
-const totalCost = () => devBuy + NET;
+const NET = 0.03; // Pump.fun creation: rent and network fees, roughly
+const totalCost = () => devBuy + NET + AGENT_FUND;
+$('pl-ca').textContent = short(AGENC_MINT);
+statsP.then((s) => {
+  if (!s) return;
+  ROLES = s.roles || ROLES; AGENT_FUND = s.agentFundSol || AGENT_FUND; $('lw-fund').textContent = AGENT_FUND;
+  $('roles').innerHTML = Object.entries(ROLES).map(([k, v]) => `<button type="button" data-r="${k}" class="${k === role ? 'on' : ''}">${esc(v)}</button>`).join('');
+  $('roles').querySelectorAll('button').forEach((b) => (b.onclick = () => { role = b.dataset.r; $('roles').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); pv(); }));
+  showCost(); refreshButton();
+});
 function refreshButton() {
   const w = W(), go = $('go');
-  if (!w || !w.address) {
-    go.textContent = 'Connect wallet to launch'; go.classList.add('wallet');
-    $('who').innerHTML = '';
-    return;
-  }
+  if (!w || !w.address) { go.textContent = 'Connect wallet to launch'; go.classList.add('wallet'); $('who').innerHTML = ''; return; }
   go.classList.remove('wallet');
-  const sym = ($('symbol').value || 'your coin').toUpperCase();
-  go.textContent = `Launch ${sym === 'YOUR COIN' ? 'your coin' : '$' + sym} · ≈ ${fmt(totalCost(), 3)} SOL`;
-  const bal = w.balance;
-  const low = bal != null && bal < totalCost();
-  $('who').innerHTML = `Launching from <b>${short(w.address)}</b>${bal != null ? ` · <span class="${low ? 'down' : 'pair'}">${fmt(bal, 3)} SOL</span>` : ''}${low ? ` <span class="down">· needs ≈ ${fmt(totalCost(), 3)} SOL</span>` : ''}`;
+  const sym = ($('symbol').value || '').toUpperCase();
+  go.textContent = `Launch ${sym ? '$' + sym : 'your coin'} · ≈ ${fmt(totalCost(), 3)} SOL`;
+  const bal = w.balance, low = bal != null && bal < totalCost();
+  $('who').innerHTML = `Launching from <b>${short(w.address)}</b>${bal != null ? ` · <span class="${low ? 'down' : 'pair'}">${fmt(bal, 3)} SOL</span>` : ''}${low ? ' <span class="down">· not enough</span>' : ''}`;
 }
 (function waitWallet() { if (window.MarketWallet) MarketWallet.onChange(refreshButton); else setTimeout(waitWallet, 50); })();
-$('symbol').addEventListener('input', refreshButton);
-// Live preview of the coin's card.
 function pv() {
   $('pv-sym').textContent = '$' + (($('symbol').value || 'TICKER').toUpperCase());
   $('pv-name').textContent = $('name').value || "Your coin's name";
   if ($('pv-img').tagName !== 'IMG') $('pv-img').textContent = ($('symbol').value || '?')[0].toUpperCase();
+  $('pv-role').textContent = (ROLES[role] || 'Agent') + ' agent';
+  $('pv-brief').textContent = $('brief').value.trim() || "The agent's brief shows here.";
+  $('briefn').textContent = $('brief').value.length + ' / 600';
 }
-$('name').addEventListener('input', pv); $('symbol').addEventListener('input', pv);
+['name', 'symbol', 'brief'].forEach((id) => $(id).addEventListener('input', () => { pv(); refreshButton(); }));
 $('file').onchange = () => {
   const f = $('file').files[0]; if (!f) return;
   if (f.size > 4 * 1024 * 1024) { $('err').textContent = 'Image must be 4 MB or smaller'; return; }
   const r = new FileReader();
-  r.onload = () => { imageData = r.result; $('preview').src = imageData; $('preview').hidden = false; $('dropmsg').hidden = true; $('pv-img').outerHTML = `<img class="cc-img" id="pv-img" src="${imageData}" alt="">`; };
+  r.onload = () => { imageData = r.result; $('preview').src = imageData; $('preview').hidden = false; $('dropmsg').hidden = true; $('pv-img').outerHTML = `<img class="awc-img" id="pv-img" src="${imageData}" alt="">`; $('err').textContent = ''; };
   r.readAsDataURL(f);
-};
-$('symbol').oninput = () => { $('symbol').value = $('symbol').value.replace(/[^a-z0-9]/gi, '').toUpperCase(); };
-// ---- pair-token picker ----
-let popular = [];
-const tokIcon = (tk, size = 28) => tk.icon
-  ? `<img src="${esc(tk.icon)}" alt="" width="${size}" height="${size}" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'ph',textContent:'${esc((tk.symbol || '?')[0])}'}))">`
-  : `<span class="ph">${esc((tk.symbol || '?')[0])}</span>`;
-let currentList = [];
-function renderGrid(list) {
-  currentList = list;
-  $('pickgrid').innerHTML = list.length ? list.map((tk, i) => `
-    <button type="button" class="tok ${$('pair').value === tk.mint ? 'on' : ''}" data-i="${i}" title="${esc(tk.name)} · ${esc(tk.mint)}">
-      ${tokIcon(tk)}<b>${esc(tk.symbol)}</b>
-    </button>`).join('') : '<div class="dim mono" style="font-size:11px">No tokens found</div>';
-  $('pickgrid').querySelectorAll('.tok').forEach((b) => (b.onclick = () => choose(list[Number(b.dataset.i)])));
-}
-let chosen = null;
-function choose(tk) {
-  chosen = tk;
-  $('pair').value = tk.mint;
-  $('picksel').innerHTML = `${tokIcon(tk, 30)}<div><b>${esc(tk.symbol)}</b> <span class="dim">${esc(tk.name)}</span><div class="mono dim" style="font-size:11px">${esc(tk.mint)}</div></div><span class="amber mono pick-how">✓ picked</span>`;
-  refreshFirstBuy();
-  $('pv-pair').innerHTML = `<span class="pchip pop">${tk.icon ? `<img src="${esc(tk.icon)}" alt="">` : ''}<b>${esc(tk.symbol)}</b></span>`;
-  $('picksel').classList.add('on');
-  $('pickgrid').querySelectorAll('.tok').forEach((b) => b.classList.toggle('on', b.title.endsWith(tk.mint)));
-}
-let cat = '';
-function renderCats() {
-  const names = [...new Set(popular.map((t) => t.category).filter(Boolean))];
-  $('cats').innerHTML = names.length > 1 ? ['', ...names].map((n) => `<button type="button" class="${n === cat ? 'on' : ''}" data-c="${esc(n)}">${esc(n || 'All')}</button>`).join('') : '';
-  $('cats').querySelectorAll('button').forEach((b) => (b.onclick = () => { cat = b.dataset.c; renderCats(); renderGrid(popular.filter((t) => !cat || t.category === cat)); }));
-}
-api('/api/tokens').then((l) => { popular = l; renderCats(); renderGrid(l); const want = new URLSearchParams(location.search).get('pair'), hit = want && l.find((t) => t.mint === want); if (hit) choose(hit); }).catch(() => { $('pickgrid').innerHTML = '<div class="down mono" style="font-size:11px">Could not load pair tokens from StonkFun. Reload to try again.</div>'; });
-$("web").value = location.host + '/coin/…';
-let tqTimer;
-$('tq').oninput = () => {
-  clearTimeout(tqTimer);
-  const q = $('tq').value.trim();
-  if (!q) return renderGrid(popular);
-  tqTimer = setTimeout(async () => renderGrid(await api('/api/tokens?q=' + encodeURIComponent(q)).catch(() => [])), 250);
 };
 document.querySelectorAll('#devbuy button').forEach((b) => (b.onclick = () => {
   devBuy = Number(b.dataset.v);
@@ -182,7 +144,6 @@ document.querySelectorAll('#devbuy button').forEach((b) => (b.onclick = () => {
   $('devown').value = ''; $('devnote').textContent = 'up to 5'; $('devnote').classList.remove('bad');
   showCost(); refreshButton();
 }));
-// A typed amount replaces the preset: 0.01 to 5 SOL.
 $('devown').oninput = () => {
   const raw = $('devown').value.replace(',', '.').trim(), v = Number(raw);
   const ok = raw !== '' && Number.isFinite(v) && v >= 0.01 && v <= 5;
@@ -191,20 +152,17 @@ $('devown').oninput = () => {
   document.querySelectorAll('#devbuy button').forEach((x) => x.classList.toggle('on', ok ? false : x.dataset.v === '0'));
   showCost(); refreshButton();
 };
-function refreshFirstBuy() {
-  $('fblabel').innerHTML = chosen && chosen.mint !== SOL_MINT ? `First buy <span class="dim">· paid in ${esc(chosen.symbol)}, about this much SOL worth</span>` : 'First buy';
-}
 function showCost() {
-  $('cost').innerHTML = `You pay about ${fmt(totalCost(), 3)} SOL: ${devBuy ? devBuy + ' SOL first buy · ' : ''}about ${NET} SOL of StonkFun launch and network costs`;
+  $('cost').innerHTML = `You pay about ${fmt(totalCost(), 3)} SOL: ${devBuy ? devBuy + ' SOL first buy · ' : ''}${AGENT_FUND} SOL to fund your agent · about ${NET} SOL of Pump.fun and network costs`;
 }
 showCost();
 
-const STEPS = ['Publishing image and details', 'Approve in your wallet', 'Launching on StonkFun', 'Funding your market maker'];
+const STEPS = ['Publishing image and details', 'Approve in your wallet', 'Creating the coin on Pump.fun', 'Registering its agent on AgenC'];
 function step(i, err) {
   $('progress').hidden = false;
   $('steps').innerHTML = STEPS.map((s, j) => `<div class="${j < i ? 'done' : j === i ? (err ? 'bad' : 'now') : ''}">${j < i ? '✓' : j === i ? (err ? '✕' : '●') : '○'} ${s}</div>`).join('') + (err ? `<div class="err">${esc(err)}</div>` : '');
+  $('progress').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
-
 $('f').onsubmit = async (e) => {
   e.preventDefault(); $('err').textContent = '';
   const w = W();
@@ -213,38 +171,34 @@ $('f').onsubmit = async (e) => {
     if (!imageData) throw new Error('Add an image');
     if (!$('name').value.trim()) throw new Error('Add a name');
     if (!$('symbol').value.trim()) throw new Error('Add a ticker');
-    if (!$('pair').value.trim()) throw new Error('Pick a pair token');
+    if ($('brief').value.trim().length < 12) throw new Error("Write a short brief for the agent");
     if (w.balance != null && w.balance < totalCost()) throw new Error(`Your wallet has ${fmt(w.balance, 3)} SOL; this launch needs about ${fmt(totalCost(), 3)} SOL`);
   } catch (x) { $('err').textContent = x.message; return; }
   const wallet = w.address, provider = w.provider;
-
   $('go').disabled = true;
   let i = 0;
   try {
     step(i);
     const r = await fetch('/api/launch/prepare', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({
-      user: wallet, name: $('name').value, symbol: $('symbol').value, description: $('desc').value,
-      twitter: $('x').value, pairMint: $('pair').value.trim(), devBuySol: devBuy, image: imageData,
+      user: wallet, name: $('name').value, symbol: $('symbol').value, description: $('desc').value, twitter: $('x').value, telegram: $('tg').value,
+      role, brief: $('brief').value, firstBuySol: devBuy, image: imageData,
     }) });
     const prep = await r.json();
     if (!r.ok) throw new Error(prep.error);
-
     step(++i);
     let signed;
     if (provider) {
       const txs = prep.txs.map((b) => solanaWeb3.VersionedTransaction.deserialize(Uint8Array.from(atob(b), (c) => c.charCodeAt(0))));
       const out = await provider.signAllTransactions(txs);
       signed = out.map((t) => btoa(String.fromCharCode(...t.serialize())));
-    } else signed = prep.txs; // demo mode only
-
+    } else signed = prep.txs; // demo only
     step(++i);
     const s = await fetch('/api/launch/submit', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ mint: prep.mint, txs: signed }) });
     const sub = await s.json();
     if (!s.ok) throw new Error(sub.error);
-
     step(++i);
-    W().refreshBalance();
-    setTimeout(() => { location.href = '/coin/' + prep.mint; }, 1800);
+    W().refreshBalance && W().refreshBalance();
+    setTimeout(() => { location.href = '/coin/' + prep.mint; }, 1600);
   } catch (x) {
     step(i, x.message || 'Something went wrong');
     $('go').disabled = false;

@@ -12,8 +12,8 @@ module.exports = {
   MASTER_KEY: process.env.MASTER_KEY || '', // 64 hex chars, encrypts the treasury wallet key
   HIDDEN_MINTS: (process.env.HIDDEN_MINTS || '').split(',').map((s) => s.trim()).filter(Boolean), // coins not listed on the site
   PUBLIC_URL: process.env.PUBLIC_URL || '', // e.g. https://marketware.xyz (defaults to the request host)
-  SITE_NAME: process.env.SITE_NAME || 'Marketware',
-  X_URL: process.env.X_URL || 'https://x.com/TryMarketWare',
+  SITE_NAME: process.env.SITE_NAME || 'Agentware',
+  X_URL: process.env.X_URL || '',
   // Plug in: coins that already exist on StonkFun can be added to the market maker.
   ADOPT_ENABLED: process.env.ADOPT_ENABLED !== '0',
   ADOPT_PER_DAY: num('ADOPT_PER_DAY', 5), // coins added per UTC day, site-wide
@@ -21,7 +21,14 @@ module.exports = {
   ADOPT_MAX_LIVE: num('ADOPT_MAX_LIVE', 20), // plugged-in coins being traded at once
   ADOPT_MAX_TAX_BPS: num('ADOPT_MAX_TAX_BPS', 300), // highest transfer tax a plugged-in coin may have (300 = 3%); 0 refuses taxed coins
   ADOPT_MIN_RAISED_SOL: num('ADOPT_MIN_RAISED_SOL', 2), // a coin still on its curve must have raised this much
-  MAIN_MINT: process.env.MAIN_MINT || '7ZyYXGe5UNdzbGoTb6w1o4YDwYeQEEq7fgswpqG9Rc39', // $MARKET, Marketware's own token, charted on the home page
+  // Agentware: every coin launches on Pump.fun quoted in AgenC, and ships with an agent registered on AgenC.
+  AGENC_MINT: process.env.AGENC_MINT || '5yC9BM8KUsJTPbWPLfA2N8qH1s9V8DQ3Vcw1G6Jdpump', // the AgenC coin every launch is paired with
+  AGENC_API: (process.env.AGENC_API || 'https://api.agenc.ag').replace(/\/+$/, ''), // AgenC's public read API
+  AGENT_FUND_LAMPORTS: num('AGENT_FUND_LAMPORTS', 20_000_000), // sent from the creator to the coin's agent wallet at launch: stake, rent and fees
+  AGENT_STAKE_FALLBACK: num('AGENT_STAKE_FALLBACK', 10_000_000), // used only if AgenC's live minimum stake cannot be read
+  MAX_FIRST_BUY_SOL: num('MAX_FIRST_BUY_SOL', 5),
+  LAUNCH_PRIORITY_MICROLAMPORTS: num('LAUNCH_PRIORITY_MICROLAMPORTS', 150_000),
+  MAIN_MINT: process.env.MAIN_MINT || '5yC9BM8KUsJTPbWPLfA2N8qH1s9V8DQ3Vcw1G6Jdpump', // $AGENC, charted on the home page
 
   // Treasury: one wallet, topped up from outside, pays for market making on every coin.
   TREASURY_RESERVE_LAMPORTS: num('TREASURY_RESERVE_LAMPORTS', 50_000_000), // 0.05 SOL kept back for tx fees and rent

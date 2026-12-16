@@ -3,7 +3,7 @@ services:
     name: marketware
     runtime: node
     region: frankfurt
-    plan: starter            # must stay awake: the engine runs inside the web service
+    plan: starter            # stays awake so agent registrations are retried
     buildCommand: npm ci
     startCommand: npm start
     healthCheckPath: /api/stats
@@ -13,12 +13,12 @@ services:
         value: "22"
       - key: DATABASE_URL
         fromDatabase: { name: marketware-db, property: connectionString }
-      - key: MASTER_KEY        # 64 hex chars; back it up, lost key = lost treasury wallet
+      - key: MASTER_KEY        # 64 hex chars; back it up, lost key = lost agent wallets
         generateValue: true
       - key: RPC_URL           # e.g. a Helius mainnet URL
         sync: false
       - key: SITE_NAME
-        value: Marketware
+        value: Agentware
 databases:
   - name: marketware-db
     plan: basic-256mb

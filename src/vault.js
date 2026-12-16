@@ -30,4 +30,4 @@ function newWallet() {
   return { pubkey: kp.publicKey.toBase58(), sealed: seal(kp.secretKey) };
 }
 
-module.exports = { newWallet, open };
+module.exports = { newWallet, open, seal };

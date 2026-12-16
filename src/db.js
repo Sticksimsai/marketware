@@ -57,6 +57,10 @@ async function init() {
   await pool.query('alter table projects add column if not exists adopted boolean not null default false');
   await pool.query('alter table projects add column if not exists tax_bps int not null default 0'); // the coin's own transfer tax, if it has one
   // Coin images + metadata, hosted here so they are served the instant a coin is created.
+  // Agentware: which launchpad a coin is on, and the AgenC agent that ships with it.
+  for (const col of ["venue text not null default 'stonk'", 'description text', 'agent_pub text', 'agent_key text', 'agent_id text', 'agent_pda text', "agent_status text not null default 'none'",
+    'agent_role text', 'agent_brief text', 'agent_caps bigint not null default 1', 'agent_sig text', 'agent_error text', 'agent_tries int not null default 0', 'launch_sig text'])
+    await pool.query(`alter table projects add column if not exists ${col}`);
   await pool.query(`create table if not exists media (
       id text primary key, mime text not null, image text not null, meta text not null,
       created_at timestamptz not null default now())`);
